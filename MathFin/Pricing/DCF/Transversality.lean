@@ -6,6 +6,7 @@ Authors: Andreas Löffler
 module
 
 public import MathFin.Pricing.DCF.RiskNeutralValuation
+public import MathFin.Pricing.FTAP.Transversality
 public import MathFin.Probability.Martingales.EquivMeasure
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.FieldSimp
@@ -47,13 +48,8 @@ theorem ae_tendsto_iff_of_equiv (h : IsEquivProbMeasure P Q)
 
 namespace DCF
 
-/-- The transversality condition at every fixed valuation date: the risk-neutral
-conditional expectation of the future firm value deflated by the money-market account
-converges almost surely to zero. No pathwise or L¹ convergence is assumed. -/
-def RiskNeutralTransversality (Q : Measure Ω) (F : Filtration ℕ m)
-    (B V : Process Ω) : Prop :=
-  ∀ t : ℕ, ∀ᵐ ω ∂Q, Tendsto (fun n =>
-    (Q[(fun x => V (t + n) x / B (t + n) x) | F t]) ω) atTop (𝓝 0)
+/-- Compatibility name; the definition belongs to general pricing theory. -/
+abbrev RiskNeutralTransversality := @MathFin.RiskNeutralTransversality
 
 /-- Global equivalence changes only the null sets, not the conditional expectation law. -/
 theorem riskNeutralTransversality_iff_ae_under_subjective
@@ -169,33 +165,8 @@ theorem infinite_deflated_valuation_iff_conditional_transversality
     (k := fun _ => 0) hCF hV hknown (by simp) (by simpa using hstep)
   simpa [discountDenom] using h
 
-/-- For a fixed pricing measure and cash-flow process, two transversal firm values
- satisfying the deflated one-period pricing identity coincide at every date. -/
-theorem riskNeutral_value_unique
-    {B W : Process Ω}
-    (hB : ∀ i, ∀ᵐ ω ∂M, B i ω ≠ 0)
-    (hCF : ∀ i, Integrable (fun ω => CF (i + 1) ω / B (i + 1) ω) M)
-    (hV : ∀ i, Integrable (fun ω => V i ω / B i ω) M)
-    (hW : ∀ i, Integrable (fun ω => W i ω / B i ω) M)
-    (hknownV : ∀ i, Measurable[F i] (fun ω => V i ω / B i ω))
-    (hknownW : ∀ i, Measurable[F i] (fun ω => W i ω / B i ω))
-    (hstepV : ∀ i, (fun ω => V i ω / B i ω) =ᵐ[M]
-      M[(fun ω => CF (i + 1) ω / B (i + 1) ω) +
-        (fun ω => V (i + 1) ω / B (i + 1) ω) | F i])
-    (hstepW : ∀ i, (fun ω => W i ω / B i ω) =ᵐ[M]
-      M[(fun ω => CF (i + 1) ω / B (i + 1) ω) +
-        (fun ω => W (i + 1) ω / B (i + 1) ω) | F i])
-    (htransV : RiskNeutralTransversality M F B V)
-    (htransW : RiskNeutralTransversality M F B W) :
-    ∀ i, V i =ᵐ[M] W i := by
-  intro i
-  have hv := (infinite_deflated_valuation_iff_conditional_transversality
-    hCF hV (hknownV i) hstepV).mpr (htransV i)
-  have hw := (infinite_deflated_valuation_iff_conditional_transversality
-    hCF hW (hknownW i) hstepW).mpr (htransW i)
-  filter_upwards [hv, hw, hB i] with ω hvl hwl hb
-  have heq := tendsto_nhds_unique hvl hwl
-  exact (mul_right_cancel₀ hb) ((div_eq_div_iff hb hb).mp heq)
+/-- Compatibility name for the general fixed-measure pricing uniqueness theorem. -/
+theorem riskNeutral_value_unique := @MathFin.riskNeutral_value_unique
 
 end DeterministicRates
 

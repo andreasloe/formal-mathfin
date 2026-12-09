@@ -255,9 +255,15 @@ theorem subjective_transversality_of_bounded_density_nonnegative_risk_premium
     have hm := condExp_mono (m := F t) hi ((hIQ i).const_mul M) hle
     have hb := density_condExp_product F t hZ hZ0 hZi hP (hIP i)
     filter_upwards [hm, hb, condExp_smul M (X i) (F t)] with ω hm hb hs
-    change _ ≤ _ at hm
-    rw [hb, hs] at hm
-    exact hm
+    change (Q[(fun x => Z x * Y i x) | F t]) ω ≤
+      (Q[M • X i | F t]) ω at hm
+    change (Q[(fun x => Z x * Y i x) | F t]) ω =
+      (Q[Z | F t]) ω * (P[Y i | F t]) ω at hb
+    change (Q[M • X i | F t]) ω = M * (Q[X i | F t]) ω at hs
+    calc
+      _ = (Q[(fun x => Z x * Y i x) | F t]) ω := hb.symm
+      _ ≤ (Q[M • X i | F t]) ω := hm
+      _ = _ := hs
   have hnon (i : ℕ) : ∀ᵐ ω ∂Q, 0 ≤ (P[Y i | F t]) ω :=
     h.ac.ae_le (condExp_nonneg (h.ac'.ae_le (hxy.mono fun ω hx => (hx i).1)))
   have hcomp : ∀ᵐ ω ∂Q, ∀ n : ℕ,

@@ -85,7 +85,10 @@ theorem valuation_equivalence_of_proportional_value
     discountDenom (fun i => (1+r i)*(1+g i)/(1+k i)-1) t s * CF t ω at hq'
   change (P[CF s | F t]) ω / discountDenom k t s =
     (Q[CF s | F t]) ω / discountDenom r t s
-  rw [hp', hq', mul_div_right_comm, mul_div_right_comm, hd]
+  rw [hp', hq']
+  calc
+    _ = (discountDenom g t s / discountDenom k t s) * CF t ω := by ring
+    _ = _ := by rw [← hd]; ring
 
 /-- With nonnegative gross growth and positive gross costs, the finite
 cash-flow value multiplier is nonnegative, so its payoff multiplier is nonzero. -/

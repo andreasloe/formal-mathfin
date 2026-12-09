@@ -22,9 +22,9 @@ The relative next value is u on A and d otherwise, and the relative cash flow
 is 1/(2p) on B and zero otherwise.
 
 Both laws concentrate on the countable set of paths with finitely many A or B
-outcomes: the exceptional probabilities are summable. Every such path has positive
-mass under both laws (the infinite product of the common D probabilities is positive).
-Consequently the laws are equivalent on the entire product sigma algebra.
+outcomes: the exceptional probabilities are summable. The two laws have the same
+null singletons on this countable set, since their tails agree and every finite-prefix
+factor is positive. Consequently they are equivalent on the entire product sigma algebra.
 
 The conditional moments are obtained by multiplying the certified relative moments
 below by the current value. Independence and the tower property give the residual
@@ -79,7 +79,7 @@ theorem transition_positive (z : ℝ) (hz : 0 < z) (hz' : z ≤ 1/8) :
   have hd : 0 < d z := by
     unfold d x
     rw [sub_pos]
-    rw [mul_div_assoc, lt_div_iff₀ (by positivity : 0 < 2*(1-z))]
+    rw [← mul_div_assoc, lt_div_iff₀ (by positivity : 0 < 2*(1-z))]
     nlinarith [sq_nonneg z]
   exact ⟨by linarith, hd, by unfold u; positivity, by unfold c; positivity⟩
 
@@ -130,15 +130,21 @@ theorem residualQ_limit : Tendsto residualQ atTop (𝓝 0) := by
 theorem residualP_limit : Tendsto residualP atTop (𝓝 (15/16)) := by
   have h : Tendsto (fun n => (15 + residualQ n)/16) atTop (𝓝 ((15 + 0)/16)) :=
     (tendsto_const_nhds.add residualQ_limit).div_const (16 : ℝ)
-  convert h using 1 <;> norm_num [residualP, residualQ]
+  change Tendsto (fun n => (15 + (1/2 : ℝ)^n)/16) atTop (𝓝 (15/16))
+  change Tendsto (fun n => (15 + (1/2 : ℝ)^n)/16) atTop (𝓝 ((15 + 0)/16)) at h
+  norm_num at h ⊢
+  exact h
 
 theorem partialP_limit : Tendsto partialP atTop (𝓝 (1/16)) := by
   have h : Tendsto (fun n => (1 : ℝ)-residualP n) atTop (𝓝 (1-15/16)) :=
     tendsto_const_nhds.sub residualP_limit
-  convert h using 1 <;> norm_num [partialP]
+  change Tendsto (fun n => 1 - residualP n) atTop (𝓝 (1/16))
+  norm_num at h ⊢
+  exact h
 
 theorem partialQ_limit : Tendsto partialQ atTop (𝓝 1) := by
-  simpa [partialQ] using (tendsto_const_nhds.sub residualQ_limit :
+  change Tendsto (fun n => 1 - residualQ n) atTop (𝓝 1)
+  simpa only [sub_zero] using (tendsto_const_nhds.sub residualQ_limit :
     Tendsto (fun n => (1 : ℝ)-residualQ n) atTop (𝓝 (1-0)))
 
 
@@ -275,7 +281,9 @@ theorem riskNeutral_continuation (t n : ℕ) :
       (stronglyMeasurable_flipFiltration_iff.2 (firm_adapted t))
       ((firm_adapted t).integrable (law true))]
   | succ n ih =>
-    have hstep := firm_cond true (t+n)
+    have hstep : (law true)[firm (t+n+1) | flipFiltration (t+n)] =ᵐ[law true]
+        (1/2 : ℝ) • firm (t+n) := by
+      exact firm_cond true (t+n)
     have h := condExp_congr_ae (m := flipFiltration t) hstep
     have htower := condExp_condExp_of_le (μ := law true) (f := firm (t+n+1))
       (flipFiltration.mono (Nat.le_add_right t n)) (flipFiltration.le (t+n))
@@ -317,13 +325,14 @@ theorem eventually_normal (q : Bool) : ∀ᵐ ω ∂law q, ∃ N : ℕ, ∀ n �
     have hes : E n = {ω | ω n = 0} ∪ {ω | ω n = 1} := by
       ext ω
       change (ω n ≠ 2) ↔ (ω n = 0 ∨ ω n = 1)
-      fin_cases (ω n) <;> decide
+      have hb : ∀ b : State, (b ≠ 2) ↔ (b = 0 ∨ b = 1) := by decide
+      exact hb (ω n)
     rw [hes]
     refine (measure_union_le _ _).trans ?_
     rw [hmass, hmass, ← ENNReal.ofReal_add (weight_pos q n 0).le (weight_pos q n 1).le]
     have hsum : weight q n 0 + weight q n 1 = p n + p n^2 := by
       cases q <;> simp [weight] <;> ring
-    rw [hsum, ← show ENNReal.ofReal (1/2 : ℝ) = (1/2 : ℝ≥0∞) by norm_num,
+    rw [hsum, ← show ENNReal.ofReal (1/2 : ℝ) = (1/2 : ℝ≥0∞) by rw [ENNReal.ofReal_div_of_pos (by norm_num : (0 : ℝ) < 2)]; norm_num,
       ← ENNReal.ofReal_pow (by norm_num : (0 : ℝ) ≤ 1/2)]
     have hp := p_bounds n
     have hpa : p n ≤ (1/2 : ℝ)^n / 2 := by
@@ -333,40 +342,61 @@ theorem eventually_normal (q : Bool) : ∀ᵐ ω ∂law q, ∃ N : ℕ, ∀ n �
     apply ENNReal.ofReal_le_ofReal
     nlinarith [mul_nonneg hp.1.le (show 0 ≤ 1-p n by linarith [hp.2])]
   have hs : (∑' n, law q (E n)) ≠ ∞ :=
-    ne_top_of_le_ne_top (ENNReal.tsum_geometric_lt_top.2 (by norm_num : (1/2 : ℝ≥0∞) < 1)).ne
+    ne_top_of_le_ne_top (tsum_geometric_lt_top.2 (by norm_num : (1/2 : ℝ≥0∞) < 1)).ne
       (ENNReal.tsum_le_tsum hbound)
   filter_upwards [ae_eventually_notMem hs] with ω hw
   obtain ⟨N, hN⟩ := Filter.eventually_atTop.1 hw
   exact ⟨N, fun n hn => by simpa [E] using hN n hn⟩
 
 /-- The two full path laws have the same null singletons on the eventually-normal paths.
-The finite prefix contributes a nonzero factor, and the infinite tail is identical. -/
+Finite products over the common tail agree; positive prefix factors give bounds
+in both directions on the singleton masses. -/
 theorem singleton_null_iff (ω : Path) (N : ℕ) (hN : ∀ n ≥ N, ω n = 2) :
     law false {ω} = 0 ↔ law true {ω} = 0 := by
   classical
-  let S : Set ℕ := ↑(Finset.range N)
   let f (q : Bool) (n : ℕ) : ℝ≥0∞ := coordinateLaw q n {ω n}
   have hm (q : Bool) (n : ℕ) : f q n ≤ 1 := prob_le_one
   have hn (q : Bool) (n : ℕ) : f q n ≠ 0 := by
     rw [show f q n = coordinateLaw q n {ω n} from rfl, coordinateLaw_singleton]
     exact (ENNReal.ofReal_pos.mpr (weight_pos q n (ω n))).ne'
-  have hsplit (q : Bool) :
-      law q {ω} = (∏' i : S, f q i) * (∏' i : ↑Sᶜ, f q i) := by
-    rw [law, Measure.infinitePi_singleton]
-    exact (Multipliable.tprod_mul_tprod_compl
-      (ENNReal.multipliable_of_le_one fun i : S => hm q i)
-      (ENNReal.multipliable_of_le_one fun i : ↑Sᶜ => hm q i)).symm
-  have hprefix (q : Bool) : (∏' i : S, f q i) ≠ 0 := by
-    letI : Fintype S := Fintype.ofFinite S
-    rw [tprod_fintype]
-    exact Finset.prod_ne_zero_iff.mpr fun i _ => hn q i
-  have htail : (∏' i : ↑Sᶜ, f false i) = ∏' i : ↑Sᶜ, f true i := by
-    apply tprod_congr
-    intro i
-    have hi : N ≤ (i : ℕ) := by simpa [S] using i.property
-    simp [f, coordinateLaw_singleton, hN i hi, weight]
-  rw [hsplit false, hsplit true, htail, mul_eq_zero, mul_eq_zero]
-  simp [hprefix]
+  have hcompare (a b : Bool) :
+      (∏ i ∈ Finset.range N, f a i) * law b {ω} ≤ law a {ω} := by
+    simp only [law, Measure.infinitePi_singleton]
+    change (∏ i ∈ Finset.range N, f a i) * (∏' i, f b i) ≤ ∏' i, f a i
+    rw [ENNReal.tprod_eq_iInf_prod (hm a)]
+    apply le_iInf
+    intro T
+    let U := T.filter (fun i => i < N)
+    let W := T.filter (fun i => ¬ i < N)
+    have hU : U ⊆ Finset.range N := by
+      intro i hi
+      exact Finset.mem_range.mpr (Finset.mem_filter.mp hi).2
+    have hpre : (∏ i ∈ Finset.range N, f a i) ≤ ∏ i ∈ U, f a i :=
+      Finset.prod_le_prod_of_subset_of_le_one hU (fun i _ _ => hm a i)
+    have hpost : (∏' i, f b i) ≤ ∏ i ∈ W, f b i := by
+      rw [ENNReal.tprod_eq_iInf_prod (hm b)]
+      exact iInf_le _ W
+    have he : (∏ i ∈ W, f b i) = ∏ i ∈ W, f a i := by
+      apply Finset.prod_congr rfl
+      intro i hi
+      have hn' : N ≤ i := Nat.le_of_not_gt (Finset.mem_filter.mp hi).2
+      simp [f, coordinateLaw_singleton, hN i hn', weight]
+    calc
+      _ ≤ (∏ i ∈ U, f a i) * (∏ i ∈ W, f b i) := mul_le_mul' hpre hpost
+      _ = (∏ i ∈ T, f a i) := by
+        rw [he]
+        exact Finset.prod_filter_mul_prod_filter_not T (fun i => i < N) (f a)
+  have hp (a : Bool) : (∏ i ∈ Finset.range N, f a i) ≠ 0 :=
+    Finset.prod_ne_zero_iff.mpr fun i _ => hn a i
+  constructor
+  · intro h
+    have hh := hcompare false true
+    rw [h] at hh
+    exact (mul_eq_zero.mp (le_zero_iff.mp hh)).resolve_left (hp false)
+  · intro h
+    have hh := hcompare true false
+    rw [h] at hh
+    exact (mul_eq_zero.mp (le_zero_iff.mp hh)).resolve_left (hp true)
 
 /-- Globally equivalent laws, not merely equivalent on every finite prefix. -/
 theorem globally_equivalent : IsEquivProbMeasure (law false) (law true) := by

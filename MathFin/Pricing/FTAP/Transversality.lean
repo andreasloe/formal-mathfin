@@ -8,6 +8,7 @@ module
 public import MathFin.Pricing.FTAP.FTAP
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import Mathlib.Tactic.Linarith
+public import Mathlib.Algebra.BigOperators.Intervals
 
 /-!
 # Infinite-horizon pricing with transversality
@@ -30,7 +31,7 @@ variable {Ω : Type*} [m : MeasurableSpace Ω]
 conditional expectation of the future firm value deflated by the money-market account
 converges almost surely to zero. No pathwise or L¹ convergence is assumed. -/
 def RiskNeutralTransversality (Q : Measure Ω) (F : Filtration ℕ m)
-    (B V : Process Ω) : Prop :=
+    (B V : (ℕ → Ω → ℝ)) : Prop :=
   ∀ t : ℕ, ∀ᵐ ω ∂Q, Tendsto (fun n =>
     (Q[(fun x => V (t + n) x / B (t + n) x) | F t]) ω) atTop (𝓝 0)
 
@@ -64,7 +65,7 @@ theorem deflated_price_finite
 /-- Transversality implies convergence of the chronological dividend valuation. -/
 theorem riskNeutral_infinite_valuation
     {Q : Measure Ω} [IsProbabilityMeasure Q] {F : Filtration ℕ m}
-    {B C V : Process Ω} (t : ℕ)
+    {B C V : (ℕ → Ω → ℝ)} (t : ℕ)
     (hC : ∀ i, Integrable (fun ω => C (i + 1) ω / B (i + 1) ω) Q)
     (hV : ∀ i, Integrable (fun ω => V i ω / B i ω) Q)
     (hknown : Measurable[F t] (fun ω => V t ω / B t ω))
@@ -93,7 +94,7 @@ theorem riskNeutral_infinite_valuation
  satisfying the deflated one-period pricing identity coincide at every date. -/
 theorem riskNeutral_value_unique
     {Q : Measure Ω} [IsProbabilityMeasure Q] {F : Filtration ℕ m}
-    {CF V B W : Process Ω}
+    {CF V B W : (ℕ → Ω → ℝ)}
     (hB : ∀ i, ∀ᵐ ω ∂Q, B i ω ≠ 0)
     (hCF : ∀ i, Integrable (fun ω => CF (i + 1) ω / B (i + 1) ω) Q)
     (hV : ∀ i, Integrable (fun ω => V i ω / B i ω) Q)

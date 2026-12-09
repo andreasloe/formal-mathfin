@@ -277,7 +277,7 @@ theorem riskNeutral_continuation (t n : ℕ) :
   | succ n ih =>
     have hstep := firm_cond true (t+n)
     have h := condExp_congr_ae (m := flipFiltration t) hstep
-    have htower := condExp_condExp_of_le (μ := law true)
+    have htower := condExp_condExp_of_le (μ := law true) (f := firm (t+n+1))
       (flipFiltration.mono (Nat.le_add_right t n)) (flipFiltration.le (t+n))
     have hsmul := condExp_smul (1/2 : ℝ) (firm (t+n)) (flipFiltration t)
       (μ := law true)
@@ -323,7 +323,8 @@ theorem eventually_normal (q : Bool) : ∀ᵐ ω ∂law q, ∃ N : ℕ, ∀ n �
     rw [hmass, hmass, ← ENNReal.ofReal_add (weight_pos q n 0).le (weight_pos q n 1).le]
     have hsum : weight q n 0 + weight q n 1 = p n + p n^2 := by
       cases q <;> simp [weight] <;> ring
-    rw [hsum, ← ENNReal.ofReal_pow (by norm_num : (0 : ℝ) ≤ 1/2)]
+    rw [hsum, ← show ENNReal.ofReal (1/2 : ℝ) = (1/2 : ℝ≥0∞) by norm_num,
+      ← ENNReal.ofReal_pow (by norm_num : (0 : ℝ) ≤ 1/2)]
     have hp := p_bounds n
     have hpa : p n ≤ (1/2 : ℝ)^n / 2 := by
       unfold p
@@ -434,6 +435,36 @@ theorem subjective_residual_not_zero :
   intro h
   have he := tendsto_nhds_unique subjective_residual_limit h
   norm_num at he
+
+
+/-- The expected discounted cash-flow increment under P. -/
+theorem subjective_cash_increment (n : ℕ) :
+    (∫ ω, cash (n+1) ω ∂law false) / (2 : ℝ)^(n+1) = residualP n * (p n/4) := by
+  have h := integral_congr_ae (cash_cond false n)
+  rw [integral_condExp (flipFiltration.le n)] at h
+  simp only [Bool.false_eq_true, if_false] at h
+  rw [integral_const_mul] at h
+  rw [h, pow_succ, ← subjective_residual n]
+  ring
+
+/-- The chronological P-discounted cash-flow sum through period N. -/
+theorem subjective_partial_sum (N : ℕ) :
+    (∑ n ∈ Finset.range N, (∫ ω, cash (n+1) ω ∂law false) / (2 : ℝ)^(n+1)) =
+      partialP N := by
+  induction N with
+  | zero => simp [partialP, residualP_zero]
+  | succ n ih =>
+    rw [Finset.sum_range_succ, ih, subjective_cash_increment, partialP_step]
+
+/-- The infinite subjective DCF gives 1/16, although the initial price is one. -/
+theorem subjective_infinite_DCF :
+    Tendsto (fun N => ∑ n ∈ Finset.range N,
+      (∫ ω, cash (n+1) ω ∂law false) / (2 : ℝ)^(n+1)) atTop (𝓝 (1/16)) := by
+  have he : (fun N => ∑ n ∈ Finset.range N,
+      (∫ ω, cash (n+1) ω ∂law false) / (2 : ℝ)^(n+1)) = partialP :=
+    funext subjective_partial_sum
+  rw [he]
+  exact partialP_limit
 
 end PathModel
 

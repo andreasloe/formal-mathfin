@@ -31,10 +31,8 @@ below by the current value. Independence and the tower property give the residua
 recursions. The Q residual tends to zero at every valuation date; the P residual
 at date zero tends to 15/16, although the gross cost of capital is exactly 2.
 
-This module certifies the transition arithmetic and the scalar residual and partial
-sum calculations. The construction of the two infinite product measures and the
-identification of their conditional expectations are supplied above as mathematical
-arguments, not as Lean theorems yet.
+The path model below constructs both laws and proves the measure equivalence,
+conditional recursions, Q transversality, and the nonzero P residual limit.
 -/
 
 @[expose] public section
@@ -304,6 +302,138 @@ theorem riskNeutral_transversal :
     simpa only [div_one] using h n
   rw [he]
   simpa only [zero_mul] using residualQ_limit.mul tendsto_const_nhds
+
+
+/-- With either law the exceptional states occur only finitely often. -/
+theorem eventually_normal (q : Bool) : ∀ᵐ ω ∂law q, ∃ N : ℕ, ∀ n ≥ N, ω n = 2 := by
+  let E : ℕ → Set Path := fun n => {ω | ω n ≠ 2}
+  have hmass (n : ℕ) (b : State) :
+      law q {ω | ω n = b} = ENNReal.ofReal (weight q n b) := by
+    rw [← coordinateLaw_singleton]
+    have hm := Measure.infinitePi_map_eval (coordinateLaw q) n
+    rw [← hm, Measure.map_apply (measurable_pi_apply n) (measurableSet_singleton b)]
+    rfl
+  have hbound (n : ℕ) : law q (E n) ≤ (1/2 : ℝ≥0∞)^n := by
+    have hes : E n = {ω | ω n = 0} ∪ {ω | ω n = 1} := by
+      ext ω
+      change (ω n ≠ 2) ↔ (ω n = 0 ∨ ω n = 1)
+      fin_cases (ω n) <;> decide
+    rw [hes]
+    refine (measure_union_le _ _).trans ?_
+    rw [hmass, hmass, ← ENNReal.ofReal_add (weight_pos q n 0).le (weight_pos q n 1).le]
+    have hsum : weight q n 0 + weight q n 1 = p n + p n^2 := by
+      cases q <;> simp [weight] <;> ring
+    rw [hsum, ← ENNReal.ofReal_pow (by norm_num : (0 : ℝ) ≤ 1/2)]
+    have hp := p_bounds n
+    have hpa : p n ≤ (1/2 : ℝ)^n / 2 := by
+      unfold p
+      rw [div_le_iff₀ (by positivity)]
+      nlinarith [sq_nonneg ((1/2 : ℝ)^n), pow_nonneg (by norm_num : (0:ℝ) ≤ 1/2) n]
+    apply ENNReal.ofReal_le_ofReal
+    nlinarith [mul_nonneg hp.1.le (show 0 ≤ 1-p n by linarith [hp.2])]
+  have hs : (∑' n, law q (E n)) ≠ ∞ :=
+    ne_top_of_le_ne_top (ENNReal.tsum_geometric_lt_top.2 (by norm_num : (1/2 : ℝ≥0∞) < 1)).ne
+      (ENNReal.tsum_le_tsum hbound)
+  filter_upwards [ae_eventually_notMem hs] with ω hw
+  obtain ⟨N, hN⟩ := Filter.eventually_atTop.1 hw
+  exact ⟨N, fun n hn => by simpa [E] using hN n hn⟩
+
+/-- The two full path laws have the same null singletons on the eventually-normal paths.
+The finite prefix contributes a nonzero factor, and the infinite tail is identical. -/
+theorem singleton_null_iff (ω : Path) (N : ℕ) (hN : ∀ n ≥ N, ω n = 2) :
+    law false {ω} = 0 ↔ law true {ω} = 0 := by
+  classical
+  let S : Set ℕ := ↑(Finset.range N)
+  let f (q : Bool) (n : ℕ) : ℝ≥0∞ := coordinateLaw q n {ω n}
+  have hm (q : Bool) (n : ℕ) : f q n ≤ 1 := prob_le_one
+  have hn (q : Bool) (n : ℕ) : f q n ≠ 0 := by
+    rw [show f q n = coordinateLaw q n {ω n} from rfl, coordinateLaw_singleton]
+    exact (ENNReal.ofReal_pos.mpr (weight_pos q n (ω n))).ne'
+  have hsplit (q : Bool) :
+      law q {ω} = (∏' i : S, f q i) * (∏' i : ↑Sᶜ, f q i) := by
+    rw [law, Measure.infinitePi_singleton]
+    exact (Multipliable.tprod_mul_tprod_compl
+      (ENNReal.multipliable_of_le_one fun i : S => hm q i)
+      (ENNReal.multipliable_of_le_one fun i : ↑Sᶜ => hm q i)).symm
+  have hprefix (q : Bool) : (∏' i : S, f q i) ≠ 0 := by
+    letI : Fintype S := Fintype.ofFinite S
+    rw [tprod_fintype]
+    exact Finset.prod_ne_zero_iff.mpr fun i _ => hn q i
+  have htail : (∏' i : ↑Sᶜ, f false i) = ∏' i : ↑Sᶜ, f true i := by
+    apply tprod_congr
+    intro i
+    have hi : N ≤ (i : ℕ) := by simpa [S] using i.property
+    simp [f, coordinateLaw_singleton, hN i hi, weight]
+  rw [hsplit false, hsplit true, htail, mul_eq_zero, mul_eq_zero]
+  simp [hprefix]
+
+/-- Globally equivalent laws, not merely equivalent on every finite prefix. -/
+theorem globally_equivalent : IsEquivProbMeasure (law false) (law true) := by
+  classical
+  let L : Set Path := {ω | ∃ N : ℕ, ∀ n ≥ N, ω n = 2}
+  have hcount : L.Countable := by
+    let pad (N : ℕ) (v : Fin N → State) : Path :=
+      fun n => if h : n < N then v ⟨n,h⟩ else 2
+    refine (Set.countable_iUnion fun N : ℕ => Set.countable_range (pad N)).mono ?_
+    intro ω hω
+    obtain ⟨N,hN⟩ := hω
+    refine Set.mem_iUnion.2 ⟨N, ⟨flips N ω, ?_⟩⟩
+    funext n
+    by_cases hn : n < N
+    · simp [pad, hn, flips]
+    · simp [pad, hn, hN n (Nat.le_of_not_gt hn)]
+  have hab (a b : Bool) : law a ≪ law b := by
+    refine Measure.AbsolutelyContinuous.mk fun A _ hA => ?_
+    have hsingle (ω : Path) (hω : ω ∈ L ∩ A) : law a {ω} = 0 := by
+      have hb : law b {ω} = 0 := measure_mono_null (Set.singleton_subset_iff.mpr hω.2) hA
+      obtain ⟨N,hN⟩ := hω.1
+      have he := singleton_null_iff ω N hN
+      cases a <;> cases b
+      · exact hb
+      · exact he.mpr hb
+      · exact he.mp hb
+      · exact hb
+    have hzero : law a (L ∩ A) = 0 := by
+      have hs : L ∩ A = ⋃ ω ∈ L ∩ A, ({ω} : Set Path) := by ext ω; simp
+      rw [hs]
+      exact (measure_biUnion_null_iff (hcount.mono Set.inter_subset_left)).2 hsingle
+    have hcompl : law a Lᶜ = 0 := by
+      have h := ae_iff.1 (eventually_normal a)
+      simpa [L, Set.compl_def] using h
+    exact measure_mono_null (show A ⊆ (L ∩ A) ∪ Lᶜ by
+      intro ω hω
+      by_cases hl : ω ∈ L
+      · exact Or.inl ⟨hl,hω⟩
+      · exact Or.inr hl) (measure_union_null hzero hcompl)
+  exact ⟨inferInstance, hab true false, hab false true⟩
+
+/-- Unconditional expectations under P obey the explicit residual recursion. -/
+theorem subjective_residual (n : ℕ) :
+    (∫ ω, firm n ω ∂law false) / (2 : ℝ)^n = residualP n := by
+  induction n with
+  | zero => simp [firm, residualP_zero]
+  | succ n ih =>
+    have h := integral_congr_ae (firm_cond false n)
+    rw [integral_condExp (flipFiltration.le n)] at h
+    simp only [Bool.false_eq_true, if_false] at h
+    rw [integral_const_mul] at h
+    rw [h, pow_succ, residualP_step, ← ih]
+    ring
+
+/-- The nonzero subjective residual limit. -/
+theorem subjective_residual_limit :
+    Tendsto (fun n => (∫ ω, firm n ω ∂law false) / (2 : ℝ)^n) atTop (𝓝 (15/16)) := by
+  have he : (fun n => (∫ ω, firm n ω ∂law false) / (2 : ℝ)^n) = residualP :=
+    funext subjective_residual
+  rw [he]
+  exact residualP_limit
+
+/-- Hence the subjective DCF residual does not vanish at date zero. -/
+theorem subjective_residual_not_zero :
+    ¬ Tendsto (fun n => (∫ ω, firm n ω ∂law false) / (2 : ℝ)^n) atTop (𝓝 0) := by
+  intro h
+  have he := tendsto_nhds_unique subjective_residual_limit h
+  norm_num at he
 
 end PathModel
 

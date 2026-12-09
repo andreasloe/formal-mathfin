@@ -436,6 +436,7 @@ public import MathFin.Pricing.DCF.Corollaries
 public import MathFin.Pricing.DCF.RiskNeutralValuation
 public import MathFin.Pricing.DCF.MartingaleCashFlows
 public import MathFin.Pricing.DCF.ProportionalValue
+public import MathFin.Pricing.DCF.GordonGrowth
 public import MathFin.Pricing.DCF.Transversality
 public import MathFin.Pricing.DCF.ConstantCostCounterexample
 public import MathFin.Pricing.Market

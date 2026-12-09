@@ -8,6 +8,8 @@ module
 public import MathFin.Pricing.DCF.RiskNeutralValuation
 public import MathFin.Pricing.FTAP.Transversality
 public import MathFin.Probability.Martingales.EquivMeasure
+public import MathFin.Probability.Martingales.ChangeOfMeasure
+public import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Ring
@@ -118,6 +120,153 @@ theorem partialSums_tendsto_iff_continuation
       linarith [hf n]
     rw [heq]
     simpa only [sub_zero] using tendsto_const_nhds.sub hl
+
+section BoundedDensity
+
+open scoped ENNReal
+
+variable [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
+
+/-- Bayes' formula in product form. The density is represented by a real
+nonnegative function Z with P = Q.withDensity (ofReal Z). -/
+private theorem density_condExp_product
+    (F : Filtration ℕ m) (t : ℕ) {Z Y : Ω → ℝ}
+    (hZ : Measurable Z) (hZ0 : ∀ ω, 0 ≤ Z ω) (hZi : Integrable Z Q)
+    (hP : P = Q.withDensity (fun ω => ENNReal.ofReal (Z ω)))
+    (hY : Integrable Y P) :
+    Q[(fun ω => Z ω * Y ω) | F t] =ᵐ[Q]
+      fun ω => (Q[Z | F t]) ω * (P[Y | F t]) ω := by
+  have transport (f : Ω → ℝ) (hf : Integrable f P) :
+      Integrable (fun ω => f ω * Z ω) Q := by
+    rw [hP] at hf
+    have hh := (integrable_withDensity_iff_integrable_smul₀'
+      hZ.aemeasurable.ennreal_ofReal
+      (Filter.Eventually.of_forall fun _ => ENNReal.ofReal_lt_top)).mp hf
+    simpa only [smul_eq_mul, ENNReal.toReal_ofReal (hZ0 _), mul_comm] using hh
+  have hYi := transport Y hY
+  have hCi := transport (P[Y | F t]) integrable_condExp
+  have heq : Q[(fun ω => (P[Y | F t]) ω * Z ω) | F t] =ᵐ[Q]
+      Q[(fun ω => Y ω * Z ω) | F t] := by
+    have hset : ∀ A : Set Ω, MeasurableSet[F t] A →
+        ∫ ω in A, (P[Y | F t]) ω * Z ω ∂Q =
+          ∫ ω in A, Y ω * Z ω ∂Q := by
+      intro A hA
+      rw [← setIntegral_withDensity_ofReal hZ.aestronglyMeasurable hZ0 _ (F.le t A hA),
+        ← setIntegral_withDensity_ofReal hZ.aestronglyMeasurable hZ0 _ (F.le t A hA),
+        ← hP, setIntegral_condExp (F.le t) hY hA]
+    apply ae_eq_condExp_of_forall_setIntegral_eq (F.le t) hYi
+    · intro A _ _
+      exact integrable_condExp.integrableOn
+    · intro A hA _
+      rw [setIntegral_condExp (F.le t) hCi hA, hset A hA]
+    · exact stronglyMeasurable_condExp.aestronglyMeasurable
+  have hp := condExp_mul_of_stronglyMeasurable_left
+    (m := F t) (μ := Q) (f := P[Y | F t]) (g := Z)
+    stronglyMeasurable_condExp hCi hZi
+  simpa only [mul_comm] using heq.symm.trans hp
+
+/-- A strictly positive density has strictly positive conditional expectation. -/
+private theorem density_condExp_pos (F : Filtration ℕ m) (t : ℕ)
+    {Z : Ω → ℝ} (hZi : Integrable Z Q) (hZpos : ∀ᵐ ω ∂Q, 0 < Z ω) :
+    ∀ᵐ ω ∂Q, 0 < (Q[Z | F t]) ω := by
+  let A : Set Ω := {ω | (Q[Z | F t]) ω = 0}
+  have hA : MeasurableSet[F t] A :=
+    stronglyMeasurable_condExp.measurable (measurableSet_singleton 0)
+  have hAm : MeasurableSet A := F.le t A hA
+  have hzero : ∫ ω in A, Z ω ∂Q = 0 := by
+    rw [← setIntegral_condExp (F.le t) hZi hA]
+    calc
+      _ = ∫ _ω in A, (0 : ℝ) ∂Q := by
+        apply integral_congr_ae
+        exact (ae_restrict_mem hAm).mono fun ω hω => hω
+      _ = 0 := by simp
+  have hz : Z =ᵐ[Q.restrict A] 0 :=
+    (integral_eq_zero_iff_of_nonneg_ae
+      ((ae_restrict_of_ae hZpos).mono fun _ hz => hz.le) hZi.integrableOn).mp hzero
+  have hnot : ∀ᵐ ω ∂Q.restrict A, False :=
+    (hz.and (ae_restrict_of_ae hZpos)).mono fun ω ⟨he, hp⟩ => (ne_of_gt hp he).elim
+  have hnot' := (ae_restrict_iff' hAm).mp hnot
+  filter_upwards [hnot', condExp_nonneg (hZpos.mono fun _ hz => hz.le)] with ω hn hp
+  exact lt_of_le_of_ne hp (Ne.symm (fun he => hn he))
+
+/-- If the subjective likelihood ratio is bounded and the risk premium is
+nonnegative in every period, risk-neutral transversality implies the subjective
+continuation limit. Both interest-rate processes may be stochastic. Positive
+gross rates and nonnegative firm values are required; no cash-flow growth
+assumption is needed. The real density Z represents dP/dQ. -/
+theorem subjective_transversality_of_bounded_density_nonnegative_risk_premium
+    (h : IsEquivProbMeasure P Q) (F : Filtration ℕ m)
+    (r k V : Process Ω) {Z : Ω → ℝ} {M : ℝ}
+    (hZ : Measurable Z) (hZ0 : ∀ ω, 0 ≤ Z ω)
+    (hZi : Integrable Z Q) (hZpos : ∀ᵐ ω ∂Q, 0 < Z ω)
+    (hP : P = Q.withDensity (fun ω => ENNReal.ofReal (Z ω)))
+    (hM : 0 ≤ M) (hbound : ∀ᵐ ω ∂Q, Z ω ≤ M)
+    (hr : ∀ᵐ ω ∂Q, ∀ i, 0 < 1 + r i ω)
+    (hrisk : ∀ᵐ ω ∂Q, ∀ i, r i ω ≤ k i ω)
+    (hV : ∀ᵐ ω ∂Q, ∀ i, 0 ≤ V i ω)
+    (hIQ : ∀ i, Integrable (fun ω => V i ω / discountDenom (fun j => r j ω) 0 i) Q)
+    (hIP : ∀ i, Integrable (fun ω => V i ω / discountDenom (fun j => k j ω) 0 i) P)
+    (htv : RiskNeutralTransversality Q F
+      (fun i ω => discountDenom (fun j => r j ω) 0 i) V) :
+    ∀ t : ℕ, ∀ᵐ ω ∂P, Tendsto (fun n =>
+      (P[(fun x => V (t+n) x / discountDenom (fun j => k j x) 0 (t+n)) | F t]) ω)
+      atTop (𝓝 0) := by
+  intro t
+  let X : Process Ω := fun i ω => V i ω / discountDenom (fun j => r j ω) 0 i
+  let Y : Process Ω := fun i ω => V i ω / discountDenom (fun j => k j ω) 0 i
+  have hxy : ∀ᵐ ω ∂Q, ∀ i, 0 ≤ Y i ω ∧ Y i ω ≤ X i ω := by
+    filter_upwards [hr, hrisk, hV] with ω hr hk hv
+    have hb : ∀ i, 0 < discountDenom (fun j => r j ω) 0 i ∧
+        discountDenom (fun j => r j ω) 0 i ≤ discountDenom (fun j => k j ω) 0 i := by
+      intro i
+      induction i with
+      | zero => simp
+      | succ i ih =>
+        rw [discountDenom_succ _ (Nat.zero_le i), discountDenom_succ _ (Nat.zero_le i)]
+        exact ⟨mul_pos ih.1 (hr i), mul_le_mul ih.2 (by linarith [hk i])
+          (hr i).le (ih.1.le.trans ih.2)⟩
+    intro i
+    exact ⟨div_nonneg (hv i) (hb i).1.le.trans (hb i).2,
+      div_le_div_of_nonneg_left (hv i) (hb i).1 (hb i).2⟩
+  have hcompare (i : ℕ) : ∀ᵐ ω ∂Q,
+      (Q[Z | F t]) ω * (P[Y i | F t]) ω ≤ M * (Q[X i | F t]) ω := by
+    have hi : Integrable (fun ω => Z ω * Y i ω) Q := by
+      have hh := hIP i
+      change Integrable (Y i) P at hh
+      rw [hP] at hh
+      have hh' := (integrable_withDensity_iff_integrable_smul₀'
+        hZ.aemeasurable.ennreal_ofReal
+        (Filter.Eventually.of_forall fun _ => ENNReal.ofReal_lt_top)).mp hh
+      simpa only [smul_eq_mul, ENNReal.toReal_ofReal (hZ0 _)] using hh'
+    have hle : (fun ω => Z ω * Y i ω) ≤ᵐ[Q] (M • X i) := by
+      filter_upwards [hxy, hbound] with ω hxy hb
+      exact mul_le_mul hb (hxy i).2 (hxy i).1 hM
+    have hm := condExp_mono hi ((hIQ i).const_mul M) hle
+    have hb := density_condExp_product F t hZ hZ0 hZi hP (hIP i)
+    filter_upwards [hm, hb, condExp_smul M (X i) (F t)] with ω hm hb hs
+    change _ ≤ _ at hm
+    rw [hb, hs] at hm
+    exact hm
+  have hnon (i : ℕ) : ∀ᵐ ω ∂Q, 0 ≤ (P[Y i | F t]) ω :=
+    h.ac.ae_le (condExp_nonneg (h.ac'.ae_le (hxy.mono fun ω hx => (hx i).1)))
+  have hcomp : ∀ᵐ ω ∂Q, ∀ n : ℕ,
+      (Q[Z | F t]) ω * (P[Y (t+n) | F t]) ω ≤ M * (Q[X (t+n) | F t]) ω := by
+    rw [ae_all_iff]
+    exact fun n => hcompare (t+n)
+  have hn : ∀ᵐ ω ∂Q, ∀ n : ℕ, 0 ≤ (P[Y (t+n) | F t]) ω := by
+    rw [ae_all_iff]
+    exact fun n => hnon (t+n)
+  apply h.ac'.ae_le
+  filter_upwards [htv t, density_condExp_pos F t hZi hZpos, hcomp, hn] with ω ht hz hc hn
+  have hb : Tendsto (fun n => (M / (Q[Z | F t]) ω) * (Q[X (t+n) | F t]) ω)
+      atTop (𝓝 0) := by
+    simpa only [mul_zero] using tendsto_const_nhds.mul ht
+  apply tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hb hn
+  intro n
+  have hh := (le_div_iff₀ hz).2 (by simpa only [mul_comm] using hc n)
+  simpa only [div_mul_eq_mul_div] using hh
+
+end BoundedDensity
 
 section DeterministicRates
 

@@ -25,6 +25,24 @@ The path measures are used only for conditional expectations of finite prefixes.
 Distinct iid Bernoulli laws need not be equivalent on the infinite path space;
 we do not assume such equivalence. Positive up and down probabilities give
 full support on every finite tree (see `coinFlipMeasure_flips_preimage_pos`).
+## Main definitions
+
+* `cashFlow` uses the existing coin-flip spot path; `growth` is its expected net growth.
+* `riskNeutralUp` is the up probability implied by the two node pricing equations.
+
+## Main results
+
+* `deterministic_growth` establishes the conditional-growth hypothesis.
+* `proportional_value` applies finite-horizon DCF; `riskNeutralUp_of_node_pricing`
+  derives the node probability when the cancellation factors are nonzero.
+
+## References
+
+* [L. Kruschwitz and A. Löffler, *Stochastic Discounted Cash Flow*][KruschwitzLoeffler2027]
+
+## Tags
+
+discounted cash flow, conditional expectation, firm valuation, MSC 91G50, JEL G32
 -/
 
 @[expose] public section

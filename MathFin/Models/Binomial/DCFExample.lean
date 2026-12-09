@@ -17,10 +17,22 @@ are 120 and 80; at date two they are 150, 110, 110 and 70. The costs of capital 
 10% and 12%. The example applies the finite-horizon DCF theorem without assuming
 proportional cash flows or a growth-adjusted cash-flow martingale.
 
+## Main definitions
+
+* `law` is the fair coin-flip law, `cashFlow` the two-period payments, and `rate`
+  the deterministic costs of capital.
+
 ## Main results
 
 * `value_one`, `value_zero`: the conditional and initial values, respectively,
   for any value process satisfying the hypotheses of the DCF theorem.
+## References
+
+* [L. Kruschwitz and A. Löffler, *Stochastic Discounted Cash Flow*][KruschwitzLoeffler2027]
+
+## Tags
+
+discounted cash flow, conditional expectation, firm valuation, MSC 91G50, JEL G32
 -/
 
 @[expose] public section

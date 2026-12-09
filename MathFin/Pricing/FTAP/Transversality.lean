@@ -16,6 +16,24 @@ public import Mathlib.Algebra.BigOperators.Intervals
 For a fixed pricing measure, the conditional expected deflated continuation tends
 to zero. This selects at most one adapted integrable price for given dividends.
 This is a fixed-measure uniqueness result, not uniqueness of the pricing measure.
+## Main definitions
+
+* `RiskNeutralTransversality` requires almost sure decay of conditional
+  expectations of deflated future values at each fixed date.
+
+## Main results
+
+* `deflated_price_finite` iterates the deflated pricing recursion.
+* `riskNeutral_infinite_valuation` gives convergence of chronological sums.
+* `riskNeutral_value_unique` proves fixed-measure uniqueness with a nonzero deflator.
+
+## References
+
+* [L. Kruschwitz and A. Löffler, *Stochastic Discounted Cash Flow*][KruschwitzLoeffler2027]
+
+## Tags
+
+discounted cash flow, conditional expectation, firm valuation, MSC 91G50, JEL G32
 -/
 
 @[expose] public section
@@ -29,7 +47,9 @@ variable {Ω : Type*} [m : MeasurableSpace Ω]
 
 /-- The transversality condition at every fixed valuation date: the risk-neutral
 conditional expectation of the future firm value deflated by the money-market account
-converges almost surely to zero. No pathwise or L¹ convergence is assumed. -/
+converges almost surely to zero. No pathwise or L¹ convergence is assumed. The
+definition itself imposes neither positivity of `B` nor integrability; a financial
+account interpretation requires these conditions separately. -/
 def RiskNeutralTransversality (Q : Measure Ω) (F : Filtration ℕ m)
     (B V : (ℕ → Ω → ℝ)) : Prop :=
   ∀ t : ℕ, ∀ᵐ ω ∂Q, Tendsto (fun n =>
@@ -62,7 +82,9 @@ theorem deflated_price_finite
     rw [Finset.sum_Ioc_succ_top htu, hprev, hpay]
     simp only [Pi.add_apply, add_assoc]
 
-/-- Transversality implies convergence of the chronological dividend valuation. -/
+/-- Transversality implies convergence of chronological sums of deflated dividends.
+This identity does not assume positivity of `B`; interpreting it as a money-market
+account requires that additional condition. -/
 theorem riskNeutral_infinite_valuation
     {Q : Measure Ω} [IsProbabilityMeasure Q] {F : Filtration ℕ m}
     {B C V : (ℕ → Ω → ℝ)} (t : ℕ)

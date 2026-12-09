@@ -11,7 +11,7 @@ public import MathFin.Pricing.Value
 /-!
 # Risk-neutral origin of classical DCF valuation
 
-The risk-neutral one-period pricing identity determines the ex-payment value process.
+The risk-neutral one-period pricing identity is imposed on the given ex-payment value process.
 The subjective measure then determines its conditional expected return. No identification
 of the subjective costs of capital with the risk-free rates is assumed.
 

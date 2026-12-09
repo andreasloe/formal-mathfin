@@ -131,6 +131,75 @@ Reviews before November 2026 are in [`archive/values-review-2026-05-to-10.md`](a
 
 ## Review log
 
+## 2026-12-09 — corpus 1011, modules 966 — DCF consumers and honest scope
+
+Scope: fork PR #1 on `feat/dcf`, starting at `947ac39b0e67911aa55f82b9bf6f21d520431776`.
+Three independent read-only agents reviewed the added DCF modules, the varying-law extension
+of `FiniteProductPaths`, their existing consumers, and the seven new `benchmarks/dcf.json`
+entries. The lenses were split 1+5+8, 2+3+6, and 4+7. All three subsequently read the new
+benchmark descriptions against their statements. No reviewer ran Lean. The repair agent
+checked the panel's claims against source and caller searches; this synthesis is offered
+for maintainer adjudication, not a claim that the maintainer has approved it.
+
+### Standing first pass and upgrades executed
+
+The new benchmarks preserve the existing hypotheses. The two-period values characterize
+any process satisfying `ValuationInputs` with zero terminal value; they do not construct
+such a process. The binomial entry does not assert global equivalence of distinct iid laws.
+The counterexample consumes global equivalence, risk-neutral transversality, failure of
+subjective residual decay, and the chronological discounted-payment limit together.
+The finite equivalence entry states almost-sure termwise equality within the horizon.
+
+Four prose corrections were confirmed and made without changing statements or proofs:
+
+- The risk-neutral pricing recursion is imposed on a value process; by itself it does not
+  determine a unique process without terminal or transversality conditions.
+- `cashFlowValueMultiplier_nonneg` assumes nonnegative gross costs and concludes only
+  nonnegativity. Its consumer separately proves the payoff multiplier is nonzero.
+- The arbitrary-deflator identities do not assume positive `B`. Their documentation now
+  distinguishes these algebraic identities from a financial money-market interpretation.
+- The economic interpretation of `costOfCapital` requires integrable total payoff as well
+  as nonzero current value; the definition itself is totalized.
+
+Module headers now list their definitions/results, references, and subject tags. Five
+long lines were wrapped. The exhaustive axiom audit and formalization reports were
+regenerated from the expanded corpus. No ratchet or test baseline was raised.
+
+### Lens gradients
+
+| Lens | Exemplar confirmed in source | Next concrete upgrade |
+| --- | --- | --- |
+| Inspired math | The counterexample proves global equivalence through countable support, rather than confusing it with finite-prefix equivalence. | Consume its four substantive conclusions together; done in the counterexample benchmark. |
+| Upstream coherence | Binomial proportional valuation reuses `spotPath`, `PathAdaptedAt.integrable`, and the general DCF theorem; growth-adjusted cash flows use Mathlib's `martingale_nat`. | In a separately scoped proof refactor, specialize the iid path API from the varying-law engine. |
+| Zero slop | `conditionedOnePeriod` exposes scalar pull-out, congruence, the tower property, and additivity; the private proportional-payoff helper has two real callers. | Consolidate the duplicated iid/varying-law product-path proof bodies in that same future refactor. |
+| Architecture | `valuationWithContinuation` feeds subjective, risk-neutral, and infinite-horizon valuation. | Consider one general finite-cutoff pricing lemma for it and `deflated_price_finite`, which currently perform parallel inductions. |
+| First principles | `ValuationInputs` bundles integrability, observability, and nonzero denominators; perpetual equivalence explicitly assumes subjective transversality. | Make the arbitrary-deflator scope explicit; done in the DCF and FTAP documentation. |
+| Idiomatic register | Discount-denominator identities are direct Mathlib proof terms; `ValuationInputs` centralizes recurring hypotheses. | In a later polishing session, express the last trinomial martingale step directly with the symmetric conditional identity. |
+| Concept clarity | Termwise equivalence is distinguished from equality of sums, and no Q-to-P transfer of transversality is inferred. | Keep conditional characterization distinct from value-process existence; done in both example benchmark descriptions. |
+| Elegance | Gordon growth separates the geometric multiplier limit from the residual condition; finite and perpetual equivalence share the proportional-value engine. | Preserve that decomposition in consumers and descriptions; the finite benchmark does so. A future explicit two-period value witness would complement the characterization. |
+
+### Ranked backlog for this repair
+
+1. Correct prose that exceeded the stated hypotheses and conclusions (lenses 5 and 7).
+   [done: DCF/CostOfCapital, RiskNeutralValuation, ValuationEquivalence, Transversality; FTAP/Transversality]
+2. Give all six terminal modules substantive consumers and audit every cited headline result
+   (lenses 1, 4 and 8). Elaboration remains subject to the verification record below.
+   [done: benchmarks/dcf.json and generated MathFin/AxiomAuditGen.lean]
+3. Consolidate the product-path and finite-cutoff proof engines, golf the trinomial step,
+   or add a two-period existence witness. These are future design options, not changes
+   authorized by this repair's explicit preservation constraint; no upstream issue was filed.
+   [retired: excluded from this repair because existing mathematical statements, assumptions and proofs must remain unchanged]
+
+### Evidence and limits
+
+Source searches confirmed the shared-engine callers above. A suspected Bayes duplication
+was not confirmed: the existing finite-horizon martingale change-of-measure API is not the
+same discrete conditional-expectation identity. The review did not identify a necessary
+mathematical correction. A comment-stripped, whitespace-normalized comparison against the
+starting commit confirms identical existing Lean code, excluding the regenerated audit.
+Verification results and any environment blockers are recorded in `docs/dcf-review-verification.md`.
+This panel record is not a kernel-verification claim or an all-lenses pass grade.
+
 ## 2026-12-05 — corpus 1004, modules 949 — the second wave: the first wave's backlog, one market per model, the HJM bond at a fixed time
 
 Four readers, two lenses each (1+8, 2+6, 3+5, 4+7), read `w2/integration`: main with five workstream

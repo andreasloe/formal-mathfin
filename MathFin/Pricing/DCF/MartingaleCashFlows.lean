@@ -33,6 +33,9 @@ The multi-date conditional expectation formula itself does not need nonzero grow
 ## References
 
 * [L. Kruschwitz and A. Löffler, *Stochastic Discounted Cash Flow*][KruschwitzLoeffler2027]
+## Tags
+
+discounted cash flow, conditional expectation, firm valuation, MSC 91G50, JEL G32
 -/
 
 @[expose] public section

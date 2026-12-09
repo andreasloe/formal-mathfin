@@ -26,9 +26,26 @@ No growth assumption on cash flows is made.
 The infinite sum is expressed as the limit of chronological partial sums, so absolute
 summability is not silently required.
 
+## Main definitions
+
+* `PathwiseDeflatedValueVanishes` states pathwise decay, distinct from conditional
+  transversality.
+
+## Main results
+
+* `riskNeutralTransversality_iff_ae_under_subjective` transfers null sets for
+  the same conditional-expectation sequence.
+* `subjective_transversality_of_bounded_density_nonnegative_risk_premium` gives
+  sufficient conditions for subjective transversality.
+* `infinite_valuation_iff_conditional_transversality` identifies the residual
+  condition for convergence of chronological DCF sums.
+
 ## References
 
 * [L. Kruschwitz and A. Löffler, *Stochastic Discounted Cash Flow*][KruschwitzLoeffler2027]
+## Tags
+
+discounted cash flow, conditional expectation, firm valuation, MSC 91G50, JEL G32
 -/
 
 @[expose] public section
@@ -112,14 +129,16 @@ theorem partialSums_tendsto_iff_continuation
       funext n
       linarith [hf n]
     rw [heq]
-    simpa only [sub_self] using (tendsto_const_nhds : Tendsto (fun _ : ℕ => v ω) atTop (𝓝 (v ω))).sub hl
+    simpa only [sub_self] using
+      (tendsto_const_nhds : Tendsto (fun _ : ℕ => v ω) atTop (𝓝 (v ω))).sub hl
   · intro hr
     filter_upwards [hfinite, hr] with ω hf hl
     have heq : (fun n => S n ω) = fun n => v ω - R n ω := by
       funext n
       linarith [hf n]
     rw [heq]
-    simpa only [sub_zero] using (tendsto_const_nhds : Tendsto (fun _ : ℕ => v ω) atTop (𝓝 (v ω))).sub hl
+    simpa only [sub_zero] using
+      (tendsto_const_nhds : Tendsto (fun _ : ℕ => v ω) atTop (𝓝 (v ω))).sub hl
 
 section BoundedDensity
 
@@ -278,7 +297,9 @@ theorem subjective_transversality_of_bounded_density_nonnegative_risk_premium
   have ht' : Tendsto (fun n => (Q[X (t+n) | F t]) ω) atTop (𝓝 0) := ht
   have hb : Tendsto (fun n => (M / (Q[Z | F t]) ω) * (Q[X (t+n) | F t]) ω)
       atTop (𝓝 0) := by
-    simpa only [mul_zero] using (tendsto_const_nhds : Tendsto (fun _ : ℕ => M / (Q[Z | F t]) ω) atTop (𝓝 (M / (Q[Z | F t]) ω))).mul ht'
+    simpa only [mul_zero] using
+      (tendsto_const_nhds : Tendsto (fun _ : ℕ => M / (Q[Z | F t]) ω)
+        atTop (𝓝 (M / (Q[Z | F t]) ω))).mul ht'
   apply tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hb hn
   intro n
   have hh : (P[Y (t+n) | F t]) ω ≤ (M * (Q[X (t+n) | F t]) ω) / (Q[Z | F t]) ω :=
@@ -313,9 +334,10 @@ theorem infinite_valuation_iff_conditional_transversality
     (fun i _ => hCF i) (fun i _ => hV i) hknown
     (fun i _ => hgross i) (fun i _ => hstep i) (Nat.le_add_right t n) le_rfl
 
-/-- With a stochastic money-market account, discount each payoff before taking its
-conditional expectation. The pricing recursion is imposed on the deflated value
-process; no deterministic-rate assumption is used. -/
+/-- An algebraic identity for deflated processes, dividing each payoff before taking
+its conditional expectation. The pricing recursion is imposed on the deflated value
+process; no deterministic-rate assumption is used. Interpreting `B` as a money-market
+account additionally requires positivity, which this identity does not assume. -/
 theorem infinite_deflated_valuation_iff_conditional_transversality
     {B : Process Ω}
     (hCF : ∀ i, Integrable (fun ω => CF (i + 1) ω / B (i + 1) ω) M)

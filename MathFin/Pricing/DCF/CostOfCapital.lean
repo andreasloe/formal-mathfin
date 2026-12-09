@@ -46,7 +46,8 @@ abbrev Process (Ω : Type*) := ℕ → Ω → ℝ
 variable {Ω : Type*} [m : MeasurableSpace Ω]
 
 /-- Definition 1.1. The next payment and ex-payment value form the investor's payoff.
-The ratio represents an economic return where the current value is nonzero. -/
+The ratio represents an economic return when the total payoff is integrable and
+the current value is nonzero. These conditions are supplied by `ValuationInputs`. -/
 noncomputable def costOfCapital (P : Measure Ω) (F : Filtration ℕ m)
     (CF V : Process Ω) (t : ℕ) : Ω → ℝ :=
   fun ω => (P[CF (t + 1) + V (t + 1) | F t]) ω / V t ω - 1

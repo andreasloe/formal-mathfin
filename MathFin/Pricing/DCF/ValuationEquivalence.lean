@@ -20,6 +20,20 @@ The finite-horizon version derives proportionality from the existing DCF theorem
 The perpetual version explicitly assumes subjective conditional transversality,
 as required by the existing Gordon-Shapiro theorem. No transfer of transversality
 from Q to P is inferred merely from equivalence of measures.
+## Main results
+
+* `valuation_equivalence_of_proportional_value` equates individual discounted
+  conditional expectations under the two pricing recursions.
+* `valuation_equivalence_finite` derives proportionality from finite-horizon DCF.
+* `valuation_equivalence_perpetual` uses subjective conditional transversality.
+
+## References
+
+* [L. Kruschwitz and A. Löffler, *Stochastic Discounted Cash Flow*][KruschwitzLoeffler2027]
+
+## Tags
+
+discounted cash flow, conditional expectation, firm valuation, MSC 91G50, JEL G32
 -/
 
 @[expose] public section
@@ -90,8 +104,8 @@ theorem valuation_equivalence_of_proportional_value
     _ = (discountDenom g t s / discountDenom k t s) * CF t ω := by ring
     _ = _ := by rw [← hd]; ring
 
-/-- With nonnegative gross growth and positive gross costs, the finite
-cash-flow value multiplier is nonnegative, so its payoff multiplier is nonzero. -/
+/-- With nonnegative gross growth and nonnegative gross costs, the finite
+cash-flow value multiplier is nonnegative. -/
 theorem cashFlowValueMultiplier_nonneg
     (hg : ∀ i < T, 0 ≤ 1+g i) (hk : ∀ i < T, 0 ≤ 1+k i) :
     0 ≤ cashFlowValueMultiplier g k t T := by

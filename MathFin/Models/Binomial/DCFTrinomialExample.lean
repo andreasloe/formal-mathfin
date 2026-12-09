@@ -20,6 +20,24 @@ positive factors the middle factor must lie strictly between zero and one.
 
 The process starts at one, as in the tree of the exercise. The conditional
 expectation calculation holds at every date, in particular at date one.
+## Main definitions
+
+* `coordinateLaw` and `law` give independent uniform three-state moves.
+* `factor` and `cashFlow` define the multiplicative tree; `up` and `down` give
+  the factors parameterized by the middle factor.
+
+## Main results
+
+* `cashFlow_martingale` proves the martingale property under the sum restriction.
+* `solution` and `solution_exists` characterize the ordered positive recombining factors.
+
+## References
+
+* [L. Kruschwitz and A. Löffler, *Stochastic Discounted Cash Flow*][KruschwitzLoeffler2027]
+
+## Tags
+
+discounted cash flow, conditional expectation, firm valuation, MSC 91G50, JEL G32
 -/
 
 @[expose] public section

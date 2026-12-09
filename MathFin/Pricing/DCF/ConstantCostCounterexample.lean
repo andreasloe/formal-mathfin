@@ -33,6 +33,27 @@ at date zero tends to 15/16, although the gross cost of capital is exactly 2.
 
 The path model below constructs both laws and proves the measure equivalence,
 conditional recursions, Q transversality, and the nonzero P residual limit.
+## Main definitions
+
+* `p`, `x`, `d`, `u`, and `c` specify the time-dependent relative outcomes.
+* `law`, `firm`, and `cash` construct the two product
+  laws, firm value, and payments.
+
+## Main results
+
+* `globally_equivalent` proves equivalence on the whole path space.
+* `pricing_step` and `riskNeutral_transversal` establish the
+  pricing recursions and risk-neutral transversality.
+* `subjective_residual_limit` and `subjective_infinite_DCF`
+  give the nonzero subjective residual and the discounted-payment limit.
+
+## References
+
+* [L. Kruschwitz and A. Löffler, *Stochastic Discounted Cash Flow*][KruschwitzLoeffler2027]
+
+## Tags
+
+discounted cash flow, conditional expectation, firm valuation, MSC 91G50, JEL G32
 -/
 
 @[expose] public section
@@ -332,7 +353,8 @@ theorem eventually_normal (q : Bool) : ∀ᵐ ω ∂law q, ∃ N : ℕ, ∀ n �
     rw [hmass, hmass, ← ENNReal.ofReal_add (weight_pos q n 0).le (weight_pos q n 1).le]
     have hsum : weight q n 0 + weight q n 1 = p n + p n^2 := by
       cases q <;> simp [weight] <;> ring
-    rw [hsum, ← show ENNReal.ofReal (1/2 : ℝ) = (1/2 : ℝ≥0∞) by rw [ENNReal.ofReal_div_of_pos (by norm_num : (0 : ℝ) < 2)]; norm_num,
+    rw [hsum, ← show ENNReal.ofReal (1/2 : ℝ) = (1/2 : ℝ≥0∞) by
+      rw [ENNReal.ofReal_div_of_pos (by norm_num : (0 : ℝ) < 2)]; norm_num,
       ← ENNReal.ofReal_pow (by norm_num : (0 : ℝ) ≤ 1/2)]
     have hp := p_bounds n
     have hpa : p n ≤ (1/2 : ℝ)^n / 2 := by

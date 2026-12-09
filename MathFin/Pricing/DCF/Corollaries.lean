@@ -45,7 +45,8 @@ discounted unconditional expectations, almost surely. -/
 theorem valuation_under_subjective_measure_zero (h : ValuationInputs P F CF V k T)
     (hterminal : V T =ᵐ[P] 0) (hinitial : F 0 = ⊥) :
     V 0 =ᵐ[P] fun _ => ∑ s ∈ Finset.Ioc 0 T, (∫ ω, CF s ω ∂P) / discountDenom k 0 s := by
-  simpa only [hinitial, condExp_bot] using valuation_under_subjective_measure h hterminal (Nat.zero_le T)
+  simpa only [hinitial, condExp_bot] using
+    valuation_under_subjective_measure h hterminal (Nat.zero_le T)
 
 /-- If the deterministic rate also has a common value over the pricing periods,
 the date-zero denominator for a payment at date `s` is the usual `s`th power. -/

@@ -79,7 +79,7 @@ theorem transition_positive (z : ℝ) (hz : 0 < z) (hz' : z ≤ 1/8) :
   have hd : 0 < d z := by
     unfold d x
     rw [sub_pos]
-    rw [← mul_div_assoc, lt_div_iff₀ (by positivity : 0 < 2*(1-z))]
+    rw [← mul_div_assoc, div_lt_iff₀ (by positivity : 0 < 2*(1-z))]
     nlinarith [sq_nonneg z]
   exact ⟨by linarith, hd, by unfold u; positivity, by unfold c; positivity⟩
 

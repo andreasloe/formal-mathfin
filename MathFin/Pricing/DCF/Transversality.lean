@@ -142,7 +142,10 @@ private theorem density_condExp_product
     have hh := (integrable_withDensity_iff_integrable_smul₀'
       hZ.aemeasurable.ennreal_ofReal
       (Filter.Eventually.of_forall fun _ => ENNReal.ofReal_lt_top)).mp hf
-    simpa only [smul_eq_mul, ENNReal.toReal_ofReal (hZ0 _), mul_comm] using hh
+    have he : (fun ω => (ENNReal.ofReal (Z ω)).toReal • f ω) = (fun ω => f ω * Z ω) := by
+      funext ω
+      rw [ENNReal.toReal_ofReal (hZ0 ω), smul_eq_mul, mul_comm]
+    exact he ▸ hh
   have hYi := transport Y hY
   have hCi := transport (P[Y | F t]) integrable_condExp
   have heq : Q[(fun ω => (P[Y | F t]) ω * Z ω) | F t] =ᵐ[Q]
@@ -226,7 +229,7 @@ theorem subjective_transversality_of_bounded_density_nonnegative_risk_premium
         exact ⟨mul_pos ih.1 (hr i), mul_le_mul ih.2 (by linarith [hk i])
           (hr i).le (ih.1.le.trans ih.2)⟩
     intro i
-    exact ⟨div_nonneg (hv i) (hb i).1.le.trans (hb i).2,
+    exact ⟨div_nonneg (hv i) ((hb i).1.le.trans (hb i).2),
       div_le_div_of_nonneg_left (hv i) (hb i).1 (hb i).2⟩
   have hcompare (i : ℕ) : ∀ᵐ ω ∂Q,
       (Q[Z | F t]) ω * (P[Y i | F t]) ω ≤ M * (Q[X i | F t]) ω := by
@@ -237,7 +240,10 @@ theorem subjective_transversality_of_bounded_density_nonnegative_risk_premium
       have hh' := (integrable_withDensity_iff_integrable_smul₀'
         hZ.aemeasurable.ennreal_ofReal
         (Filter.Eventually.of_forall fun _ => ENNReal.ofReal_lt_top)).mp hh
-      simpa only [smul_eq_mul, ENNReal.toReal_ofReal (hZ0 _)] using hh'
+      have he : (fun ω => (ENNReal.ofReal (Z ω)).toReal • Y i ω) = (fun ω => Z ω * Y i ω) := by
+        funext ω
+        rw [ENNReal.toReal_ofReal (hZ0 ω), smul_eq_mul]
+      exact he ▸ hh'
     have hle : (fun ω => Z ω * Y i ω) ≤ᵐ[Q] (M • X i) := by
       filter_upwards [hxy, hbound] with ω hxy hb
       exact mul_le_mul hb (hxy i).2 (hxy i).1 hM
@@ -258,12 +264,14 @@ theorem subjective_transversality_of_bounded_density_nonnegative_risk_premium
     exact fun n => hnon (t+n)
   apply h.ac'.ae_le
   filter_upwards [htv t, density_condExp_pos F t hZi hZpos, hcomp, hn] with ω ht hz hc hn
+  have ht' : Tendsto (fun n => (Q[X (t+n) | F t]) ω) atTop (𝓝 0) := ht
   have hb : Tendsto (fun n => (M / (Q[Z | F t]) ω) * (Q[X (t+n) | F t]) ω)
       atTop (𝓝 0) := by
-    simpa only [mul_zero] using tendsto_const_nhds.mul ht
+    simpa only [mul_zero] using (tendsto_const_nhds : Tendsto (fun _ : ℕ => M / (Q[Z | F t]) ω) atTop (𝓝 (M / (Q[Z | F t]) ω))).mul ht'
   apply tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hb hn
   intro n
-  have hh := (le_div_iff₀ hz).2 (by simpa only [mul_comm] using hc n)
+  have hh : (P[Y (t+n) | F t]) ω ≤ (M * (Q[X (t+n) | F t]) ω) / (Q[Z | F t]) ω :=
+    (le_div_iff₀ hz).2 (by rw [mul_comm]; exact hc n)
   simpa only [div_mul_eq_mul_div] using hh
 
 end BoundedDensity

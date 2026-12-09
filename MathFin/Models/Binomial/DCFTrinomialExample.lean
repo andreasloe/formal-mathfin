@@ -83,8 +83,7 @@ theorem conditional_cashFlow (u m d : ℝ) (n : ℕ) :
   have hf (b : State) : cashFlow u m d n (Function.update ω n b) = cashFlow u m d n ω :=
     adapted u m d n _ _ (fun i hi => Function.update_of_ne (by omega) _ _)
   simp only [cashFlow, hf, Function.update_self, mass, factor, Fin.sum_univ_three]
-  norm_num
-  <;> ring
+  norm_num <;> ring
 
 /-- The exercise's date-one condition is equivalent to the sum restriction. -/
 theorem martingale_step_iff {u m d : ℝ} (hd : 0 < d) (hdm : d < m) (hmu : m < u)
@@ -114,8 +113,9 @@ theorem cashFlow_martingale (u m d : ℝ) (h : u+m+d = 3) :
   · intro n
     exact (adapted u m d n).integrable law
   · intro n
-    exact (by simpa [h] using conditional_cashFlow u m d n :
-      law[cashFlow u m d (n+1) | flipFiltration n] =ᵐ[law] cashFlow u m d n).symm
+    have hn : law[cashFlow u m d (n+1) | flipFiltration n] =ᵐ[law] cashFlow u m d n := by
+      simpa [h] using conditional_cashFlow u m d n
+    exact hn.symm
 
 /-- Explicit upper and lower factors. -/
 noncomputable def up (m : ℝ) : ℝ := (3-m+Real.sqrt (3*(1-m)*(m+3)))/2
@@ -128,7 +128,7 @@ theorem solution {u m d : ℝ} (hd : 0 < d) (hdm : d < m) (hmu : m < u)
   have hm : 0 < m := lt_trans hd hdm
   have hsquare : (u-d)^2 = 3*(1-m)*(m+3) := by
     nlinarith [congrArg (fun x : ℝ => x^2) (show u+d = 3-m by linarith)]
-  have hp : 0 < (u-d)^2 := by positivity
+  have hp : 0 < (u-d)^2 := pow_pos (sub_pos.mpr (lt_trans hdm hmu)) 2
   have hm1 : m < 1 := by
     by_contra hn
     have hneg : 3*(1-m)*(m+3) ≤ 0 :=
@@ -143,14 +143,15 @@ theorem solution {u m d : ℝ} (hd : 0 < d) (hdm : d < m) (hmu : m < u)
 theorem solution_exists (m : ℝ) (hm : 0 < m) (hm1 : m < 1) :
     0 < down m ∧ down m < m ∧ m < up m ∧
       up m+m+down m = 3 ∧ up m*down m = m^2 := by
-  have hrad : 0 ≤ 3*(1-m)*(m+3) := by positivity
+  have hrad : 0 ≤ 3*(1-m)*(m+3) :=
+    mul_nonneg (mul_nonneg (by norm_num) (sub_nonneg.mpr hm1.le)) (by linarith)
   have hs := Real.sq_sqrt hrad
   have hnon := Real.sqrt_nonneg (3*(1-m)*(m+3))
   have hlt : Real.sqrt (3*(1-m)*(m+3)) < 3-m := by
     by_contra hn
     have hprod := mul_nonneg (show 0 ≤ Real.sqrt (3*(1-m)*(m+3))-(3-m) by linarith)
       (show 0 ≤ Real.sqrt (3*(1-m)*(m+3))+(3-m) by linarith)
-    nlinarith [sq_pos_of_pos hm]
+    nlinarith [mul_pos hm hm]
   have hgt : 3-3*m < Real.sqrt (3*(1-m)*(m+3)) := by
     by_contra hn
     have hprod := mul_nonneg (show 0 ≤ 3-3*m-Real.sqrt (3*(1-m)*(m+3)) by linarith)

@@ -69,6 +69,7 @@ theorem subjective_pathwise_of_riskNeutral
     (hratio : ∀ᵐ ω ∂P, Tendsto (fun n => B n ω / K n ω) atTop (𝓝 (L ω))) :
     RiskNeutralTransversality P K V := by
   have hp := (riskNeutralTransversality_iff_of_equiv h B V).mpr htrans
+  unfold RiskNeutralTransversality at hp ⊢
   filter_upwards [hp, hB, hK, hratio] with ω hv hb hk hr
   have heq : (fun n => V n ω / K n ω) =
       fun n => (V n ω / B n ω) * (B n ω / K n ω) := by
@@ -126,6 +127,26 @@ theorem infinite_valuation_iff_conditional_transversality
   exact valuationWithContinuation (T := t + n)
     (fun i _ => hCF i) (fun i _ => hV i) hknown
     (fun i _ => hgross i) (fun i _ => hstep i) (Nat.le_add_right t n) le_rfl
+
+/-- With a stochastic money-market account, discount each payoff before taking its
+conditional expectation. The pricing recursion is imposed on the deflated value
+process; no deterministic-rate assumption is used. -/
+theorem infinite_deflated_valuation_iff_conditional_transversality
+    {B : Process Ω}
+    (hCF : ∀ i, Integrable (fun ω => CF (i + 1) ω / B (i + 1) ω) M)
+    (hV : ∀ i, Integrable (fun ω => V i ω / B i ω) M)
+    (hknown : Measurable[F t] (fun ω => V t ω / B t ω))
+    (hstep : ∀ i, (fun ω => V i ω / B i ω) =ᵐ[M]
+      M[(fun ω => CF (i + 1) ω / B (i + 1) ω) +
+        (fun ω => V (i + 1) ω / B (i + 1) ω) | F i]) :
+    (∀ᵐ ω ∂M, Tendsto (fun n => ∑ s ∈ Finset.Ioc t (t + n),
+      (M[(fun x => CF s x / B s x) | F t]) ω) atTop (𝓝 (V t ω / B t ω))) ↔
+    (∀ᵐ ω ∂M, Tendsto (fun n =>
+      (M[(fun x => V (t + n) x / B (t + n) x) | F t]) ω) atTop (𝓝 0)) := by
+  have h := infinite_valuation_iff_conditional_transversality
+    (CF := fun i ω => CF i ω / B i ω) (V := fun i ω => V i ω / B i ω)
+    (k := fun _ => 0) hCF hV hknown (by simp) (by simpa using hstep)
+  simpa [discountDenom] using h
 
 end DeterministicRates
 

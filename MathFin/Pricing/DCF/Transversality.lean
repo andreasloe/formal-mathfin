@@ -112,14 +112,14 @@ theorem partialSums_tendsto_iff_continuation
       funext n
       linarith [hf n]
     rw [heq]
-    simpa only [sub_self] using tendsto_const_nhds.sub hl
+    simpa only [sub_self] using (tendsto_const_nhds : Tendsto (fun _ : ℕ => v ω) atTop (𝓝 (v ω))).sub hl
   · intro hr
     filter_upwards [hfinite, hr] with ω hf hl
     have heq : (fun n => S n ω) = fun n => v ω - R n ω := by
       funext n
       linarith [hf n]
     rw [heq]
-    simpa only [sub_zero] using tendsto_const_nhds.sub hl
+    simpa only [sub_zero] using (tendsto_const_nhds : Tendsto (fun _ : ℕ => v ω) atTop (𝓝 (v ω))).sub hl
 
 section BoundedDensity
 
@@ -166,7 +166,12 @@ private theorem density_condExp_product
   have hp := condExp_mul_of_stronglyMeasurable_left
     (m := F t) (μ := Q) (f := P[Y | F t]) (g := Z)
     stronglyMeasurable_condExp hCi hZi
-  simpa only [mul_comm] using heq.symm.trans hp
+  have hh := heq.symm.trans hp
+  have he : (fun ω => Y ω * Z ω) = (fun ω => Z ω * Y ω) :=
+    funext fun ω => mul_comm _ _
+  rw [he] at hh
+  filter_upwards [hh] with ω hω
+  exact hω.trans (mul_comm _ _)
 
 /-- A strictly positive density has strictly positive conditional expectation. -/
 private theorem density_condExp_pos (F : Filtration ℕ m) (t : ℕ)
@@ -247,7 +252,7 @@ theorem subjective_transversality_of_bounded_density_nonnegative_risk_premium
     have hle : (fun ω => Z ω * Y i ω) ≤ᵐ[Q] (M • X i) := by
       filter_upwards [hxy, hbound] with ω hxy hb
       exact mul_le_mul hb (hxy i).2 (hxy i).1 hM
-    have hm := condExp_mono hi ((hIQ i).const_mul M) hle
+    have hm := condExp_mono (m := F t) hi ((hIQ i).const_mul M) hle
     have hb := density_condExp_product F t hZ hZ0 hZi hP (hIP i)
     filter_upwards [hm, hb, condExp_smul M (X i) (F t)] with ω hm hb hs
     change _ ≤ _ at hm
@@ -323,7 +328,7 @@ theorem infinite_deflated_valuation_iff_conditional_transversality
   simpa [discountDenom] using h
 
 /-- Compatibility name for the general fixed-measure pricing uniqueness theorem. -/
-theorem riskNeutral_value_unique := @MathFin.riskNeutral_value_unique
+abbrev riskNeutral_value_unique := @MathFin.riskNeutral_value_unique
 
 end DeterministicRates
 

@@ -435,6 +435,7 @@ public import MathFin.Pricing.Value
 public import MathFin.Pricing.DCF.Corollaries
 public import MathFin.Pricing.DCF.RiskNeutralValuation
 public import MathFin.Pricing.DCF.Transversality
+public import MathFin.Pricing.DCF.ConstantCostCounterexample
 public import MathFin.Pricing.Market
 public import MathFin.Pricing.BondPrice
 public import MathFin.Pricing.AmericanPrice

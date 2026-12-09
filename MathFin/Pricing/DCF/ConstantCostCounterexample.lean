@@ -6,6 +6,9 @@ Authors: Andreas Löffler
 module
 
 public import MathFin.Pricing.DCF.Transversality
+public import MathFin.Probability.Discrete.FiniteProductPaths
+public import Mathlib.Probability.ProbabilityMassFunction.Constructions
+public import Mathlib.Probability.BorelCantelli
 public import Mathlib.Analysis.SpecificLimits.Normed
 public import Mathlib.Tactic
 
@@ -139,5 +142,169 @@ theorem partialP_limit : Tendsto partialP atTop (𝓝 (1/16)) := by
 theorem partialQ_limit : Tendsto partialQ atTop (𝓝 1) := by
   simpa [partialQ] using (tendsto_const_nhds.sub residualQ_limit :
     Tendsto (fun n => (1 : ℝ)-residualQ n) atTop (𝓝 (1-0)))
+
+
+section PathModel
+
+open MeasureTheory ProbabilityTheory Finset
+open scoped ENNReal
+
+/-- State 0 is A, state 1 is B, and state 2 is D. -/
+abbrev State := Fin 3
+abbrev Path := ℕ → State
+
+noncomputable def weight (riskNeutral : Bool) (n : ℕ) (b : State) : ℝ :=
+  if b = 0 then (if riskNeutral then p n ^ 2 else p n)
+  else if b = 1 then (if riskNeutral then p n else p n ^ 2)
+  else 1 - p n - p n ^ 2
+
+theorem weight_pos (q : Bool) (n : ℕ) (b : State) : 0 < weight q n b := by
+  have hp := p_bounds n
+  have hd := (transition_positive (p n) hp.1 hp.2).1
+  fin_cases b <;> cases q <;> simp [weight, hp.1, hd, pow_pos hp.1]
+
+theorem weight_sum (q : Bool) (n : ℕ) : ∑ b : State, weight q n b = 1 := by
+  cases q <;> simp [Fin.sum_univ_three, weight] <;> ring
+
+noncomputable def coordinateLaw (q : Bool) (n : ℕ) : Measure State :=
+  (PMF.ofFintype (fun b => ENNReal.ofReal (weight q n b)) (by
+    rw [← ENNReal.ofReal_sum_of_nonneg (fun b _ => (weight_pos q n b).le), weight_sum]
+    simp)).toMeasure
+
+instance (q : Bool) (n : ℕ) : IsProbabilityMeasure (coordinateLaw q n) := by
+  unfold coordinateLaw
+  infer_instance
+
+theorem coordinateLaw_singleton (q : Bool) (n : ℕ) (b : State) :
+    coordinateLaw q n {b} = ENNReal.ofReal (weight q n b) := by
+  simp [coordinateLaw, PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton _)]
+
+noncomputable def law (q : Bool) : Measure Path := Measure.infinitePi (coordinateLaw q)
+instance (q : Bool) : IsProbabilityMeasure (law q) := by unfold law; infer_instance
+
+noncomputable def multiplier (n : ℕ) (b : State) : ℝ :=
+  if b = 0 then u (p n) else d (p n)
+
+/-- Ex-dividend firm value, initialized at one. -/
+noncomputable def firm : Process Path
+  | 0, _ => 1
+  | n+1, ω => firm n ω * multiplier n (ω n)
+
+/-- Cash is paid only in state B. -/
+noncomputable def cash : Process Path
+  | 0, _ => 0
+  | n+1, ω => firm n ω * (if ω n = 1 then c (p n) else 0)
+
+theorem firm_adapted (n : ℕ) : PathAdaptedAt n (firm n) := by
+  induction n with
+  | zero => intro ω ω' h; rfl
+  | succ n ih =>
+    intro ω ω' h
+    simp only [firm]
+    rw [ih ω ω' (fun i hi => h i (by omega)), h n (by omega)]
+
+theorem cash_adapted (n : ℕ) : PathAdaptedAt n (cash n) := by
+  cases n with
+  | zero => intro ω ω' h; rfl
+  | succ n =>
+    intro ω ω' h
+    simp only [cash]
+    rw [firm_adapted n ω ω' (fun i hi => h i (by omega)), h n (by omega)]
+
+theorem firm_pos (n : ℕ) (ω : Path) : 0 < firm n ω := by
+  induction n with
+  | zero => norm_num [firm]
+  | succ n ih =>
+    have h := transition_positive (p n) (p_bounds n).1 (p_bounds n).2
+    exact mul_pos ih (by unfold multiplier; split_ifs; exact h.2.2.1; exact h.2.1)
+
+theorem cash_nonneg (n : ℕ) (ω : Path) : 0 ≤ cash n ω := by
+  cases n with
+  | zero => simp [cash]
+  | succ n =>
+    have h := transition_positive (p n) (p_bounds n).1 (p_bounds n).2
+    simp only [cash]
+    exact mul_nonneg (firm_pos n ω).le (by split_ifs; exact h.2.2.2.le; exact le_rfl)
+
+private theorem law_mass_real (q : Bool) (n : ℕ) (b : State) :
+    (coordinateLaw q n).real {b} = weight q n b := by
+  rw [measureReal_def, coordinateLaw_singleton, ENNReal.toReal_ofReal (weight_pos q n b).le]
+
+theorem firm_cond (q : Bool) (n : ℕ) :
+    (law q)[firm (n+1) | flipFiltration n] =ᵐ[law q]
+      fun ω => (if q then 1/2 else 2-p n/2) * firm n ω := by
+  have h := condExp_infinitePi_varying_flipFiltration_succ (coordinateLaw q) (firm_adapted (n+1))
+  refine h.trans (ae_of_all _ fun ω => ?_)
+  have hf (b : State) : firm n (Function.update ω n b) = firm n ω :=
+    firm_adapted n _ _ (fun i hi => Function.update_of_ne (by omega) _ _)
+  have hm := transition_moments (p n) (p_bounds n).1 (p_bounds n).2
+  simp only [firm, hf, Function.update_self, law_mass_real, multiplier, Fin.sum_univ_three]
+  cases q <;> simp [weight] <;> nlinarith [congrArg (fun a : ℝ => a * firm n ω) hm.1,
+    congrArg (fun a : ℝ => a * firm n ω) hm.2.2.1]
+
+theorem cash_cond (q : Bool) (n : ℕ) :
+    (law q)[cash (n+1) | flipFiltration n] =ᵐ[law q]
+      fun ω => (if q then 1/2 else p n/2) * firm n ω := by
+  have h := condExp_infinitePi_varying_flipFiltration_succ (coordinateLaw q) (cash_adapted (n+1))
+  refine h.trans (ae_of_all _ fun ω => ?_)
+  have hf (b : State) : firm n (Function.update ω n b) = firm n ω :=
+    firm_adapted n _ _ (fun i hi => Function.update_of_ne (by omega) _ _)
+  have hm := transition_moments (p n) (p_bounds n).1 (p_bounds n).2
+  simp only [cash, hf, Function.update_self, law_mass_real, Fin.sum_univ_three]
+  cases q <;> simp [weight] <;> nlinarith [congrArg (fun a : ℝ => a * firm n ω) hm.2.1,
+    congrArg (fun a : ℝ => a * firm n ω) hm.2.2.2]
+
+/-- Both one-period pricing equations, with constant gross rates 1 and 2. -/
+theorem pricing_step (q : Bool) (n : ℕ) :
+    (law q)[cash (n+1) + firm (n+1) | flipFiltration n] =ᵐ[law q]
+      fun ω => (if q then 1 else 2) * firm n ω := by
+  have h := condExp_add ((cash_adapted (n+1)).integrable (law q))
+    ((firm_adapted (n+1)).integrable (law q)) (flipFiltration n)
+  filter_upwards [h, firm_cond q n, cash_cond q n] with ω h hf hc
+  change _ = _ at h
+  rw [h]
+  simp only [Pi.add_apply, hf, hc]
+  cases q <;> simp <;> ring
+
+/-- The expected continuation under Q at every fixed date. -/
+theorem riskNeutral_continuation (t n : ℕ) :
+    (law true)[firm (t+n) | flipFiltration t] =ᵐ[law true]
+      fun ω => residualQ n * firm t ω := by
+  induction n with
+  | zero =>
+    simp only [Nat.add_zero, residualQ_zero, one_mul]
+    rw [condExp_of_stronglyMeasurable (flipFiltration.le t)
+      (stronglyMeasurable_flipFiltration_iff.2 (firm_adapted t))
+      ((firm_adapted t).integrable (law true))]
+  | succ n ih =>
+    have hstep := firm_cond true (t+n)
+    have h := condExp_congr_ae (m := flipFiltration t) hstep
+    have htower := condExp_condExp_of_le (μ := law true)
+      (flipFiltration.mono (Nat.le_add_right t n)) (flipFiltration.le (t+n))
+    have hsmul := condExp_smul (1/2 : ℝ) (firm (t+n)) (flipFiltration t)
+      (μ := law true)
+    filter_upwards [h, htower, hsmul, ih] with ω h ht hs hi
+    rw [Nat.add_succ, residualQ_step, ← ht, h]
+    change _ = _
+    rw [hs]
+    simp only [Pi.smul_apply, smul_eq_mul, hi]
+    ring
+
+theorem riskNeutral_transversal :
+    RiskNeutralTransversality (law true) flipFiltration (fun _ _ => 1) firm := by
+  intro t
+  have h : ∀ᵐ ω ∂law true, ∀ n : ℕ,
+      ((law true)[firm (t+n) | flipFiltration t]) ω = residualQ n * firm t ω := by
+    rw [ae_all_iff]
+    exact riskNeutral_continuation t
+  filter_upwards [h] with ω h
+  have he : (fun n => ((law true)[(fun x => firm (t+n) x / 1) | flipFiltration t]) ω) =
+      fun n => residualQ n * firm t ω := by
+    funext n
+    simpa only [div_one] using h n
+  rw [he]
+  simpa only [zero_mul] using residualQ_limit.mul tendsto_const_nhds
+
+end PathModel
 
 end MathFin.DCF.ConstantCostCounterexample

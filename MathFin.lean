@@ -910,6 +910,7 @@ public import MathFin.Models.Forwards.TheoryOfStorage
 public import MathFin.Models.Forwards.AR1OUCalibration
 public import MathFin.Models.Binomial.PathMeasure
 public import MathFin.Models.Binomial.DCFExample
+public import MathFin.Models.Binomial.DCFCashFlows
 public import MathFin.Models.Binomial.MultiPeriodFTAP
 public import MathFin.Models.Jumps.JumpDiffusionThinning
 public import MathFin.Models.Rates.ABCDBlack76

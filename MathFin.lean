@@ -438,6 +438,7 @@ public import MathFin.Pricing.DCF.MartingaleCashFlows
 public import MathFin.Pricing.DCF.ProportionalValue
 public import MathFin.Pricing.DCF.GordonGrowth
 public import MathFin.Pricing.DCF.CashFlowChangeOfMeasure
+public import MathFin.Pricing.DCF.ValuationEquivalence
 public import MathFin.Pricing.DCF.Transversality
 public import MathFin.Pricing.DCF.ConstantCostCounterexample
 public import MathFin.Pricing.Market

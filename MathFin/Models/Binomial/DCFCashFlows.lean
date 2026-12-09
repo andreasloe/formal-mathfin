@@ -7,6 +7,8 @@ module
 
 public import MathFin.Models.Binomial.PathMeasure
 public import MathFin.Pricing.DCF.CashFlowChangeOfMeasure
+public import Mathlib.Tactic.Linarith
+public import Mathlib.Tactic.NormNum
 
 /-!
 # Binomial cash flows with deterministic conditional growth
@@ -108,7 +110,7 @@ theorem riskNeutralUp_of_node_pricing {p q u d r k c v a : ℝ}
         ring
   unfold riskNeutralUp
   apply (eq_div_iff (sub_ne_zero.mpr hdu.ne')).2
-  linarith [he]
+  nlinarith [he]
 
 /-- A numerical illustration with u*d different from one. -/
 theorem numerical_probability :

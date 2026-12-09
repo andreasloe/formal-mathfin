@@ -127,8 +127,9 @@ theorem residualQ_limit : Tendsto residualQ atTop (𝓝 0) := by
   exact tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
 
 theorem residualP_limit : Tendsto residualP atTop (𝓝 (15/16)) := by
-  have h := (tendsto_const_nhds.add residualQ_limit).div_const (16 : ℝ)
-  simpa [residualP, residualQ] using h
+  have h : Tendsto (fun n => (15 + residualQ n)/16) atTop (𝓝 ((15 + 0)/16)) :=
+    (tendsto_const_nhds.add residualQ_limit).div_const (16 : ℝ)
+  convert h using 1 <;> norm_num [residualP, residualQ]
 
 theorem partialP_limit : Tendsto partialP atTop (𝓝 (1/16)) := by
   have h : Tendsto (fun n => (1 : ℝ)-residualP n) atTop (𝓝 (1-15/16)) :=

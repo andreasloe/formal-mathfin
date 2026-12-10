@@ -47,9 +47,12 @@ open scoped ENNReal
 
 namespace MathFin.DCF.TrinomialExample
 
+/-- The three possible moves at each date. -/
 abbrev State := Fin 3
+/-- Infinite sequences of three-state moves. -/
 abbrev Path := ℕ → State
 
+/-- The uniform probability measure on the three moves. -/
 noncomputable def coordinateLaw : Measure State :=
   (PMF.ofFintype (fun _ : State => ENNReal.ofReal (1/3 : ℝ)) (by
     rw [← ENNReal.ofReal_sum_of_nonneg (fun _ _ => by norm_num)]
@@ -64,9 +67,11 @@ private theorem mass (b : State) : coordinateLaw.real {b} = 1/3 := by
   simp [coordinateLaw, PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton _),
     ENNReal.toReal_ofReal (by norm_num : (0 : ℝ) ≤ 1/3)]
 
+/-- The product law of independent uniform three-state moves. -/
 noncomputable def law : Measure Path := Measure.infinitePi fun _ : ℕ => coordinateLaw
 instance : IsProbabilityMeasure law := by unfold law; infer_instance
 
+/-- The multiplier attached to the upper, middle, or lower move. -/
 def factor (u m d : ℝ) (b : State) : ℝ :=
   if b = 0 then u else if b = 1 then m else d
 
@@ -137,6 +142,7 @@ theorem cashFlow_martingale (u m d : ℝ) (h : u+m+d = 3) :
 
 /-- Explicit upper and lower factors. -/
 noncomputable def up (m : ℝ) : ℝ := (3-m+Real.sqrt (3*(1-m)*(m+3)))/2
+/-- The lower factor in the explicit recombining-tree solution. -/
 noncomputable def down (m : ℝ) : ℝ := (3-m-Real.sqrt (3*(1-m)*(m+3)))/2
 
 /-- Necessity of the middle-factor restriction and the formulas in Solution 1.5. -/

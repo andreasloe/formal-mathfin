@@ -63,10 +63,15 @@ open scoped Topology
 
 namespace MathFin.DCF.ConstantCostCounterexample
 
+/-- The positive time-dependent parameter controlling the exceptional-state probabilities. -/
 noncomputable def p (n : ℕ) : ℝ := 2 * (1/2 : ℝ)^n / (15 + (1/2 : ℝ)^n)
+/-- The auxiliary relative-moment coefficient used to define the value multipliers. -/
 noncomputable def x (z : ℝ) : ℝ := (3-z)/(2*(1-z))
+/-- The relative next firm value outside state A. -/
 noncomputable def d (z : ℝ) : ℝ := 1/2-z*x z
+/-- The relative next firm value in state A. -/
 noncomputable def u (z : ℝ) : ℝ := d z+x z/z
+/-- The relative cash payment in state B. -/
 noncomputable def c (z : ℝ) : ℝ := 1/(2*z)
 
 /-- The two subjective and the two pricing-measure relative moments. -/
@@ -104,9 +109,13 @@ theorem transition_positive (z : ℝ) (hz : 0 < z) (hz' : z ≤ 1/8) :
     nlinarith [sq_nonneg z]
   exact ⟨by linarith, hd, by unfold u; positivity, by unfold c; positivity⟩
 
+/-- The deterministic subjective residual sequence, converging to 15/16. -/
 noncomputable def residualP (n : ℕ) : ℝ := (15+(1/2 : ℝ)^n)/16
+/-- The deterministic risk-neutral residual sequence, converging to zero. -/
 noncomputable def residualQ (n : ℕ) : ℝ := (1/2 : ℝ)^n
+/-- One minus the subjective residual, identified below with discounted payment sums. -/
 noncomputable def partialP (n : ℕ) : ℝ := 1-residualP n
+/-- One minus the risk-neutral residual. -/
 noncomputable def partialQ (n : ℕ) : ℝ := 1-residualQ n
 
 theorem p_bounds (n : ℕ) : 0 < p n ∧ p n ≤ 1/8 := by
@@ -176,8 +185,10 @@ open scoped ENNReal
 
 /-- State 0 is A, state 1 is B, and state 2 is D. -/
 abbrev State := Fin 3
+/-- Infinite sequences of the three counterexample states. -/
 abbrev Path := ℕ → State
 
+/-- State probabilities at date `n`; `true` selects Q and `false` selects P. -/
 noncomputable def weight (riskNeutral : Bool) (n : ℕ) (b : State) : ℝ :=
   if b = 0 then (if riskNeutral then p n ^ 2 else p n)
   else if b = 1 then (if riskNeutral then p n else p n ^ 2)
@@ -191,6 +202,7 @@ theorem weight_pos (q : Bool) (n : ℕ) (b : State) : 0 < weight q n b := by
 theorem weight_sum (q : Bool) (n : ℕ) : ∑ b : State, weight q n b = 1 := by
   cases q <;> simp [Fin.sum_univ_three, weight] <;> ring
 
+/-- The probability measure at one date with the specified state weights. -/
 noncomputable def coordinateLaw (q : Bool) (n : ℕ) : Measure State :=
   (PMF.ofFintype (fun b => ENNReal.ofReal (weight q n b)) (by
     rw [← ENNReal.ofReal_sum_of_nonneg (fun b _ => (weight_pos q n b).le), weight_sum]
@@ -204,9 +216,11 @@ theorem coordinateLaw_singleton (q : Bool) (n : ℕ) (b : State) :
     coordinateLaw q n {b} = ENNReal.ofReal (weight q n b) := by
   simp [coordinateLaw, PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton _)]
 
+/-- The independent product law with date-dependent coordinate distributions. -/
 noncomputable def law (q : Bool) : Measure Path := Measure.infinitePi (coordinateLaw q)
 instance (q : Bool) : IsProbabilityMeasure (law q) := by unfold law; infer_instance
 
+/-- The relative next firm value attached to the date and state. -/
 noncomputable def multiplier (n : ℕ) (b : State) : ℝ :=
   if b = 0 then u (p n) else d (p n)
 

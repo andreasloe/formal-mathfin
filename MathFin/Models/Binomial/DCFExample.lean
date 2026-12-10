@@ -42,6 +42,7 @@ open scoped NNReal
 
 namespace MathFin.DCF.TwoPeriodExample
 
+/-- The fair coin-flip probability law on infinite Boolean paths. -/
 noncomputable def law : Measure (ℕ → Bool) :=
   coinFlipMeasure (1 / 2 : ℝ≥0) (by norm_num)
 
@@ -55,6 +56,7 @@ def cashFlow : Process (ℕ → Bool)
   | 2, ω => (70 : ℝ) + (if ω 0 then 40 else 0) + (if ω 1 then 40 else 0)
   | _, _ => 0
 
+/-- Cost of capital: 10% at date zero and 12% at every later date. -/
 noncomputable def rate (t : ℕ) : ℝ := if t = 0 then 1 / 10 else 3 / 25
 
 private theorem adapted_one : PathAdaptedAt 1 (cashFlow 1) := by

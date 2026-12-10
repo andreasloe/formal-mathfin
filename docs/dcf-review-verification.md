@@ -1,5 +1,62 @@
 # DCF review repair: verification record
 
+## Current verification, 2026-12-10
+
+Independently checked revision: `02556d2cfb8e6287464b00590d07627f93213b8e` on
+`feat/dcf`. The integration commits described below were already present on the remote
+branch when this repair resumed; this agent fast-forwarded to them and did not create
+the merge of `main`.
+
+- **All four original Codex findings are addressed in the checked tree:** substantive
+  consumers for the six terminal modules, the generated exhaustive audit, the independent
+  values panel record, documentation/line-length compliance, and fresh verification rows.
+- **CI Python gates passed:** 176 tests passed, one skipped; all 1033 ledger entries fresh,
+  zero stale or missing. The same results were reproduced locally with Python 3.12.
+- **Source checks passed:** doc standard (all four missing-section/tag/source counts zero),
+  source ratchet, generated audit byte-freshness, all formalization reports, and whitespace.
+- **Preservation checked:** all 17 DCF/FTAP content modules have the same comment-stripped,
+  whitespace-normalized code as the original PR head `947ac39b`. Existing mathematical
+  statements, assumptions, and proof tokens are unchanged by this repair.
+
+### Runner evidence
+
+1. [Initial ledger sweep](https://github.com/andreasloe/formal-mathfin/actions/runs/48411981195)
+   built the full library and axiom audits successfully on all four shards. It verified
+   46 of 47 selected snippets; the remaining counterexample snippet had an ambiguous
+   `RiskNeutralTransversality` name. Commit `02c70920` qualified it as
+   `MathFin.RiskNeutralTransversality` without changing the statement's meaning.
+2. [Retry](https://github.com/andreasloe/formal-mathfin/actions/runs/48459188316)
+   successfully built and verified the remaining snippet. Its ledger-commit job failed
+   after the remote branch advanced; the later integration verification recorded below
+   supplies the current fresh row. No failed run was treated as successful evidence.
+3. [Final CI run](https://github.com/andreasloe/formal-mathfin/actions/runs/48518162473)
+   independently passed the Python/ledger/report gates at `02556d2c`, then stopped at
+   the live blueprint/issue consistency check described next.
+
+### Remaining problems and limits
+
+- **One unrelated live tracker discrepancy blocks the final CI pipeline:** frontier node
+  `thm:bounded-law-complete-mixability` has only closed upstream issue #553. Both the local
+  checker and CI report this exact problem. No upstream issue or blueprint node was altered
+  to hide it. Declaration-index generation and its index-dependent checks were therefore
+  not reached by the final CI run.
+- **Kernel replay did not run:** the [kernel workflow](https://github.com/andreasloe/formal-mathfin/actions/runs/48459201326)
+  at `02c70920` stopped at the automatic `lake lint` step before replay. Its missing
+  definition docstrings were repaired in `73bbabd0`. Three other reported findings remain
+  unchanged: the compatibility abbreviation `MathFin.DCF.riskNeutral_value_unique` has
+  underscores, and `condExp_payoff_of_proportional_value` and `costOfCapital_eq_riskFreeRate`
+  retain unused probability-measure assumptions. Removing assumptions or changing existing
+  declarations was outside this repair's explicit preservation constraint. No linter
+  baseline, suppression, or workflow gate was relaxed. The full linter was not rerun after
+  the documentation-only repair, so that repair is not presented as a fresh linter pass.
+- The values panel and its source-checked synthesis are recorded; no separate maintainer
+  adjudication is claimed. Larger proof-refactoring proposals remain outside this repair.
+
+The initial local record and the externally recorded integration evidence follow as history;
+the current results above supersede their earlier stale/missing counts and blockers.
+
+## Initial local verification record
+
 Date: 2026-12-09. Branch: `feat/dcf` in `andreasloe/formal-mathfin`.
 Starting PR head: `947ac39b0e67911aa55f82b9bf6f21d520431776`.
 This record covers the working-tree repair based on that commit. It does not claim that

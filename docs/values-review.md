@@ -131,6 +131,128 @@ Reviews before November 2026 are in [`archive/values-review-2026-05-to-10.md`](a
 
 ## Review log
 
+## 2026-12-10 — corpus 1033, modules 999 — DCF claims and integration
+
+Scope: the DCF contribution on `feat/dcf`, its seven entries in `benchmarks/dcf.json`,
+and the integration with the current `main`. Three independent read-only reviewers examined
+the statements, assumptions, examples, API boundaries, and prose. Their lenses covered
+inspired math, upstream coherence, zero slop, architecture, first principles, idiomatic
+register, claim clarity, and elegance. A separate source audit checked the six terminal
+modules against their benchmark consumers. No reviewer ran Lean.
+
+### Standing first pass and findings
+
+No confirmed overclaim was found in the seven benchmark descriptions or scopes. The
+two-period and binomial results characterize a given value process rather than constructing
+one; the risk-neutral recursion remains an assumption; and the perpetual equivalence
+distinguishes equivalence of measures from equality of conditional expectations. The
+counterexample keeps risk-neutral transversality, the subjective residual, and the
+discounted-payment limit as separate conclusions.
+
+The six terminal modules have substantive benchmark consumers: `CostOfCapital`,
+`Transversality`, `CashFlowChangeOfMeasure`, `ValuationEquivalence`, `GordonGrowth`, and
+`ConstantCostCounterexample`. The seven entries also exercise the three binomial examples.
+The benchmark generator’s exhaustive axiom audit was regenerated for this corpus. Its
+header records 1424 MathFin constants and 30 upstream constants. Generated coverage is not,
+by itself, execution of Lean’s axiom checks.
+
+The panel found no duplicate DCF theorem implementation or DCF-specific proof gap in the
+reviewed modules. The discrete-time module boundary is coherent: these results use
+filtration, conditional-expectation, and martingale machinery without claiming a
+Brownian-motion result. Two possible extensions remain optional: an explicit value-process
+witness for the two-period example, and a decision about which foundational DCF imports the
+umbrella should expose directly. Neither is needed to make the current benchmark API usable,
+and neither changes the current claims.
+
+### Lens gradients
+
+| Lens | Exemplar confirmed in source | Next concrete upgrade |
+| --- | --- | --- |
+| Inspired math | `ConstantCostCounterexample` exhibits global equivalence while risk-neutral and subjective transversality differ. | A separate two-period existence witness would complement the current characterization. |
+| Upstream coherence | DCF composes the filtration, conditional-expectation, and martingale APIs without importing a parallel Brownian construction. | Keep any continuous-time bridge as a separately stated extension. |
+| Zero slop | The change-of-measure result avoids division by random cash flow or conditional expectation. | Revisit the public API import boundary only if a caller needs a direct dependency. |
+| Architecture | One-period valuation feeds continuation, finite sums, proportional values, and the perpetual results. | Preserve the distinction between assumptions, finite-horizon conclusions, and transversality. |
+| First principles | Terminal value, measure equivalence, integrability, and transversality are explicit hypotheses where used. | Add no existence or positivity assumptions to results that do not require them. |
+| Idiomatic register | The DCF module headers now list their public results, references, and controlled tags. | Keep the doc-standard and line-length checks in the change loop. |
+| Claim clarity | All seven benchmark descriptions disclose characterization versus existence and the relevant measure/horizon. | Read each future corpus description against its exact snippet statement. |
+| Elegance | Gordon growth separates the geometric multiplier limit from the residual condition. | Retain that decomposition in future perpetual-valuation consumers. |
+
+### Ranked backlog for this integration
+
+1. Consume the six terminal DCF modules in substantive benchmarks. [done: `benchmarks/dcf.json`]
+2. Regenerate the exhaustive axiom audit from the merged benchmark corpus. [done: `MathFin/AxiomAuditGen.lean`]
+3. Ensure DCF module documentation has its required sections/tags and wrap long lines.
+   [done: DCF module docs; `tools/verify/doc_standard.py` and ratchet check]
+
+## 2026-12-09 — corpus 1011, modules 966 — DCF consumers and honest scope
+
+Scope: fork PR #1 on `feat/dcf`, starting at `947ac39b0e67911aa55f82b9bf6f21d520431776`.
+Three independent read-only agents reviewed the added DCF modules, the varying-law extension
+of `FiniteProductPaths`, their existing consumers, and the seven new `benchmarks/dcf.json`
+entries. The lenses were split 1+5+8, 2+3+6, and 4+7. All three subsequently read the new
+benchmark descriptions against their statements. No reviewer ran Lean. The repair agent
+checked the panel's claims against source and caller searches; this synthesis is offered
+for maintainer adjudication, not a claim that the maintainer has approved it.
+
+### Standing first pass and upgrades executed
+
+The new benchmarks preserve the existing hypotheses. The two-period values characterize
+any process satisfying `ValuationInputs` with zero terminal value; they do not construct
+such a process. The binomial entry does not assert global equivalence of distinct iid laws.
+The counterexample consumes global equivalence, risk-neutral transversality, failure of
+subjective residual decay, and the chronological discounted-payment limit together.
+The finite equivalence entry states almost-sure termwise equality within the horizon.
+
+Four prose corrections were confirmed and made without changing statements or proofs:
+
+- The risk-neutral pricing recursion is imposed on a value process; by itself it does not
+  determine a unique process without terminal or transversality conditions.
+- `cashFlowValueMultiplier_nonneg` assumes nonnegative gross costs and concludes only
+  nonnegativity. Its consumer separately proves the payoff multiplier is nonzero.
+- The arbitrary-deflator identities do not assume positive `B`. Their documentation now
+  distinguishes these algebraic identities from a financial money-market interpretation.
+- The economic interpretation of `costOfCapital` requires integrable total payoff as well
+  as nonzero current value; the definition itself is totalized.
+
+Module headers now list their definitions/results, references, and subject tags. Five
+long lines were wrapped. The exhaustive axiom audit and formalization reports were
+regenerated from the expanded corpus. No ratchet or test baseline was raised.
+
+### Lens gradients
+
+| Lens | Exemplar confirmed in source | Next concrete upgrade |
+| --- | --- | --- |
+| Inspired math | The counterexample proves global equivalence through countable support, rather than confusing it with finite-prefix equivalence. | Consume its four substantive conclusions together; done in the counterexample benchmark. |
+| Upstream coherence | Binomial proportional valuation reuses `spotPath`, `PathAdaptedAt.integrable`, and the general DCF theorem; growth-adjusted cash flows use Mathlib's `martingale_nat`. | In a separately scoped proof refactor, specialize the iid path API from the varying-law engine. |
+| Zero slop | `conditionedOnePeriod` exposes scalar pull-out, congruence, the tower property, and additivity; the private proportional-payoff helper has two real callers. | Consolidate the duplicated iid/varying-law product-path proof bodies in that same future refactor. |
+| Architecture | `valuationWithContinuation` feeds subjective, risk-neutral, and infinite-horizon valuation. | Consider one general finite-cutoff pricing lemma for it and `deflated_price_finite`, which currently perform parallel inductions. |
+| First principles | `ValuationInputs` bundles integrability, observability, and nonzero denominators; perpetual equivalence explicitly assumes subjective transversality. | Make the arbitrary-deflator scope explicit; done in the DCF and FTAP documentation. |
+| Idiomatic register | Discount-denominator identities are direct Mathlib proof terms; `ValuationInputs` centralizes recurring hypotheses. | In a later polishing session, express the last trinomial martingale step directly with the symmetric conditional identity. |
+| Concept clarity | Termwise equivalence is distinguished from equality of sums, and no Q-to-P transfer of transversality is inferred. | Keep conditional characterization distinct from value-process existence; done in both example benchmark descriptions. |
+| Elegance | Gordon growth separates the geometric multiplier limit from the residual condition; finite and perpetual equivalence share the proportional-value engine. | Preserve that decomposition in consumers and descriptions; the finite benchmark does so. A future explicit two-period value witness would complement the characterization. |
+
+### Ranked backlog for this repair
+
+1. Correct prose that exceeded the stated hypotheses and conclusions (lenses 5 and 7).
+   [done: DCF/CostOfCapital, RiskNeutralValuation, ValuationEquivalence, Transversality; FTAP/Transversality]
+2. Give all six terminal modules substantive consumers and audit every cited headline result
+   (lenses 1, 4 and 8). Elaboration remains subject to the verification record below.
+   [done: benchmarks/dcf.json and generated MathFin/AxiomAuditGen.lean]
+3. Consolidate the product-path and finite-cutoff proof engines, golf the trinomial step,
+   or add a two-period existence witness. These are future design options, not changes
+   authorized by this repair's explicit preservation constraint; no upstream issue was filed.
+   [retired: excluded from this repair because existing mathematical statements, assumptions and proofs must remain unchanged]
+
+### Evidence and limits
+
+Source searches confirmed the shared-engine callers above. A suspected Bayes duplication
+was not confirmed: the existing finite-horizon martingale change-of-measure API is not the
+same discrete conditional-expectation identity. The review did not identify a necessary
+mathematical correction. A comment-stripped, whitespace-normalized comparison against the
+starting commit confirms identical existing Lean code, excluding the regenerated audit.
+Verification results and any environment blockers are recorded in `docs/dcf-review-verification.md`.
+This panel record is not a kernel-verification claim or an all-lenses pass grade.
+
 ## 2026-12-09 — corpus 1026, modules 982 — the fourth wave: Kyle uniqueness, the call transform, the Greeks from the payoff, and the zero-drift theorem at the Itô process
 
 Three readers, the lenses split 1+5+8 with the standing first pass, 2+3+6, and 4+7, read `w4/integration`:

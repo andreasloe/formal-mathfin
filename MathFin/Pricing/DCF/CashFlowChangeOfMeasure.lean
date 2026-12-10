@@ -49,7 +49,7 @@ variable {Ω : Type*} [m : MeasurableSpace Ω]
 /-- The conditional expected total payoff equals the conditional expected cash
 flow multiplied by one plus the deterministic next-date value multiplier. -/
 private theorem condExp_payoff_of_proportional_value
-    {M : Measure Ω} [IsProbabilityMeasure M] (hV : V (t+1) =ᵐ[M] A (t+1) • CF (t+1)) :
+    {M : Measure Ω} (hV : V (t+1) =ᵐ[M] A (t+1) • CF (t+1)) :
     M[CF (t+1) + V (t+1) | F t] =ᵐ[M]
       (1+A (t+1)) • M[CF (t+1) | F t] := by
   have he : CF (t+1) + V (t+1) =ᵐ[M] (1+A (t+1)) • CF (t+1) := by

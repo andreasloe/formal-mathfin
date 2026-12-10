@@ -355,9 +355,6 @@ theorem infinite_deflated_valuation_iff_conditional_transversality
     (k := fun _ => 0) hCF hV hknown (by simp) (by simpa using hstep)
   simpa [discountDenom] using h
 
-/-- Compatibility name for the general fixed-measure pricing uniqueness theorem. -/
-abbrev riskNeutral_value_unique := @MathFin.riskNeutral_value_unique
-
 end DeterministicRates
 
 end DCF

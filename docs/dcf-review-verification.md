@@ -1,5 +1,23 @@
 # DCF review repair: verification record
 
+## Authorized linter cleanup, 2026-12-10
+
+The user subsequently authorized correcting the three remaining DCF linter findings.
+The patch removes the unused `IsProbabilityMeasure M` parameter from the private
+`condExp_payoff_of_proportional_value` helper and omits the unused `IsProbabilityMeasure Q`
+parameter from `costOfCapital_eq_riskFreeRate`. All proof bodies and conclusions remain
+unchanged; these identities now require fewer hypotheses.
+
+API migration for the next release: the unused compatibility abbreviation
+`MathFin.DCF.riskNeutral_value_unique` is removed. Use the existing canonical theorem
+`MathFin.riskNeutral_value_unique`. Repository-wide searches found no callers of the alias.
+No replacement alias or linter suppression was introduced.
+
+Three independent read-only reviewers checked the change against the eight values lenses
+and confirmed the preserved proof bodies, real callers, and unchanged economic claims.
+Runner verification and the three stale benchmark rows are pending for this follow-up;
+the earlier successful results below apply to the earlier revision.
+
 ## Current verification, 2026-12-10
 
 Independently checked revision: `02556d2cfb8e6287464b00590d07627f93213b8e` on
@@ -42,7 +60,7 @@ the merge of `main`.
   not reached by the final CI run.
 - **Kernel replay did not run:** the [kernel workflow](https://github.com/andreasloe/formal-mathfin/actions/runs/48459201326)
   at `02c70920` stopped at the automatic `lake lint` step before replay. Its missing
-  definition docstrings were repaired in `73bbabd0`. Three other reported findings remain
+  definition docstrings were repaired in `73bbabd0`. At that revision, three other reported findings remained
   unchanged: the compatibility abbreviation `MathFin.DCF.riskNeutral_value_unique` has
   underscores, and `condExp_payoff_of_proportional_value` and `costOfCapital_eq_riskFreeRate`
   retain unused probability-measure assumptions. Removing assumptions or changing existing

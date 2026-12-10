@@ -42,6 +42,7 @@ variable {Ω : Type*} [m : MeasurableSpace Ω]
   {P Q : Measure Ω} [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
   {F : Filtration ℕ m} {CF V : Process Ω} {r k : ℕ → ℝ} {T t : ℕ}
 
+omit [IsProbabilityMeasure Q] in
 /-- Under the pricing measure, the conditional expected return is the risk-free rate,
 provided the current value is nonzero. -/
 theorem costOfCapital_eq_riskFreeRate

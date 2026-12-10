@@ -75,5 +75,33 @@ A machine with enough image/build storage, or the prescribed GitHub runner workf
 6. Review the 50 live blueprint/tracker discrepancies against the branch's older base; do not
    alter mathematical content or unrelated upstream issues merely to hide this mismatch.
 
-`AGENTS.md` requires maintainer authorization for pushing or spending shared compute. No push,
-workflow dispatch, merge, upstream PR, reviewer request, or external comment was made by this repair.
+At the time of this initial record, no push, workflow dispatch, merge, upstream PR, reviewer
+request, or external comment had been made.
+
+## Integration follow-up
+
+Date: 2026-12-10. The trusted `main` tip `852fdd3acc03bea6f548bb306836930de10e15a1`
+was merged into `feat/dcf` as `abe40baef1b9465fd5304b5c03cff948350539ef`. The merge has
+both the feature head and `main` as parents. Conflicts were resolved in the contributor
+map, generated audit/reports, README, values-review log, and verification ledger. The
+ledger used its documented semantic merge, not a hand-selected text merge.
+
+| Check | Result |
+| --- | --- |
+| Pinned daemon build | Startup build completed successfully: 20,427 jobs; Lean 4.36.0. |
+| `python3 -m tools.verify.axiom_audit_gen --check` | Passed after regeneration for the merged 1033-entry corpus; the generated audit was built with the project. |
+| `python3 -m tools.formalization_yaml --check` | Passed for all three generated reports. |
+| `python3 -m tools.verify.doc_standard` | Passed; missing sections, tags, and cited sources are all zero. |
+| `python3 -m tools.verify.ratchet check` | Passed; no baseline was raised. |
+| `python3 -m tools.verify.ledger adopt HEAD^1 HEAD^2` | Adopted 558 existing rows only where their input hashes match the merged tree; 24 entries remained missing. |
+| `python3 -m tools.verify.ledger verify --stale` | 24/24 missing entries passed through the pinned `lean-repl` daemon, including `mf-dcf-constant-cost-counterexample`; 0 failed or unattempted. |
+| `python3 -m tools.verify.ledger status` | 1033 fresh, 0 stale, 0 missing. |
+| `python3 -m pytest tests/ -q` | 176 passed, 1 skipped. |
+| `python3 -m tools.verify.coverage_report` | 1033 total; 983 full, 19 library wrappers, 31 reduced cores, 0 placeholders. |
+| `git diff --check` | Passed. |
+| CodeQL | 0 Python or JavaScript alerts. |
+| Secret scan | No secrets detected in the 143 files changed by the integration. |
+
+`python3 -m tools.verify.blueprint_issues check --branch` did not complete: its live
+`gh api` issue fetch returned a nonzero exit status in this environment. No blueprint or
+issue mapping was changed to work around that external dependency.

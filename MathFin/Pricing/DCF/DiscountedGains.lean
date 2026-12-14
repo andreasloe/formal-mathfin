@@ -41,6 +41,7 @@ separate hypotheses; the recursion alone does not imply them.
   pre-tax, pre-financing cash flows, with zero terminal ex-payment values.
 * `fernandezTheorem`: the levered firm value equals the unlevered firm value
   plus the tax-rate-weighted current debt and discounted expected debt changes.
+* `myersTheorem`: deterministic debt balances yield the APV tax-shield formula.
 
 ## References
 
@@ -433,5 +434,56 @@ theorem fernandezTheorem {Q : Measure Ω} [IsProbabilityMeasure Q] {F : Filtrati
   have hxT : x T = 0 := by simp [x, hz]
   rw [hsum, discountedInterest_sum_eq x ht (fun i hi => (hr i hi).ne'),
     hdelta, hxt, hxT, zero_div, sub_zero, add_assoc]
+
+/-- Myers's theorem (adjusted present value, deterministic financing policy).
+If the debt market values from the valuation date through the last borrowing
+date are deterministic under the pricing probability, the tax shield reduces
+to the discounted sum of the corresponding deterministic tax benefits. The
+tax-difference hypothesis is supplied by `firmIncomeTax_difference_of_isEMM`.
+Combining this formula with `modiglianiMiller_withTaxes` yields APV firm
+valuation. No assumption that the debt is constant over time is needed.
+The identity itself is algebraic; its valuation interpretation uses the
+pricing hypotheses of `modiglianiMiller_withTaxes`.
+
+This is the deterministic-debt specialization of the APV approach of S. C. Myers
+(1974), *Interactions of Corporate Financing and Investment Decisions—
+Implications for Capital Budgeting*, Journal of Finance 29, 1–25,
+doi:10.1111/j.1540-6261.1974.tb00021.x. Myers's general APV rule is broader. -/
+theorem myersTheorem {Q : Measure Ω} [IsProbabilityMeasure Q] {F : Filtration ℕ m}
+    {τ : ℝ → ℝ} {Bu Bl D : Process Ω} {r d : ℕ → ℝ} {τ₀ : ℝ} {t T : ℕ}
+    (hD : ∀ i, t ≤ i → i < T → D i =ᵐ[Q] fun _ => d i)
+    (htax : ∀ i < T, ∀ᵐ ω ∂Q, firmIncomeTax τ Bu (i+1) ω -
+      firmIncomeTax τ Bl (i+1) ω = τ₀ * (r i * D i ω)) :
+    taxShield Q F τ Bu Bl r t T =ᵐ[Q] fun _ =>
+      ∑ s ∈ Finset.Ioc t T, τ₀ * (r (s-1) * d (s-1)) / discountDenom r t s := by
+  have hcond : ∀ᵐ ω ∂Q, ∀ s : ℕ, s ∈ Finset.Ioc t T →
+      (Q[τ₀ • debtInterest D r s | F t]) ω = τ₀ * (r (s-1) * d (s-1)) := by
+    rw [ae_all_iff]
+    intro s
+    by_cases hs : s ∈ Finset.Ioc t T
+    · have hce : Q[τ₀ • debtInterest D r s | F t] =ᵐ[Q]
+          fun _ => τ₀ * (r (s-1) * d (s-1)) := by
+        cases s with
+        | zero => exact False.elim (Nat.not_lt_zero t (Finset.mem_Ioc.mp hs).1)
+        | succ i =>
+          have heq : τ₀ • debtInterest D r (i+1) =ᵐ[Q]
+              fun _ => τ₀ * (r i * d i) := by
+            filter_upwards [hD i (Nat.lt_succ_iff.mp (Finset.mem_Ioc.mp hs).1)
+              (Finset.mem_Ioc.mp hs).2] with ω hω
+            change τ₀ * (r i * D i ω) = τ₀ * (r i * d i)
+            change D i ω = d i at hω
+            rw [hω]
+          exact (condExp_congr_ae (m := F t) heq).trans
+            (condExp_const (F.le t) (τ₀ * (r i * d i))).eventuallyEq
+      exact hce.mono fun _ hω _ => hω
+    · exact ae_of_all _ fun _ h => (hs h).elim
+  filter_upwards [taxShield_eq_of_taxDifference (F := F) (t := t) htax,
+    hcond] with ω hshield hc
+  change taxShield Q F τ Bu Bl r t T ω =
+    ∑ s ∈ Finset.Ioc t T, τ₀ * (r (s-1) * d (s-1)) / discountDenom r t s
+  change taxShield Q F τ Bu Bl r t T ω = (∑ s ∈ Finset.Ioc t T,
+    (Q[τ₀ • debtInterest D r s | F t]) ω / discountDenom r t s) at hshield
+  rw [hshield]
+  exact Finset.sum_congr rfl fun s hs => by rw [hc s hs]
 
 end MathFin.DCF

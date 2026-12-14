@@ -25,6 +25,8 @@ separate hypotheses; the recursion alone does not imply them.
 
 * `isEMM_discountedGains_iff`: the gains martingale condition is equivalent to the
   one-period risk-neutral pricing recursion under the stated analytic assumptions.
+* `debtInterest_eq_of_isEMM`: full repayment and interest known at the borrowing date,
+  together with the debt gains martingale condition, imply risk-free interest.
 
 ## References
 
@@ -128,5 +130,38 @@ theorem isEMM_discountedGains_iff {P Q : Measure Ω} {F : Filtration ℕ m}
   · intro h
     exact IsEMM.of_condExp_succ hequiv hGm hGi
       (fun t ht => (hstep t ht).mpr (h t ht))
+
+/-- Treat debt as a traded security with market value `D` and net payments `CF`.
+At the next date the old balance is repaid in full with interest `Z`, and the
+new balance is raised at its market value. Thus the net payment plus the new
+market value equals the old balance plus interest. If the interest is already
+known at the borrowing date and discounted gains form a martingale under an
+equivalent probability measure, the interest equals `debtInterest D r` almost
+surely under `Q`. The interest rate is not assumed in the repayment identity. -/
+theorem debtInterest_eq_of_isEMM {P Q : Measure Ω} {F : Filtration ℕ m}
+    {CF D Z : Process Ω} {r : ℕ → ℝ} {T t : ℕ}
+    (hr : ∀ i < T, 0 < 1+r i)
+    (hCF : ∀ i < T, Integrable (CF (i+1)) Q)
+    (hD : ∀ i ≤ T, Integrable (D i) Q)
+    (hCFknown : ∀ i < T, Measurable[F (i+1)] (CF (i+1)))
+    (hDknown : ∀ i ≤ T, Measurable[F i] (D i))
+    (hEMM : IsEMM F P (discountedGains r CF D) T Q) (ht : t < T)
+    (hpayoff : CF (t+1) + D (t+1) = D t + Z (t+1))
+    (hZknown : Measurable[F t] (Z (t+1))) :
+    Z (t+1) =ᵐ[Q] debtInterest D r (t+1) := by
+  haveI := hEMM.isProb
+  have hstep := (isEMM_discountedGains_iff hEMM.toIsEquivProbMeasure
+    hr hCF hD hCFknown hDknown).mp hEMM t ht
+  have hInt : Integrable (D t + Z (t+1)) Q := by
+    rw [← hpayoff]
+    exact (hCF t ht).add (hD (t+1) ht)
+  have hce : Q[CF (t+1) + D (t+1) | F t] =ᵐ[Q] D t + Z (t+1) := by
+    rw [hpayoff, condExp_of_stronglyMeasurable (F.le t)
+      ((hDknown t ht.le).add hZknown).stronglyMeasurable hInt]
+  filter_upwards [hstep.trans hce] with ω hω
+  change (1 + r t) * D t ω = D t ω + Z (t+1) ω at hω
+  change Z (t+1) ω = r t * D t ω
+  rw [add_mul, one_mul] at hω
+  exact (add_left_cancel hω).symm
 
 end MathFin.DCF

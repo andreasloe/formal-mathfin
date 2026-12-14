@@ -14,15 +14,20 @@ public import Mathlib.Probability.Process.Filtration
 
 The value is given independently, in particular by risk-neutral asset pricing under Q.
 The subjective measure P determines the conditional expected return of that value process.
+The firm income tax concerns the production of cash flows, not investors' personal income.
+Its signed tax base is specified separately from cash flows and financing.
+A constant tariff strictly between zero and one applies equally to profits and losses.
 
 ## Main definitions
 
 * `costOfCapital`, `DeterministicCostOfCapital`, `ValuationInputs`
+* `IsConstantTaxTariff`, `firmIncomeTax`
 
 ## Main results
 
 * `costOfCapital_measurable`, `return_iff_grossValue`, `grossValue_iff_discountedValue`,
   `onePeriodGrossValue`, `onePeriodValue`
+* `firmIncomeTax_adapted`: an adapted tax base yields an adapted signed tax liability.
 
 ## References
 
@@ -31,7 +36,7 @@ The subjective measure P determines the conditional expected return of that valu
 
 ## Tags
 
-discounted cash flow, firm valuation, cost of capital, MSC 91G50, JEL G32
+discounted cash flow, firm valuation, cost of capital, firm income tax, MSC 91G50, JEL G32
 -/
 
 @[expose] public section
@@ -42,6 +47,38 @@ namespace MathFin.DCF
 
 /-- A real-valued process with a state of the world and a natural-number date. -/
 abbrev Process (Ω : Type*) := ℕ → Ω → ℝ
+
+section FirmIncomeTax
+
+open ProbabilityTheory
+
+/-! ## Firm income tax -/
+
+/-- The tariff is constant for every signed tax base, with a rate strictly
+between zero and one. -/
+def IsConstantTaxTariff (τ : ℝ → ℝ) : Prop :=
+  ∃ τ₀ : ℝ, 0 < τ₀ ∧ τ₀ < 1 ∧ ∀ b : ℝ, τ b = τ₀
+
+/-- The signed tax liability: positive for a payment and negative for a refund
+under a constant strictly positive tariff. -/
+noncomputable def firmIncomeTax {Ω : Type*} (τ : ℝ → ℝ) (B : Process Ω) : Process Ω :=
+  fun t ω => τ (B t ω) * B t ω
+
+/-- A constant tariff applied to an adapted tax base gives an adapted tax
+liability, without requiring a probability measure or integrability. -/
+theorem firmIncomeTax_adapted {Ω : Type*} [m : MeasurableSpace Ω]
+    {F : Filtration ℕ m} {B : Process Ω} {τ : ℝ → ℝ}
+    (hτ : IsConstantTaxTariff τ) (hB : Adapted F B) :
+    Adapted F (firmIncomeTax τ B) := by
+  obtain ⟨τ₀, _, _, hτ₀⟩ := hτ
+  intro t
+  have h : firmIncomeTax τ B t = fun ω => τ₀ * B t ω := by
+    funext ω
+    simp only [firmIncomeTax, hτ₀]
+  rw [h]
+  exact measurable_const.mul (hB t)
+
+end FirmIncomeTax
 
 variable {Ω : Type*} [m : MeasurableSpace Ω]
 

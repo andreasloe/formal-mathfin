@@ -27,6 +27,9 @@ separate hypotheses; the recursion alone does not imply them.
   one-period risk-neutral pricing recursion under the stated analytic assumptions.
 * `debtInterest_eq_of_isEMM`: full repayment and interest known at the borrowing date,
   together with the debt gains martingale condition, imply risk-free interest.
+* `firmIncomeTax_difference_of_isEMM`: for an unlevered and a levered firm whose
+  tax bases differ only by interest, the tax difference equals the constant tax
+  rate times risk-free interest under the debt gains martingale condition.
 
 ## References
 
@@ -163,5 +166,39 @@ theorem debtInterest_eq_of_isEMM {P Q : Measure Ω} {F : Filtration ℕ m}
   change Z (t+1) ω = r t * D t ω
   rw [add_mul, one_mul] at hω
   exact (add_left_cancel hω).symm
+
+/-! ## Comparison of an unlevered and a levered firm -/
+
+/-- The unlevered and levered firms have separate tax-base processes `Bu` and
+`Bl`. Under a common constant firm income tax tariff, their bases differ only
+by the interest `Z` paid by the levered firm. If its debt satisfies the
+default-free repayment and pricing hypotheses of `debtInterest_eq_of_isEMM`,
+the difference between their tax liabilities is the constant tax rate times
+risk-free interest on the preceding debt market value, almost surely under
+`Q`. No formula for either tax base in terms of operating cash flows is
+required. Adaptedness of the two tax bases is needed for adapted tax liabilities
+but not for this payment identity; see `firmIncomeTax_adapted`. -/
+theorem firmIncomeTax_difference_of_isEMM {P Q : Measure Ω} {F : Filtration ℕ m}
+    {Bu Bl CF D Z : Process Ω} {τ : ℝ → ℝ} {r : ℕ → ℝ} {T : ℕ}
+    (hτ : IsConstantTaxTariff τ)
+    (hbase : ∀ s ω, Bl s ω = Bu s ω - Z s ω)
+    (hr : ∀ i < T, 0 < 1+r i)
+    (hCF : ∀ i < T, Integrable (CF (i+1)) Q)
+    (hD : ∀ i ≤ T, Integrable (D i) Q)
+    (hCFknown : ∀ i < T, Measurable[F (i+1)] (CF (i+1)))
+    (hDknown : ∀ i ≤ T, Measurable[F i] (D i))
+    (hEMM : IsEMM F P (discountedGains r CF D) T Q)
+    (hpayoff : ∀ t < T, CF (t+1) + D (t+1) = D t + Z (t+1))
+    (hZknown : ∀ t < T, Measurable[F t] (Z (t+1))) :
+    ∃ τ₀ : ℝ, 0 < τ₀ ∧ τ₀ < 1 ∧ (∀ b : ℝ, τ b = τ₀) ∧
+      ∀ t < T, ∀ᵐ ω ∂Q, firmIncomeTax τ Bu (t+1) ω - firmIncomeTax τ Bl (t+1) ω =
+        τ₀ * (r t * D t ω) := by
+  obtain ⟨τ₀, hpos, hlt, hrate, htax⟩ := firmIncomeTax_difference hτ hbase
+  refine ⟨τ₀, hpos, hlt, hrate, ?_⟩
+  intro t ht
+  filter_upwards [debtInterest_eq_of_isEMM hr hCF hD hCFknown hDknown hEMM ht
+    (hpayoff t ht) (hZknown t ht)] with ω hω
+  change Z (t+1) ω = r t * D t ω at hω
+  rw [htax (t+1) ω, hω]
 
 end MathFin.DCF

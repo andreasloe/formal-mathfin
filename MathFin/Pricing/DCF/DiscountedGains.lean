@@ -22,7 +22,7 @@ separate hypotheses; the recursion alone does not imply them.
 ## Main definitions
 
 * `discountedPayments`, `discountedGains`
-* `firmCashFlowAfterTax`, `taxShield`, `DebtPolicyTransversality`
+* `firmCashFlowAfterTax`, `leveredEquityCashFlow`, `taxShield`, `DebtPolicyTransversality`
 
 ## Main results
 
@@ -229,6 +229,14 @@ theorem firmIncomeTax_difference_of_isEMM {P Q : Measure Ω} {F : Filtration ℕ
 denotes cash flow before firm income tax and financing payments. -/
 noncomputable def firmCashFlowAfterTax (τ : ℝ → ℝ) (B X : Process Ω) : Process Ω :=
   fun t ω => X t ω - firmIncomeTax τ B t ω
+
+/-- Cash flow to the equity holders of a levered firm: the after-tax cash flow
+to all capital providers less the net cash flow to debt holders. At each
+positive date the old debt is repaid with interest and the new debt is raised.
+Date zero is excluded from DCF payment sums. -/
+noncomputable def leveredEquityCashFlow (τ : ℝ → ℝ) (Bl Xl D : Process Ω)
+    (r : ℕ → ℝ) : Process Ω :=
+  fun t ω => firmCashFlowAfterTax τ Bl Xl t ω - debtCashFlow D r t ω
 
 omit m in
 /-- Compare two firms whose pre-tax, pre-financing cash flows are equal.

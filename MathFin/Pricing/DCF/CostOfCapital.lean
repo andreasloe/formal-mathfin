@@ -10,13 +10,16 @@ public import MathFin.Init
 public import Mathlib.Probability.Process.Filtration
 
 /-!
-# Conditional expected returns and cost of capital
+# Conditional expected returns, cost of capital and firm income tax
 
 The value is given independently, in particular by risk-neutral asset pricing under Q.
 The subjective measure P determines the conditional expected return of that value process.
 The firm income tax concerns the production of cash flows, not investors' personal income.
 Its signed tax base is specified separately from cash flows and financing.
-A constant tariff strictly between zero and one applies equally to profits and losses.
+A constant tariff strictly between zero and one applies to all signed bases.
+If the tax bases of an unlevered and a levered firm differ only by deductible interest,
+their tax liabilities differ by the rate times those interest payments.
+No formula for either base is assumed.
 
 ## Main definitions
 
@@ -28,6 +31,7 @@ A constant tariff strictly between zero and one applies equally to profits and l
 * `costOfCapital_measurable`, `return_iff_grossValue`, `grossValue_iff_discountedValue`,
   `onePeriodGrossValue`, `onePeriodValue`
 * `firmIncomeTax_adapted`: an adapted tax base yields an adapted signed tax liability.
+* `firmIncomeTax_difference`: the difference in tax liabilities equals the rate times interest.
 
 ## References
 
@@ -77,6 +81,22 @@ theorem firmIncomeTax_adapted {Ω : Type*} [m : MeasurableSpace Ω]
     simp only [firmIncomeTax, hτ₀]
   rw [h]
   exact measurable_const.mul (hB t)
+
+/-- Compare two firms subject to the same constant tariff. If the levered
+firm's base differs from the unlevered firm's base only by deductible interest,
+the unlevered tax liability minus the levered tax liability is the tax rate
+times interest at every date and state. Neither base is specified by a formula
+in terms of cash flows, and no sign assumption on either base is needed. -/
+theorem firmIncomeTax_difference {Ω : Type*} {τ : ℝ → ℝ}
+    {Bu Bl Z : Process Ω} (hτ : IsConstantTaxTariff τ)
+    (hbase : ∀ t ω, Bl t ω = Bu t ω - Z t ω) :
+    ∃ τ₀ : ℝ, 0 < τ₀ ∧ τ₀ < 1 ∧ (∀ b : ℝ, τ b = τ₀) ∧
+      ∀ t ω, firmIncomeTax τ Bu t ω - firmIncomeTax τ Bl t ω = τ₀ * Z t ω := by
+  obtain ⟨τ₀, hpos, hlt, hrate⟩ := hτ
+  refine ⟨τ₀, hpos, hlt, hrate, ?_⟩
+  intro t ω
+  simp only [firmIncomeTax, hrate, hbase]
+  rw [mul_sub, sub_sub_cancel]
 
 end FirmIncomeTax
 

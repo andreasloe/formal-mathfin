@@ -86,13 +86,13 @@ horizon is equivalent to the almost sure one-period risk-neutral pricing recursi
 theorem isEMM_discountedGains_iff {P Q : Measure Ω} {F : Filtration ℕ m}
     {CF V : Process Ω} {r : ℕ → ℝ} {T : ℕ}
     (hequiv : IsEquivProbMeasure P Q)
-    (hr : ∀ i < T, 0 < 1+r i)
-    (hCF : ∀ i < T, Integrable (CF (i+1)) Q)
+    (hr : ∀ i < T, 0 < 1 + r i)
+    (hCF : ∀ i < T, Integrable (CF (i + 1)) Q)
     (hV : ∀ i ≤ T, Integrable (V i) Q)
-    (hCFknown : ∀ i < T, Measurable[F (i+1)] (CF (i+1)))
+    (hCFknown : ∀ i < T, Measurable[F (i + 1)] (CF (i + 1)))
     (hVknown : ∀ i ≤ T, Measurable[F i] (V i)) :
     IsEMM F P (discountedGains r CF V) T Q ↔
-      ∀ i < T, (1+r i) • V i =ᵐ[Q] Q[CF (i+1) + V (i+1) | F i] := by
+      ∀ i < T, (1 + r i) • V i =ᵐ[Q] Q[CF (i + 1) + V (i + 1) | F i] := by
   haveI := hequiv.isProb
   have hA (t : ℕ) (ht : t ≤ T) :
       StronglyMeasurable[F t] (discountedPayments r CF t) ∧
@@ -102,10 +102,10 @@ theorem isEMM_discountedGains_iff {P Q : Measure Ω} {F : Filtration ℕ m}
     | succ t ih =>
       obtain ⟨hm, hi⟩ := ih (Nat.le_of_succ_le ht)
       rw [discountedPayments, Finset.sum_Ioc_succ_top (Nat.zero_le t)]
-      change StronglyMeasurable[F (t+1)]
-        (discountedPayments r CF t + (discountDenom r 0 (t+1))⁻¹ • CF (t+1)) ∧
+      change StronglyMeasurable[F (t + 1)]
+        (discountedPayments r CF t + (discountDenom r 0 (t + 1))⁻¹ • CF (t + 1)) ∧
         Integrable
-          (discountedPayments r CF t + (discountDenom r 0 (t+1))⁻¹ • CF (t+1)) Q
+          (discountedPayments r CF t + (discountDenom r 0 (t + 1))⁻¹ • CF (t + 1)) Q
       exact ⟨(hm.mono (F.mono (Nat.le_succ t))).add
         ((hCFknown t ht).stronglyMeasurable.const_smul _),
         hi.add ((hCF t ht).const_mul _)⟩
@@ -115,25 +115,25 @@ theorem isEMM_discountedGains_iff {P Q : Measure Ω} {F : Filtration ℕ m}
   have hGi (t : ℕ) (ht : t ≤ T) : Integrable (discountedGains r CF V t) Q :=
     ((hV t ht).const_mul _).add (hA t ht).2
   have hstep (t : ℕ) (ht : t < T) :
-      (discountedGains r CF V t =ᵐ[Q] Q[discountedGains r CF V (t+1) | F t]) ↔
-      (1+r t) • V t =ᵐ[Q] Q[CF (t+1) + V (t+1) | F t] := by
+      (discountedGains r CF V t =ᵐ[Q] Q[discountedGains r CF V (t + 1) | F t]) ↔
+      (1 + r t) • V t =ᵐ[Q] Q[CF (t + 1) + V (t + 1) | F t] := by
     have hB := discountDenom_ne_zero (t := 0) (s := t)
       (fun i hi => (hr i hi).ne') ht.le
-    have hpay : Integrable ((discountDenom r 0 (t+1))⁻¹ • (CF (t+1) + V (t+1))) Q :=
-      ((hCF t ht).add (hV (t+1) ht)).const_mul _
-    have heq : discountedGains r CF V (t+1) =
-        (discountDenom r 0 (t+1))⁻¹ • (CF (t+1) + V (t+1)) +
+    have hpay : Integrable ((discountDenom r 0 (t + 1))⁻¹ • (CF (t + 1) + V (t + 1))) Q :=
+      ((hCF t ht).add (hV (t + 1) ht)).const_mul _
+    have heq : discountedGains r CF V (t + 1) =
+        (discountDenom r 0 (t + 1))⁻¹ • (CF (t + 1) + V (t + 1)) +
           discountedPayments r CF t := by
       funext ω
       simp only [discountedGains, discountedPayments,
         Finset.sum_Ioc_succ_top (Nat.zero_le t), Pi.add_apply, Pi.smul_apply, smul_eq_mul]
       ring
-    have hc : Q[discountedGains r CF V (t+1) | F t] =ᵐ[Q]
-        (discountDenom r 0 (t+1))⁻¹ • Q[CF (t+1) + V (t+1) | F t] +
+    have hc : Q[discountedGains r CF V (t + 1) | F t] =ᵐ[Q]
+        (discountDenom r 0 (t + 1))⁻¹ • Q[CF (t + 1) + V (t + 1) | F t] +
           discountedPayments r CF t := by
       rw [heq]
       filter_upwards [condExp_add hpay (hA t ht.le).2 (F t),
-        condExp_smul (discountDenom r 0 (t+1))⁻¹ (CF (t+1) + V (t+1)) (F t)
+        condExp_smul (discountDenom r 0 (t + 1))⁻¹ (CF (t + 1) + V (t + 1)) (F t)
           (μ := Q)] with ω hadd hsmul
       rw [hadd]
       simp only [Pi.add_apply]
@@ -167,27 +167,27 @@ equivalent probability measure, the interest equals `debtInterest D r` almost
 surely under `Q`. The interest rate is not assumed in the repayment identity. -/
 theorem debtInterest_eq_of_isEMM {P Q : Measure Ω} {F : Filtration ℕ m}
     {CF D Z : Process Ω} {r : ℕ → ℝ} {T t : ℕ}
-    (hr : ∀ i < T, 0 < 1+r i)
-    (hCF : ∀ i < T, Integrable (CF (i+1)) Q)
+    (hr : ∀ i < T, 0 < 1 + r i)
+    (hCF : ∀ i < T, Integrable (CF (i + 1)) Q)
     (hD : ∀ i ≤ T, Integrable (D i) Q)
-    (hCFknown : ∀ i < T, Measurable[F (i+1)] (CF (i+1)))
+    (hCFknown : ∀ i < T, Measurable[F (i + 1)] (CF (i + 1)))
     (hDknown : ∀ i ≤ T, Measurable[F i] (D i))
     (hEMM : IsEMM F P (discountedGains r CF D) T Q) (ht : t < T)
-    (hpayoff : CF (t+1) + D (t+1) = D t + Z (t+1))
-    (hZknown : Measurable[F t] (Z (t+1))) :
-    Z (t+1) =ᵐ[Q] debtInterest D r (t+1) := by
+    (hpayoff : CF (t + 1) + D (t + 1) = D t + Z (t + 1))
+    (hZknown : Measurable[F t] (Z (t + 1))) :
+    Z (t + 1) =ᵐ[Q] debtInterest D r (t + 1) := by
   haveI := hEMM.isProb
   have hstep := (isEMM_discountedGains_iff hEMM.toIsEquivProbMeasure
     hr hCF hD hCFknown hDknown).mp hEMM t ht
-  have hInt : Integrable (D t + Z (t+1)) Q := by
+  have hInt : Integrable (D t + Z (t + 1)) Q := by
     rw [← hpayoff]
-    exact (hCF t ht).add (hD (t+1) ht)
-  have hce : Q[CF (t+1) + D (t+1) | F t] =ᵐ[Q] D t + Z (t+1) := by
+    exact (hCF t ht).add (hD (t + 1) ht)
+  have hce : Q[CF (t + 1) + D (t + 1) | F t] =ᵐ[Q] D t + Z (t + 1) := by
     rw [hpayoff, condExp_of_stronglyMeasurable (F.le t)
       ((hDknown t ht.le).add hZknown).stronglyMeasurable hInt]
   filter_upwards [hstep.trans hce] with ω hω
-  change (1 + r t) * D t ω = D t ω + Z (t+1) ω at hω
-  change Z (t+1) ω = r t * D t ω
+  change (1 + r t) * D t ω = D t ω + Z (t + 1) ω at hω
+  change Z (t + 1) ω = r t * D t ω
   rw [add_mul, one_mul] at hω
   exact (add_left_cancel hω).symm
 
@@ -206,30 +206,31 @@ theorem firmIncomeTax_difference_of_isEMM {P Q : Measure Ω} {F : Filtration ℕ
     {Bu Bl CF D Z : Process Ω} {τ : ℝ → ℝ} {r : ℕ → ℝ} {T : ℕ}
     (hτ : IsConstantTaxTariff τ)
     (hbase : ∀ s ω, Bl s ω = Bu s ω - Z s ω)
-    (hr : ∀ i < T, 0 < 1+r i)
-    (hCF : ∀ i < T, Integrable (CF (i+1)) Q)
+    (hr : ∀ i < T, 0 < 1 + r i)
+    (hCF : ∀ i < T, Integrable (CF (i + 1)) Q)
     (hD : ∀ i ≤ T, Integrable (D i) Q)
-    (hCFknown : ∀ i < T, Measurable[F (i+1)] (CF (i+1)))
+    (hCFknown : ∀ i < T, Measurable[F (i + 1)] (CF (i + 1)))
     (hDknown : ∀ i ≤ T, Measurable[F i] (D i))
     (hEMM : IsEMM F P (discountedGains r CF D) T Q)
-    (hpayoff : ∀ t < T, CF (t+1) + D (t+1) = D t + Z (t+1))
-    (hZknown : ∀ t < T, Measurable[F t] (Z (t+1))) :
+    (hpayoff : ∀ t < T, CF (t + 1) + D (t + 1) = D t + Z (t + 1))
+    (hZknown : ∀ t < T, Measurable[F t] (Z (t + 1))) :
     ∃ τ₀ : ℝ, 0 < τ₀ ∧ τ₀ < 1 ∧ (∀ b : ℝ, τ b = τ₀) ∧
-      ∀ t < T, ∀ᵐ ω ∂Q, firmIncomeTax τ Bu (t+1) ω - firmIncomeTax τ Bl (t+1) ω =
+      ∀ t < T, ∀ᵐ ω ∂Q, firmIncomeTax τ Bu (t + 1) ω - firmIncomeTax τ Bl (t + 1) ω =
         τ₀ * (r t * D t ω) := by
   obtain ⟨τ₀, hpos, hlt, hrate, htax⟩ := firmIncomeTax_difference hτ hbase
   refine ⟨τ₀, hpos, hlt, hrate, ?_⟩
   intro t ht
   filter_upwards [debtInterest_eq_of_isEMM hr hCF hD hCFknown hDknown hEMM ht
     (hpayoff t ht) (hZknown t ht)] with ω hω
-  change Z (t+1) ω = r t * D t ω at hω
-  rw [htax (t+1) ω, hω]
+  change Z (t + 1) ω = r t * D t ω at hω
+  rw [htax (t + 1) ω, hω]
 
 /-- Cash flow to all capital providers after firm income tax, where `X`
 denotes cash flow before firm income tax and financing payments. -/
 noncomputable def firmCashFlowAfterTax (τ : ℝ → ℝ) (B X : Process Ω) : Process Ω :=
   fun t ω => X t ω - firmIncomeTax τ B t ω
 
+omit m in
 /-- Compare two firms whose pre-tax, pre-financing cash flows are equal.
 The levered firm's total after-tax cash flow minus the unlevered firm's
 equals the unlevered tax liability minus the levered tax liability. The
@@ -260,8 +261,8 @@ almost surely under `Q`. This substitution does not require the analytic
 hypotheses for interpreting the expression as a market value. -/
 theorem taxShield_eq_of_taxDifference {Q : Measure Ω} {F : Filtration ℕ m}
     {τ : ℝ → ℝ} {Bu Bl D : Process Ω} {r : ℕ → ℝ} {τ₀ : ℝ} {t T : ℕ}
-    (htax : ∀ i < T, ∀ᵐ ω ∂Q, firmIncomeTax τ Bu (i+1) ω -
-      firmIncomeTax τ Bl (i+1) ω = τ₀ * (r i * D i ω)) :
+    (htax : ∀ i < T, ∀ᵐ ω ∂Q, firmIncomeTax τ Bu (i + 1) ω -
+      firmIncomeTax τ Bl (i + 1) ω = τ₀ * (r i * D i ω)) :
     taxShield Q F τ Bu Bl r t T =ᵐ[Q] fun ω =>
       ∑ s ∈ Finset.Ioc t T, (Q[τ₀ • debtInterest D r s | F t]) ω / discountDenom r t s := by
   have hcond : ∀ᵐ ω ∂Q, ∀ s : ℕ, s ∈ Finset.Ioc t T →
@@ -292,8 +293,8 @@ This does not require either firm to terminate at the cutoff. -/
 theorem taxShield_eq_afterTaxCashFlowDifference {Q : Measure Ω}
     {F : Filtration ℕ m} {τ : ℝ → ℝ} {Bu Bl Xu Xl : Process Ω}
     {r : ℕ → ℝ} {t T : ℕ} (hpre : ∀ s ω, Xu s ω = Xl s ω)
-    (hCu : ∀ i < T, Integrable (firmCashFlowAfterTax τ Bu Xu (i+1)) Q)
-    (hCl : ∀ i < T, Integrable (firmCashFlowAfterTax τ Bl Xl (i+1)) Q) :
+    (hCu : ∀ i < T, Integrable (firmCashFlowAfterTax τ Bu Xu (i + 1)) Q)
+    (hCl : ∀ i < T, Integrable (firmCashFlowAfterTax τ Bl Xl (i + 1)) Q) :
     taxShield Q F τ Bu Bl r t T =ᵐ[Q] fun ω =>
       (∑ s ∈ Finset.Ioc t T,
         (Q[firmCashFlowAfterTax τ Bl Xl s | F t]) ω / discountDenom r t s) -
@@ -341,15 +342,15 @@ provided separately by `firmIncomeTax_difference_of_isEMM`. -/
 theorem modiglianiMiller_withTaxes {Q : Measure Ω} [IsProbabilityMeasure Q]
     {F : Filtration ℕ m} {τ : ℝ → ℝ} {Bu Bl Xu Xl Vu Vl : Process Ω}
     {r : ℕ → ℝ} {t T : ℕ} (hpre : ∀ s ω, Xu s ω = Xl s ω)
-    (hCu : ∀ i < T, Integrable (firmCashFlowAfterTax τ Bu Xu (i+1)) Q)
-    (hCl : ∀ i < T, Integrable (firmCashFlowAfterTax τ Bl Xl (i+1)) Q)
+    (hCu : ∀ i < T, Integrable (firmCashFlowAfterTax τ Bu Xu (i + 1)) Q)
+    (hCl : ∀ i < T, Integrable (firmCashFlowAfterTax τ Bl Xl (i + 1)) Q)
     (hVu : ∀ i ≤ T, Integrable (Vu i) Q) (hVl : ∀ i ≤ T, Integrable (Vl i) Q)
     (hVuknown : Measurable[F t] (Vu t)) (hVlknown : Measurable[F t] (Vl t))
-    (hr : ∀ i < T, 0 < 1+r i)
-    (hstepu : ∀ i < T, (1+r i) • Vu i =ᵐ[Q]
-      Q[firmCashFlowAfterTax τ Bu Xu (i+1) + Vu (i+1) | F i])
-    (hstepl : ∀ i < T, (1+r i) • Vl i =ᵐ[Q]
-      Q[firmCashFlowAfterTax τ Bl Xl (i+1) + Vl (i+1) | F i])
+    (hr : ∀ i < T, 0 < 1 + r i)
+    (hstepu : ∀ i < T, (1 + r i) • Vu i =ᵐ[Q]
+      Q[firmCashFlowAfterTax τ Bu Xu (i + 1) + Vu (i + 1) | F i])
+    (hstepl : ∀ i < T, (1 + r i) • Vl i =ᵐ[Q]
+      Q[firmCashFlowAfterTax τ Bl Xl (i + 1) + Vl (i + 1) | F i])
     (hterminalu : Vu T =ᵐ[Q] 0) (hterminall : Vl T =ᵐ[Q] 0) (ht : t ≤ T) :
     Vl t =ᵐ[Q] Vu t + taxShield Q F τ Bu Bl r t T := by
   have hvalU := valuation_under_risk_neutral_measure hCu hVu hVuknown
@@ -382,29 +383,29 @@ summability hypothesis for the tax advantages is required. -/
 theorem modiglianiMiller_withTaxes_perpetual {Q : Measure Ω} [IsProbabilityMeasure Q]
     {F : Filtration ℕ m} {τ : ℝ → ℝ} {Bu Bl Xu Xl Vu Vl : Process Ω}
     {r : ℕ → ℝ} {t : ℕ} (hpre : ∀ s ω, Xu s ω = Xl s ω)
-    (hCu : ∀ i, Integrable (firmCashFlowAfterTax τ Bu Xu (i+1)) Q)
-    (hCl : ∀ i, Integrable (firmCashFlowAfterTax τ Bl Xl (i+1)) Q)
+    (hCu : ∀ i, Integrable (firmCashFlowAfterTax τ Bu Xu (i + 1)) Q)
+    (hCl : ∀ i, Integrable (firmCashFlowAfterTax τ Bl Xl (i + 1)) Q)
     (hVu : ∀ i, Integrable (Vu i) Q) (hVl : ∀ i, Integrable (Vl i) Q)
     (hVuknown : Measurable[F t] (Vu t)) (hVlknown : Measurable[F t] (Vl t))
     (hr : ∀ i, 0 < 1 + r i)
     (hstepu : ∀ i, (1 + r i) • Vu i =ᵐ[Q]
-      Q[firmCashFlowAfterTax τ Bu Xu (i+1) + Vu (i+1) | F i])
+      Q[firmCashFlowAfterTax τ Bu Xu (i + 1) + Vu (i + 1) | F i])
     (hstepl : ∀ i, (1 + r i) • Vl i =ᵐ[Q]
-      Q[firmCashFlowAfterTax τ Bl Xl (i+1) + Vl (i+1) | F i])
+      Q[firmCashFlowAfterTax τ Bl Xl (i + 1) + Vl (i + 1) | F i])
     (htransu : ∀ᵐ ω ∂Q, Tendsto (fun n =>
-      (Q[Vu (t+n) | F t]) ω / discountDenom r t (t+n)) atTop (𝓝 0))
+      (Q[Vu (t + n) | F t]) ω / discountDenom r t (t + n)) atTop (𝓝 0))
     (htransl : ∀ᵐ ω ∂Q, Tendsto (fun n =>
-      (Q[Vl (t+n) | F t]) ω / discountDenom r t (t+n)) atTop (𝓝 0)) :
-    ∀ᵐ ω ∂Q, Tendsto (fun n => taxShield Q F τ Bu Bl r t (t+n) ω)
+      (Q[Vl (t + n) | F t]) ω / discountDenom r t (t + n)) atTop (𝓝 0)) :
+    ∀ᵐ ω ∂Q, Tendsto (fun n => taxShield Q F τ Bu Bl r t (t + n) ω)
       atTop (𝓝 (Vl t ω - Vu t ω)) := by
   have hu := (infinite_valuation_iff_conditional_transversality hCu hVu hVuknown
     (fun i => (hr i).ne') hstepu).mpr htransu
   have hl := (infinite_valuation_iff_conditional_transversality hCl hVl hVlknown
     (fun i => (hr i).ne') hstepl).mpr htransl
-  have hf : ∀ᵐ ω ∂Q, ∀ n : ℕ, taxShield Q F τ Bu Bl r t (t+n) ω =
-      (∑ s ∈ Finset.Ioc t (t+n),
+  have hf : ∀ᵐ ω ∂Q, ∀ n : ℕ, taxShield Q F τ Bu Bl r t (t + n) ω =
+      (∑ s ∈ Finset.Ioc t (t + n),
         (Q[firmCashFlowAfterTax τ Bl Xl s | F t]) ω / discountDenom r t s) -
-      (∑ s ∈ Finset.Ioc t (t+n),
+      (∑ s ∈ Finset.Ioc t (t + n),
         (Q[firmCashFlowAfterTax τ Bu Xu s | F t]) ω / discountDenom r t s) := by
     rw [ae_all_iff]
     intro n
@@ -417,8 +418,8 @@ balance changes, less the discounted terminal balance. This is a deterministic
 summation identity; the balances need not be positive. -/
 private theorem discountedInterest_sum_eq {r : ℕ → ℝ} (x : ℕ → ℝ)
     {t T : ℕ} (ht : t ≤ T) (hr : ∀ i < T, 1 + r i ≠ 0) :
-    (∑ s ∈ Finset.Ioc t T, r (s-1) * x (s-1) / discountDenom r t s) =
-      x t + (∑ s ∈ Finset.Ioc t T, (x s - x (s-1)) / discountDenom r t s) -
+    (∑ s ∈ Finset.Ioc t T, r (s - 1) * x (s - 1) / discountDenom r t s) =
+      x t + (∑ s ∈ Finset.Ioc t T, (x s - x (s - 1)) / discountDenom r t s) -
         x T / discountDenom r t T := by
   induction T, ht using Nat.le_induction with
   | base => simp
@@ -428,7 +429,7 @@ private theorem discountedInterest_sum_eq {r : ℕ → ℝ} (x : ℕ → ℝ)
     rw [Finset.sum_Ioc_succ_top hn, Finset.sum_Ioc_succ_top hn,
       ih (fun i hi => hr i (hi.trans (Nat.lt_succ_self n)))]
     simp only [Nat.add_sub_cancel, discountDenom_succ r hn]
-    field_simp [hden, hrate] <;> ring
+    field_simp [hden, hrate]; ring
 
 /-- The finite-cutoff tax shield retains the discounted terminal debt balance.
 This identity does not require the firm to terminate at the cutoff. -/
@@ -438,18 +439,18 @@ theorem taxShield_eq_debtChanges_withContinuation {Q : Measure Ω} [IsProbabilit
     (ht : t ≤ T) (hr : ∀ i < T, 0 < 1 + r i)
     (hD : ∀ i ≤ T, Integrable (D i) Q)
     (hknown : Measurable[F t] (D t))
-    (htax : ∀ i < T, ∀ᵐ ω ∂Q, firmIncomeTax τ Bu (i+1) ω -
-      firmIncomeTax τ Bl (i+1) ω = τ₀ * (r i * D i ω)) :
+    (htax : ∀ i < T, ∀ᵐ ω ∂Q, firmIncomeTax τ Bu (i + 1) ω -
+      firmIncomeTax τ Bl (i + 1) ω = τ₀ * (r i * D i ω)) :
     taxShield Q F τ Bu Bl r t T =ᵐ[Q] fun ω => τ₀ * D t ω +
       (∑ s ∈ Finset.Ioc t T,
-        τ₀ * (Q[D s - D (s-1) | F t]) ω / discountDenom r t s) -
+        τ₀ * (Q[D s - D (s - 1) | F t]) ω / discountDenom r t s) -
       τ₀ * ((Q[D T | F t]) ω / discountDenom r t T) := by
   have hinterest : ∀ᵐ ω ∂Q, ∀ s : ℕ,
-      (Q[τ₀ • debtInterest D r (s+1) | F t]) ω =
+      (Q[τ₀ • debtInterest D r (s + 1) | F t]) ω =
         r s * (τ₀ * (Q[D s | F t]) ω) := by
     rw [ae_all_iff]
     intro s
-    have heq : τ₀ • debtInterest D r (s+1) = (τ₀ * r s) • D s := by
+    have heq : τ₀ • debtInterest D r (s + 1) = (τ₀ * r s) • D s := by
       funext ω
       change τ₀ * (r s * D s ω) = (τ₀ * r s) * D s ω
       ring
@@ -459,13 +460,13 @@ theorem taxShield_eq_debtChanges_withContinuation {Q : Measure Ω} [IsProbabilit
     rw [hω]
     ring
   have hchange : ∀ᵐ ω ∂Q, ∀ s : ℕ, s ∈ Finset.Ioc t T →
-      (Q[D s - D (s-1) | F t]) ω =
-        (Q[D s | F t]) ω - (Q[D (s-1) | F t]) ω := by
+      (Q[D s - D (s - 1) | F t]) ω =
+        (Q[D s | F t]) ω - (Q[D (s - 1) | F t]) ω := by
     rw [ae_all_iff]
     intro s
     by_cases hs : s ∈ Finset.Ioc t T
     · have hle := (Finset.mem_Ioc.mp hs).2
-      exact (condExp_sub (hD s hle) (hD (s-1) ((Nat.sub_le s 1).trans hle))
+      exact (condExp_sub (hD s hle) (hD (s - 1) ((Nat.sub_le s 1).trans hle))
         (F t)).mono fun _ hω _ => hω
     · exact ae_of_all _ fun _ h => (hs h).elim
   have hcurrent : Q[D t | F t] = D t :=
@@ -474,23 +475,19 @@ theorem taxShield_eq_debtChanges_withContinuation {Q : Measure Ω} [IsProbabilit
     hinterest, hchange] with ω hshield hi hc
   change taxShield Q F τ Bu Bl r t T ω = (∑ s ∈ Finset.Ioc t T,
     (Q[τ₀ • debtInterest D r s | F t]) ω / discountDenom r t s) at hshield
-  change taxShield Q F τ Bu Bl r t T ω = τ₀ * D t ω +
-    (∑ s ∈ Finset.Ioc t T,
-      τ₀ * (Q[D s - D (s-1) | F t]) ω / discountDenom r t s) -
-    τ₀ * ((Q[D T | F t]) ω / discountDenom r t T)
   rw [hshield]
   let x : ℕ → ℝ := fun s => τ₀ * (Q[D s | F t]) ω
   have hsum : (∑ s ∈ Finset.Ioc t T,
       (Q[τ₀ • debtInterest D r s | F t]) ω / discountDenom r t s) =
-      ∑ s ∈ Finset.Ioc t T, r (s-1) * x (s-1) / discountDenom r t s := by
+      ∑ s ∈ Finset.Ioc t T, r (s - 1) * x (s - 1) / discountDenom r t s := by
     apply Finset.sum_congr rfl
     intro s hs
     cases s with
     | zero => exact False.elim (Nat.not_lt_zero t (Finset.mem_Ioc.mp hs).1)
-    | succ i => simpa [x] using congrArg (fun z : ℝ => z / discountDenom r t (i+1)) (hi i)
-  have hdelta : (∑ s ∈ Finset.Ioc t T, (x s - x (s-1)) / discountDenom r t s) =
+    | succ i => simpa [x] using congrArg (fun z : ℝ => z / discountDenom r t (i + 1)) (hi i)
+  have hdelta : (∑ s ∈ Finset.Ioc t T, (x s - x (s - 1)) / discountDenom r t s) =
       ∑ s ∈ Finset.Ioc t T,
-        τ₀ * (Q[D s - D (s-1) | F t]) ω / discountDenom r t s := by
+        τ₀ * (Q[D s - D (s - 1) | F t]) ω / discountDenom r t s := by
     apply Finset.sum_congr rfl
     intro s hs
     rw [hc s hs]
@@ -521,12 +518,12 @@ theorem fernandezTheorem {Q : Measure Ω} [IsProbabilityMeasure Q] {F : Filtrati
     (ht : t ≤ T) (hr : ∀ i < T, 0 < 1 + r i)
     (hD : ∀ i ≤ T, Integrable (D i) Q)
     (hknown : Measurable[F t] (D t)) (hterminal : D T =ᵐ[Q] 0)
-    (htax : ∀ i < T, ∀ᵐ ω ∂Q, firmIncomeTax τ Bu (i+1) ω -
-      firmIncomeTax τ Bl (i+1) ω = τ₀ * (r i * D i ω))
+    (htax : ∀ i < T, ∀ᵐ ω ∂Q, firmIncomeTax τ Bu (i + 1) ω -
+      firmIncomeTax τ Bl (i + 1) ω = τ₀ * (r i * D i ω))
     (hvalue : Vl t =ᵐ[Q] Vu t + taxShield Q F τ Bu Bl r t T) :
     Vl t =ᵐ[Q] fun ω => Vu t ω + τ₀ * D t ω +
       ∑ s ∈ Finset.Ioc t T,
-        τ₀ * (Q[D s - D (s-1) | F t]) ω / discountDenom r t s := by
+        τ₀ * (Q[D s - D (s - 1) | F t]) ω / discountDenom r t s := by
   have hidentity := taxShield_eq_debtChanges_withContinuation (F := F) ht hr hD hknown htax
   have hzero : Q[D T | F t] =ᵐ[Q] 0 := by
     simpa using condExp_congr_ae (m := F t) hterminal
@@ -535,7 +532,7 @@ theorem fernandezTheorem {Q : Measure Ω} [IsProbabilityMeasure Q] {F : Filtrati
   change Vl t ω = Vu t ω + taxShield Q F τ Bu Bl r t T ω at hv
   change taxShield Q F τ Bu Bl r t T ω = τ₀ * D t ω +
     (∑ s ∈ Finset.Ioc t T,
-      τ₀ * (Q[D s - D (s-1) | F t]) ω / discountDenom r t s) -
+      τ₀ * (Q[D s - D (s - 1) | F t]) ω / discountDenom r t s) -
     τ₀ * ((Q[D T | F t]) ω / discountDenom r t T) at hi
   rw [hv, hi, hz, zero_div, mul_zero, sub_zero, ← add_assoc]
 
@@ -556,21 +553,21 @@ doi:10.1111/j.1540-6261.1974.tb00021.x. Myers's general APV rule is broader. -/
 theorem myersTheorem {Q : Measure Ω} [IsProbabilityMeasure Q] {F : Filtration ℕ m}
     {τ : ℝ → ℝ} {Bu Bl D : Process Ω} {r d : ℕ → ℝ} {τ₀ : ℝ} {t T : ℕ}
     (hD : ∀ i, t ≤ i → i < T → D i =ᵐ[Q] fun _ => d i)
-    (htax : ∀ i < T, ∀ᵐ ω ∂Q, firmIncomeTax τ Bu (i+1) ω -
-      firmIncomeTax τ Bl (i+1) ω = τ₀ * (r i * D i ω)) :
+    (htax : ∀ i < T, ∀ᵐ ω ∂Q, firmIncomeTax τ Bu (i + 1) ω -
+      firmIncomeTax τ Bl (i + 1) ω = τ₀ * (r i * D i ω)) :
     taxShield Q F τ Bu Bl r t T =ᵐ[Q] fun _ =>
-      ∑ s ∈ Finset.Ioc t T, τ₀ * (r (s-1) * d (s-1)) / discountDenom r t s := by
+      ∑ s ∈ Finset.Ioc t T, τ₀ * (r (s - 1) * d (s - 1)) / discountDenom r t s := by
   have hcond : ∀ᵐ ω ∂Q, ∀ s : ℕ, s ∈ Finset.Ioc t T →
-      (Q[τ₀ • debtInterest D r s | F t]) ω = τ₀ * (r (s-1) * d (s-1)) := by
+      (Q[τ₀ • debtInterest D r s | F t]) ω = τ₀ * (r (s - 1) * d (s - 1)) := by
     rw [ae_all_iff]
     intro s
     by_cases hs : s ∈ Finset.Ioc t T
     · have hce : Q[τ₀ • debtInterest D r s | F t] =ᵐ[Q]
-          fun _ => τ₀ * (r (s-1) * d (s-1)) := by
+          fun _ => τ₀ * (r (s - 1) * d (s - 1)) := by
         cases s with
         | zero => exact False.elim (Nat.not_lt_zero t (Finset.mem_Ioc.mp hs).1)
         | succ i =>
-          have heq : τ₀ • debtInterest D r (i+1) =ᵐ[Q]
+          have heq : τ₀ • debtInterest D r (i + 1) =ᵐ[Q]
               fun _ => τ₀ * (r i * d i) := by
             filter_upwards [hD i (Nat.lt_succ_iff.mp (Finset.mem_Ioc.mp hs).1)
               (Finset.mem_Ioc.mp hs).2] with ω hω
@@ -583,8 +580,6 @@ theorem myersTheorem {Q : Measure Ω} [IsProbabilityMeasure Q] {F : Filtration �
     · exact ae_of_all _ fun _ h => (hs h).elim
   filter_upwards [taxShield_eq_of_taxDifference (F := F) (t := t) htax,
     hcond] with ω hshield hc
-  change taxShield Q F τ Bu Bl r t T ω =
-    ∑ s ∈ Finset.Ioc t T, τ₀ * (r (s-1) * d (s-1)) / discountDenom r t s
   change taxShield Q F τ Bu Bl r t T ω = (∑ s ∈ Finset.Ioc t T,
     (Q[τ₀ • debtInterest D r s | F t]) ω / discountDenom r t s) at hshield
   rw [hshield]
@@ -603,33 +598,33 @@ theorem debtPolicyTransversality_iff {Q : Measure Ω} {F : Filtration ℕ m}
     {r : ℕ → ℝ} {D : Process Ω} (hr : ∀ i, 1 + r i ≠ 0) :
     DebtPolicyTransversality Q F r D ↔
       ∀ t : ℕ, ∀ᵐ ω ∂Q, Tendsto (fun n =>
-        (Q[D (t+n) | F t]) ω / discountDenom r t (t+n)) atTop (𝓝 0) := by
-  have hsplit (t n : ℕ) : discountDenom r 0 (t+n) =
-      discountDenom r 0 t * discountDenom r t (t+n) := by
+        (Q[D (t + n) | F t]) ω / discountDenom r t (t + n)) atTop (𝓝 0) := by
+  have hsplit (t n : ℕ) : discountDenom r 0 (t + n) =
+      discountDenom r 0 t * discountDenom r t (t + n) := by
     induction n with
     | zero => simp
     | succ n ih =>
-      rw [Nat.add_succ, discountDenom_succ r (Nat.zero_le (t+n)),
+      rw [Nat.add_succ, discountDenom_succ r (Nat.zero_le (t + n)),
         discountDenom_succ r (Nat.le_add_right t n), ih, mul_assoc]
   have hrel (t : ℕ) : ∀ᵐ ω ∂Q, ∀ n : ℕ,
-      (Q[(fun x => D (t+n) x / discountDenom r 0 (t+n)) | F t]) ω *
+      (Q[(fun x => D (t + n) x / discountDenom r 0 (t + n)) | F t]) ω *
         discountDenom r 0 t =
-      (Q[D (t+n) | F t]) ω / discountDenom r t (t+n) := by
+      (Q[D (t + n) | F t]) ω / discountDenom r t (t + n) := by
     rw [ae_all_iff]
     intro n
-    have heq : (fun x => D (t+n) x / discountDenom r 0 (t+n)) =
-        (discountDenom r 0 (t+n))⁻¹ • D (t+n) := by
+    have heq : (fun x => D (t + n) x / discountDenom r 0 (t + n)) =
+        (discountDenom r 0 (t + n))⁻¹ • D (t + n) := by
       funext x
-      change _ = (discountDenom r 0 (t+n))⁻¹ * D (t+n) x
+      change _ = (discountDenom r 0 (t + n))⁻¹ * D (t + n) x
       rw [div_eq_mul_inv, mul_comm]
     rw [heq]
-    filter_upwards [condExp_smul (discountDenom r 0 (t+n))⁻¹ (D (t+n)) (F t)]
+    filter_upwards [condExp_smul (discountDenom r 0 (t + n))⁻¹ (D (t + n)) (F t)]
       with ω hw
-    change _ = (discountDenom r 0 (t+n))⁻¹ * (Q[D (t+n) | F t]) ω at hw
+    change _ = (discountDenom r 0 (t + n))⁻¹ * (Q[D (t + n) | F t]) ω at hw
     rw [hw, hsplit t n]
     have h0 := discountDenom_ne_zero (k := r) (t := 0) (s := t) (fun i _ => hr i) le_rfl
-    have h1 := discountDenom_ne_zero (k := r) (t := t) (s := t+n) (fun i _ => hr i) le_rfl
-    field_simp [h0, h1] <;> ring
+    have h1 := discountDenom_ne_zero (k := r) (t := t) (s := t + n) (fun i _ => hr i) le_rfl
+    field_simp [h0, h1]
   constructor
   · intro h t
     filter_upwards [h t, hrel t] with ω hw he
@@ -654,18 +649,21 @@ theorem debtPolicyTransversality_iff_valuation {Q : Measure Ω} [IsProbabilityMe
     (hr : ∀ i, 1 + r i ≠ 0) (hD : ∀ i, Integrable (D i) Q)
     (hknown : Adapted F D) :
     DebtPolicyTransversality Q F r D ↔
-      ∀ t : ℕ, ∀ᵐ ω ∂Q, Tendsto (fun n => ∑ s ∈ Finset.Ioc t (t+n),
+      ∀ t : ℕ, ∀ᵐ ω ∂Q, Tendsto (fun n => ∑ s ∈ Finset.Ioc t (t + n),
         (Q[debtCashFlow D r s | F t]) ω / discountDenom r t s)
         atTop (𝓝 (D t ω)) := by
-  have hC (i : ℕ) : Integrable (debtCashFlow D r (i+1)) Q := by
-    have h := ((hD i).add ((hD i).const_mul (r i))).sub (hD (i+1))
+  have hC (i : ℕ) : Integrable (debtCashFlow D r (i + 1)) Q := by
+    have h := ((hD i).add ((hD i).const_mul (r i))).sub (hD (i + 1))
     exact h
   have hstep (i : ℕ) : (1 + r i) • D i =ᵐ[Q]
-      Q[debtCashFlow D r (i+1) + D (i+1) | F i] := by
-    have heq : debtCashFlow D r (i+1) + D (i+1) = (1 + r i) • D i :=
+      Q[debtCashFlow D r (i + 1) + D (i + 1) | F i] := by
+    have heq : debtCashFlow D r (i + 1) + D (i + 1) = (1 + r i) • D i :=
       funext (debtCashFlow_add_value D r i)
-    rw [heq, condExp_of_stronglyMeasurable (F.le i)
-      (measurable_const.mul (hknown i)).stronglyMeasurable ((hD i).const_mul (1 + r i))]
+    rw [heq]
+    have hm : Measurable[F i] ((1 + r i) • D i) :=
+      measurable_const.mul (hknown i)
+    have hi : Integrable ((1 + r i) • D i) Q := (hD i).const_mul (1 + r i)
+    exact (condExp_of_stronglyMeasurable (F.le i) hm.stronglyMeasurable hi).symm.eventuallyEq
   rw [debtPolicyTransversality_iff hr]
   constructor
   · intro h t
@@ -682,19 +680,19 @@ theorem fernandezTheorem_perpetual {Q : Measure Ω} [IsProbabilityMeasure Q]
     {r : ℕ → ℝ} {τ₀ : ℝ} {t : ℕ} {L : Ω → ℝ}
     (hr : ∀ i, 0 < 1 + r i) (hD : ∀ i, Integrable (D i) Q)
     (hknown : Measurable[F t] (D t))
-    (htax : ∀ i, ∀ᵐ ω ∂Q, firmIncomeTax τ Bu (i+1) ω -
-      firmIncomeTax τ Bl (i+1) ω = τ₀ * (r i * D i ω))
+    (htax : ∀ i, ∀ᵐ ω ∂Q, firmIncomeTax τ Bu (i + 1) ω -
+      firmIncomeTax τ Bl (i + 1) ω = τ₀ * (r i * D i ω))
     (htrans : DebtPolicyTransversality Q F r D)
-    (hlimit : ∀ᵐ ω ∂Q, Tendsto (fun n => taxShield Q F τ Bu Bl r t (t+n) ω)
+    (hlimit : ∀ᵐ ω ∂Q, Tendsto (fun n => taxShield Q F τ Bu Bl r t (t + n) ω)
       atTop (𝓝 (L ω))) :
     ∀ᵐ ω ∂Q, Tendsto (fun n => τ₀ * D t ω +
-      ∑ s ∈ Finset.Ioc t (t+n),
-        τ₀ * (Q[D s - D (s-1) | F t]) ω / discountDenom r t s)
+      ∑ s ∈ Finset.Ioc t (t + n),
+        τ₀ * (Q[D s - D (s - 1) | F t]) ω / discountDenom r t s)
       atTop (𝓝 (L ω)) := by
-  have hf : ∀ᵐ ω ∂Q, ∀ n : ℕ, taxShield Q F τ Bu Bl r t (t+n) ω =
-      τ₀ * D t ω + (∑ s ∈ Finset.Ioc t (t+n),
-        τ₀ * (Q[D s - D (s-1) | F t]) ω / discountDenom r t s) -
-        τ₀ * ((Q[D (t+n) | F t]) ω / discountDenom r t (t+n)) := by
+  have hf : ∀ᵐ ω ∂Q, ∀ n : ℕ, taxShield Q F τ Bu Bl r t (t + n) ω =
+      τ₀ * D t ω + (∑ s ∈ Finset.Ioc t (t + n),
+        τ₀ * (Q[D s - D (s - 1) | F t]) ω / discountDenom r t s) -
+        τ₀ * ((Q[D (t + n) | F t]) ω / discountDenom r t (t + n)) := by
     rw [ae_all_iff]
     intro n
     exact taxShield_eq_debtChanges_withContinuation (Nat.le_add_right t n)
@@ -717,29 +715,29 @@ theorem myersTheorem_perpetual_constantDebt {Q : Measure Ω} [IsProbabilityMeasu
     {F : Filtration ℕ m} {τ : ℝ → ℝ} {Bu Bl D : Process Ω}
     {a d τ₀ : ℝ} {t : ℕ} (ha : 0 < a)
     (hD : ∀ i, t ≤ i → D i =ᵐ[Q] fun _ => d)
-    (htax : ∀ i, ∀ᵐ ω ∂Q, firmIncomeTax τ Bu (i+1) ω -
-      firmIncomeTax τ Bl (i+1) ω = τ₀ * (a * D i ω)) :
-    ∀ᵐ ω ∂Q, Tendsto (fun n => taxShield Q F τ Bu Bl (fun _ => a) t (t+n) ω)
+    (htax : ∀ i, ∀ᵐ ω ∂Q, firmIncomeTax τ Bu (i + 1) ω -
+      firmIncomeTax τ Bl (i + 1) ω = τ₀ * (a * D i ω)) :
+    ∀ᵐ ω ∂Q, Tendsto (fun n => taxShield Q F τ Bu Bl (fun _ => a) t (t + n) ω)
       atTop (𝓝 (τ₀ * d)) := by
-  have hf : ∀ᵐ ω ∂Q, ∀ n : ℕ, taxShield Q F τ Bu Bl (fun _ => a) t (t+n) ω =
-      τ₀ * d - τ₀ * d / (1+a)^n := by
+  have hf : ∀ᵐ ω ∂Q, ∀ n : ℕ, taxShield Q F τ Bu Bl (fun _ => a) t (t + n) ω =
+      τ₀ * d - τ₀ * d / (1 + a)^n := by
     rw [ae_all_iff]
     intro n
     filter_upwards [myersTheorem (F := F) (r := fun _ => a) (d := fun _ => d)
-      (t := t) (T := t+n) (fun i hi _ => hD i hi) (fun i _ => htax i)] with ω hw
-    change taxShield Q F τ Bu Bl (fun _ => a) t (t+n) ω =
-      ∑ s ∈ Finset.Ioc t (t+n), τ₀ * (a * d) / discountDenom (fun _ => a) t s at hw
+      (t := t) (T := t + n) (fun i hi _ => hD i hi) (fun i _ => htax i)] with ω hw
+    change taxShield Q F τ Bu Bl (fun _ => a) t (t + n) ω =
+      ∑ s ∈ Finset.Ioc t (t + n), τ₀ * (a * d) / discountDenom (fun _ => a) t s at hw
     rw [hw]
     calc
-      _ = ∑ s ∈ Finset.Ioc t (t+n), a * (τ₀ * d) / discountDenom (fun _ => a) t s :=
+      _ = ∑ s ∈ Finset.Ioc t (t + n), a * (τ₀ * d) / discountDenom (fun _ => a) t s :=
         Finset.sum_congr rfl fun _ _ => by ring
       _ = _ := by
         have h := discountedInterest_sum_eq (r := fun _ => a) (fun _ => τ₀ * d)
           (Nat.le_add_right t n) (fun _ _ => (show 1 + a ≠ 0 by positivity))
         simpa [discountDenom_const_add] using h
-  have hpow : Tendsto (fun n : ℕ => (1+a)^n) atTop atTop :=
+  have hpow : Tendsto (fun n : ℕ => (1 + a)^n) atTop atTop :=
     tendsto_pow_atTop_atTop_of_one_lt (by linarith)
-  have hz : Tendsto (fun n : ℕ => τ₀ * d / (1+a)^n) atTop (𝓝 0) :=
+  have hz : Tendsto (fun n : ℕ => τ₀ * d / (1 + a)^n) atTop (𝓝 0) :=
     tendsto_const_nhds.div_atTop hpow
   have hl := (tendsto_const_nhds : Tendsto (fun _ : ℕ => τ₀ * d)
     atTop (𝓝 (τ₀ * d))).sub hz

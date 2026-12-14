@@ -20,6 +20,7 @@ separate hypotheses; the recursion alone does not imply them.
 ## Main definitions
 
 * `discountedPayments`, `discountedGains`
+* `firmCashFlowAfterTax`, `taxShield`
 
 ## Main results
 
@@ -30,6 +31,10 @@ separate hypotheses; the recursion alone does not imply them.
 * `firmIncomeTax_difference_of_isEMM`: for an unlevered and a levered firm whose
   tax bases differ only by interest, the tax difference equals the constant tax
   rate times risk-free interest under the debt gains martingale condition.
+* `firmCashFlowAfterTax_difference`: equal pre-tax, pre-financing cash flows imply
+  that the difference in total after-tax cash flows equals the tax difference.
+* `taxShield_eq_of_taxDifference`: the tax shield can be represented by the
+  discounted conditional expectations of the tax-rate-weighted interest.
 
 ## References
 
@@ -200,5 +205,66 @@ theorem firmIncomeTax_difference_of_isEMM {P Q : Measure Ω} {F : Filtration ℕ
     (hpayoff t ht) (hZknown t ht)] with ω hω
   change Z (t+1) ω = r t * D t ω at hω
   rw [htax (t+1) ω, hω]
+
+/-- Cash flow to all capital providers after firm income tax, where `X`
+denotes cash flow before firm income tax and financing payments. -/
+noncomputable def firmCashFlowAfterTax (τ : ℝ → ℝ) (B X : Process Ω) : Process Ω :=
+  fun t ω => X t ω - firmIncomeTax τ B t ω
+
+/-- Compare two firms whose pre-tax, pre-financing cash flows are equal.
+The levered firm's total after-tax cash flow minus the unlevered firm's
+equals the unlevered tax liability minus the levered tax liability. The
+equality of the pre-tax cash flows is an explicit assumption, independent
+of the relation between the tax bases. -/
+theorem firmCashFlowAfterTax_difference {τ : ℝ → ℝ} {Bu Bl Xu Xl : Process Ω}
+    (hpre : ∀ s ω, Xu s ω = Xl s ω) (s : ℕ) (ω : Ω) :
+    firmCashFlowAfterTax τ Bl Xl s ω - firmCashFlowAfterTax τ Bu Xu s ω =
+      firmIncomeTax τ Bu s ω - firmIncomeTax τ Bl s ω := by
+  simp only [firmCashFlowAfterTax, hpre]
+  ring
+
+/-- Finite-horizon tax shield at date `t`: discounted conditional expectations
+of future differences between the unlevered and levered firm's tax liabilities,
+through date `T`. Under the risk-neutral probability measure, integrability of
+these differences and positive gross risk-free rates, this is their pricing
+formula. No continuation value beyond `T` is included. -/
+noncomputable def taxShield (Q : Measure Ω) (F : Filtration ℕ m)
+    (τ : ℝ → ℝ) (Bu Bl : Process Ω) (r : ℕ → ℝ) (t T : ℕ) : Ω → ℝ :=
+  fun ω => ∑ s ∈ Finset.Ioc t T,
+    (Q[firmIncomeTax τ Bu s - firmIncomeTax τ Bl s | F t]) ω / discountDenom r t s
+
+/-- When the tax difference at each positive date equals the constant rate
+times the risk-free interest on the preceding debt market value, as in
+`firmIncomeTax_difference_of_isEMM`, the tax shield equals the discounted
+conditional-expectation expression for these interest-related tax differences,
+almost surely under `Q`. This substitution does not require the analytic
+hypotheses for interpreting the expression as a market value. -/
+theorem taxShield_eq_of_taxDifference {Q : Measure Ω} {F : Filtration ℕ m}
+    {τ : ℝ → ℝ} {Bu Bl D : Process Ω} {r : ℕ → ℝ} {τ₀ : ℝ} {t T : ℕ}
+    (htax : ∀ i < T, ∀ᵐ ω ∂Q, firmIncomeTax τ Bu (i+1) ω -
+      firmIncomeTax τ Bl (i+1) ω = τ₀ * (r i * D i ω)) :
+    taxShield Q F τ Bu Bl r t T =ᵐ[Q] fun ω =>
+      ∑ s ∈ Finset.Ioc t T, (Q[τ₀ • debtInterest D r s | F t]) ω / discountDenom r t s := by
+  have hcond : ∀ᵐ ω ∂Q, ∀ s : ℕ, s ∈ Finset.Ioc t T →
+      (Q[firmIncomeTax τ Bu s - firmIncomeTax τ Bl s | F t]) ω =
+        (Q[τ₀ • debtInterest D r s | F t]) ω := by
+    rw [ae_all_iff]
+    intro s
+    by_cases hs : s ∈ Finset.Ioc t T
+    · have hce : Q[firmIncomeTax τ Bu s - firmIncomeTax τ Bl s | F t] =ᵐ[Q]
+          Q[τ₀ • debtInterest D r s | F t] := by
+        apply condExp_congr_ae
+        cases s with
+        | zero => exact False.elim (Nat.not_lt_zero t (Finset.mem_Ioc.mp hs).1)
+        | succ i =>
+          filter_upwards [htax i (Finset.mem_Ioc.mp hs).2] with ω hω
+          exact hω
+      exact hce.mono fun _ hω _ => hω
+    · exact ae_of_all _ fun _ h => (hs h).elim
+  filter_upwards [hcond] with ω hω
+  unfold taxShield
+  apply Finset.sum_congr rfl
+  intro s hs
+  rw [hω s hs]
 
 end MathFin.DCF

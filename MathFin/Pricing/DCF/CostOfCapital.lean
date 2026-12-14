@@ -7,7 +7,7 @@ module
 
 public import MathFin.Init
 
-public import Mathlib.Probability.Process.Filtration
+public import Mathlib.Probability.Process.Adapted
 
 /-!
 # Conditional expected returns, debt financing and firm income tax

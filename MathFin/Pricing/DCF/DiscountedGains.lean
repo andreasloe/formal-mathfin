@@ -37,9 +37,13 @@ separate hypotheses; the recursion alone does not imply them.
   that the difference in total after-tax cash flows equals the tax difference.
 * `taxShield_eq_of_taxDifference`: the tax shield can be represented by the
   discounted conditional expectations of the tax-rate-weighted interest.
+* `taxShield_eq_afterTaxCashFlowDifference`: discounted after-tax cash-flow differences
+  give the finite-cutoff tax shield without liquidation assumptions.
 * `modiglianiMiller_withTaxes`: the levered firm value equals the unlevered
   firm value plus the tax shield under common risk-neutral valuation and equal
   pre-tax, pre-financing cash flows, with zero terminal ex-payment values.
+* `modiglianiMiller_withTaxes_perpetual`: under separate firm-value transversality
+  conditions the tax shield converges to the difference of firm values.
 * `fernandezTheorem`: the levered firm value equals the unlevered firm value
   plus the tax-rate-weighted current debt and discounted expected debt changes.
 * `myersTheorem`: deterministic debt balances yield the APV tax-shield formula.
@@ -282,6 +286,49 @@ theorem taxShield_eq_of_taxDifference {Q : Measure Ω} {F : Filtration ℕ m}
   intro s hs
   rw [hω s hs]
 
+/-- At a finite cutoff, equal pre-tax, pre-financing cash flows imply that
+the tax shield is the difference of discounted after-tax cash-flow sums.
+This does not require either firm to terminate at the cutoff. -/
+theorem taxShield_eq_afterTaxCashFlowDifference {Q : Measure Ω}
+    {F : Filtration ℕ m} {τ : ℝ → ℝ} {Bu Bl Xu Xl : Process Ω}
+    {r : ℕ → ℝ} {t T : ℕ} (hpre : ∀ s ω, Xu s ω = Xl s ω)
+    (hCu : ∀ i < T, Integrable (firmCashFlowAfterTax τ Bu Xu (i+1)) Q)
+    (hCl : ∀ i < T, Integrable (firmCashFlowAfterTax τ Bl Xl (i+1)) Q) :
+    taxShield Q F τ Bu Bl r t T =ᵐ[Q] fun ω =>
+      (∑ s ∈ Finset.Ioc t T,
+        (Q[firmCashFlowAfterTax τ Bl Xl s | F t]) ω / discountDenom r t s) -
+      (∑ s ∈ Finset.Ioc t T,
+        (Q[firmCashFlowAfterTax τ Bu Xu s | F t]) ω / discountDenom r t s) := by
+  have hcond : ∀ᵐ ω ∂Q, ∀ s : ℕ, s ∈ Finset.Ioc t T →
+      (Q[firmCashFlowAfterTax τ Bl Xl s | F t]) ω -
+        (Q[firmCashFlowAfterTax τ Bu Xu s | F t]) ω =
+      (Q[firmIncomeTax τ Bu s - firmIncomeTax τ Bl s | F t]) ω := by
+    rw [ae_all_iff]
+    intro s
+    by_cases hs : s ∈ Finset.Ioc t T
+    · have hdiff : firmCashFlowAfterTax τ Bl Xl s - firmCashFlowAfterTax τ Bu Xu s =
+          firmIncomeTax τ Bu s - firmIncomeTax τ Bl s := by
+        funext ω
+        exact firmCashFlowAfterTax_difference hpre s ω
+      have hce : Q[firmCashFlowAfterTax τ Bl Xl s - firmCashFlowAfterTax τ Bu Xu s | F t]
+          =ᵐ[Q] Q[firmCashFlowAfterTax τ Bl Xl s | F t] -
+            Q[firmCashFlowAfterTax τ Bu Xu s | F t] := by
+        cases s with
+        | zero => exact False.elim (Nat.not_lt_zero t (Finset.mem_Ioc.mp hs).1)
+        | succ i =>
+          exact condExp_sub (hCl i (Finset.mem_Ioc.mp hs).2)
+            (hCu i (Finset.mem_Ioc.mp hs).2) (F t)
+      rw [hdiff] at hce
+      exact hce.symm.mono fun _ hω _ => hω
+    · exact ae_of_all _ fun _ h => (hs h).elim
+  filter_upwards [hcond] with ω hc
+  change taxShield Q F τ Bu Bl r t T ω = _
+  rw [← Finset.sum_sub_distrib]
+  unfold taxShield
+  apply Finset.sum_congr rfl
+  intro s hs
+  rw [← sub_div, hc s hs]
+
 /-- Modigliani-Miller theorem with firm income taxes over a finite horizon.
 The two firms have identical pre-tax, pre-financing cash flows. Their total
 after-tax cash flows and market values satisfy the one-period pricing equations
@@ -305,41 +352,65 @@ theorem modiglianiMiller_withTaxes {Q : Measure Ω} [IsProbabilityMeasure Q]
       Q[firmCashFlowAfterTax τ Bl Xl (i+1) + Vl (i+1) | F i])
     (hterminalu : Vu T =ᵐ[Q] 0) (hterminall : Vl T =ᵐ[Q] 0) (ht : t ≤ T) :
     Vl t =ᵐ[Q] Vu t + taxShield Q F τ Bu Bl r t T := by
-  have hcond : ∀ᵐ ω ∂Q, ∀ s : ℕ, s ∈ Finset.Ioc t T →
-      (Q[firmCashFlowAfterTax τ Bl Xl s | F t]) ω -
-        (Q[firmCashFlowAfterTax τ Bu Xu s | F t]) ω =
-      (Q[firmIncomeTax τ Bu s - firmIncomeTax τ Bl s | F t]) ω := by
-    rw [ae_all_iff]
-    intro s
-    by_cases hs : s ∈ Finset.Ioc t T
-    · have hdiff : firmCashFlowAfterTax τ Bl Xl s - firmCashFlowAfterTax τ Bu Xu s =
-          firmIncomeTax τ Bu s - firmIncomeTax τ Bl s := by
-        funext ω
-        exact firmCashFlowAfterTax_difference hpre s ω
-      have hce : Q[firmCashFlowAfterTax τ Bl Xl s - firmCashFlowAfterTax τ Bu Xu s | F t]
-          =ᵐ[Q] Q[firmCashFlowAfterTax τ Bl Xl s | F t] -
-            Q[firmCashFlowAfterTax τ Bu Xu s | F t] := by
-        cases s with
-        | zero => exact False.elim (Nat.not_lt_zero t (Finset.mem_Ioc.mp hs).1)
-        | succ i =>
-          exact condExp_sub (hCl i (Finset.mem_Ioc.mp hs).2)
-            (hCu i (Finset.mem_Ioc.mp hs).2) (F t)
-      rw [hdiff] at hce
-      exact hce.symm.mono fun _ hω _ => hω
-    · exact ae_of_all _ fun _ h => (hs h).elim
   have hvalU := valuation_under_risk_neutral_measure hCu hVu hVuknown
     (fun i hi => (hr i hi).ne') hstepu hterminalu ht
   have hvalL := valuation_under_risk_neutral_measure hCl hVl hVlknown
     (fun i hi => (hr i hi).ne') hstepl hterminall ht
-  filter_upwards [hvalU, hvalL, hcond] with ω hu hl hc
+  filter_upwards [hvalU, hvalL,
+    taxShield_eq_afterTaxCashFlowDifference (F := F) (r := r) (t := t) hpre hCu hCl]
+      with ω hu hl hshield
+  change Vu t ω = (∑ s ∈ Finset.Ioc t T,
+    (Q[firmCashFlowAfterTax τ Bu Xu s | F t]) ω / discountDenom r t s) at hu
+  change Vl t ω = (∑ s ∈ Finset.Ioc t T,
+    (Q[firmCashFlowAfterTax τ Bl Xl s | F t]) ω / discountDenom r t s) at hl
+  change taxShield Q F τ Bu Bl r t T ω =
+    (∑ s ∈ Finset.Ioc t T,
+      (Q[firmCashFlowAfterTax τ Bl Xl s | F t]) ω / discountDenom r t s) -
+    (∑ s ∈ Finset.Ioc t T,
+      (Q[firmCashFlowAfterTax τ Bu Xu s | F t]) ω / discountDenom r t s) at hshield
   change Vl t ω = Vu t ω + taxShield Q F τ Bu Bl r t T ω
-  have hdiff : Vl t ω - Vu t ω = taxShield Q F τ Bu Bl r t T ω := by
-    rw [hl, hu, ← Finset.sum_sub_distrib]
-    unfold taxShield
-    apply Finset.sum_congr rfl
-    intro s hs
-    rw [← sub_div, hc s hs]
-  exact (sub_eq_iff_eq_add.mp hdiff).trans (add_comm _ _)
+  rw [hshield, ← hl, ← hu]
+  ring
+
+/-- Modigliani-Miller theorem with firm income taxes over an infinite horizon.
+At the valuation date, each firm's conditional expected discounted continuation
+value tends almost surely to zero under the common pricing measure. For equal
+pre-tax, pre-financing cash flows and the stated one-period valuation equations,
+the chronological finite-cutoff tax shields converge to the difference between
+the levered and unlevered firm values. No debt transversality or separate
+summability hypothesis for the tax advantages is required. -/
+theorem modiglianiMiller_withTaxes_perpetual {Q : Measure Ω} [IsProbabilityMeasure Q]
+    {F : Filtration ℕ m} {τ : ℝ → ℝ} {Bu Bl Xu Xl Vu Vl : Process Ω}
+    {r : ℕ → ℝ} {t : ℕ} (hpre : ∀ s ω, Xu s ω = Xl s ω)
+    (hCu : ∀ i, Integrable (firmCashFlowAfterTax τ Bu Xu (i+1)) Q)
+    (hCl : ∀ i, Integrable (firmCashFlowAfterTax τ Bl Xl (i+1)) Q)
+    (hVu : ∀ i, Integrable (Vu i) Q) (hVl : ∀ i, Integrable (Vl i) Q)
+    (hVuknown : Measurable[F t] (Vu t)) (hVlknown : Measurable[F t] (Vl t))
+    (hr : ∀ i, 0 < 1 + r i)
+    (hstepu : ∀ i, (1 + r i) • Vu i =ᵐ[Q]
+      Q[firmCashFlowAfterTax τ Bu Xu (i+1) + Vu (i+1) | F i])
+    (hstepl : ∀ i, (1 + r i) • Vl i =ᵐ[Q]
+      Q[firmCashFlowAfterTax τ Bl Xl (i+1) + Vl (i+1) | F i])
+    (htransu : ∀ᵐ ω ∂Q, Tendsto (fun n =>
+      (Q[Vu (t+n) | F t]) ω / discountDenom r t (t+n)) atTop (𝓝 0))
+    (htransl : ∀ᵐ ω ∂Q, Tendsto (fun n =>
+      (Q[Vl (t+n) | F t]) ω / discountDenom r t (t+n)) atTop (𝓝 0)) :
+    ∀ᵐ ω ∂Q, Tendsto (fun n => taxShield Q F τ Bu Bl r t (t+n) ω)
+      atTop (𝓝 (Vl t ω - Vu t ω)) := by
+  have hu := (infinite_valuation_iff_conditional_transversality hCu hVu hVuknown
+    (fun i => (hr i).ne') hstepu).mpr htransu
+  have hl := (infinite_valuation_iff_conditional_transversality hCl hVl hVlknown
+    (fun i => (hr i).ne') hstepl).mpr htransl
+  have hf : ∀ᵐ ω ∂Q, ∀ n : ℕ, taxShield Q F τ Bu Bl r t (t+n) ω =
+      (∑ s ∈ Finset.Ioc t (t+n),
+        (Q[firmCashFlowAfterTax τ Bl Xl s | F t]) ω / discountDenom r t s) -
+      (∑ s ∈ Finset.Ioc t (t+n),
+        (Q[firmCashFlowAfterTax τ Bu Xu s | F t]) ω / discountDenom r t s) := by
+    rw [ae_all_iff]
+    intro n
+    exact taxShield_eq_afterTaxCashFlowDifference hpre (fun i _ => hCu i) (fun i _ => hCl i)
+  filter_upwards [hu, hl, hf] with ω hU hL hfinite
+  exact (hL.sub hU).congr fun n => (hfinite n).symm
 
 /-- Discounted interest can be written as the current balance plus discounted
 balance changes, less the discounted terminal balance. This is a deterministic

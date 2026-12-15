@@ -97,7 +97,7 @@ section Valuation
 variable {P : Measure Ω} [IsProbabilityMeasure P] {F : Filtration ℕ m}
   {τ : ℝ → ℝ} {Bu Bl Xu Xl D E Vl : Process Ω} {r k : ℕ → ℝ} {T t : ℕ}
 
-/-- Theorem 2.8 (flow to equity). Only the equity conditional expected return
+/-- Theorem 2.8 (FTE Theorem). Only the equity conditional expected return
 is required to equal a deterministic date-dependent rate; the equity value
 after the last payment is zero. -/
 theorem flowToEquity_valuation
@@ -107,7 +107,7 @@ theorem flowToEquity_valuation
       (P[leveredEquityCashFlow τ Bl Xl D r s | F t]) ω / discountDenom k t s :=
   valuation_under_subjective_measure h hterminal ht
 
-/-- Theorem 2.9 (total cash flow). Only the type 1 weighted average cost
+/-- Theorem 2.9 (TCF Theorem). Only the type 1 weighted average cost
 of capital is required to equal a deterministic date-dependent rate. -/
 theorem totalCashFlow_valuation
     (h : ValuationInputs P F (firmCashFlowAfterTax τ Bl Xl) Vl k T)
@@ -116,7 +116,7 @@ theorem totalCashFlow_valuation
       (P[firmCashFlowAfterTax τ Bl Xl s | F t]) ω / discountDenom k t s :=
   valuation_under_subjective_measure h hterminal ht
 
-/-- Theorem 2.11 (WACC). Only the type 2 weighted average cost of capital
+/-- Theorem 2.11 (WACC Theorem). Only the type 2 weighted average cost of capital
 is required to equal a deterministic date-dependent rate. -/
 theorem wacc_valuation
     (h : ValuationInputs P F (firmCashFlowAfterTax τ Bu Xu) Vl k T)

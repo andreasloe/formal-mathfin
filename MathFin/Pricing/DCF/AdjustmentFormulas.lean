@@ -29,6 +29,7 @@ cash-flow process under the pricing measure with the adjusted gross factor
 * `milesEzzell_equity_adjustment` and `milesEzzell_tcf_adjustment`: the
   consequences for FTE (equation (2.31)) and TCF (equation (2.30)).
 * `milesEzzell_sub_modiglianiMiller`: difference of the two proposed adjustments.
+* `modiglianiMiller_adjustment_contradiction`: Theorem 2.14 outside the degenerate cases.
 
 ## References
 
@@ -310,6 +311,19 @@ agree. The risk-free gross factor must be nonzero. -/
 theorem milesEzzell_sub_modiglianiMiller (u r τ l : ℝ) (hr : 1+r ≠ 0) :
     ((1+u)*(1-τ*r*l/(1+r))-1) - u*(1-τ*l) = τ*l*(u-r)/(1+r) := by
   field_simp [hr] <;> ring
+
+/-- Theorem 2.14: under the Miles–Ezzell assumptions, the Modigliani–Miller
+adjustment cannot equal the Miles–Ezzell WACC when the tax rate, debt ratio,
+and risk premium have nonzero product. The conclusion compares the two
+adjustments under the same date-specific inputs; it makes no claim against
+the Modigliani–Miller theorem under autonomous financing. -/
+theorem modiglianiMiller_adjustment_contradiction (u r τ l : ℝ)
+    (hr : 1+r ≠ 0) (hnon : τ*l*(u-r) ≠ 0) :
+    (1+u)*(1-τ*r*l/(1+r))-1 ≠ u*(1-τ*l) := by
+  intro h
+  have hd := milesEzzell_sub_modiglianiMiller u r τ l hr
+  rw [h, sub_self] at hd
+  exact (div_ne_zero hnon hr) hd.symm
 
 end Taxed
 end MathFin.DCF

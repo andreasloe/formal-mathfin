@@ -3,7 +3,7 @@
 ## Status (2026-12-17)
 
 This branch is based on upstream MathFin release v2.2.0. It is a research
-checkpoint, not an upstream pull request. The files are deliberately not
+checkpoint. The files are deliberately not
 imported by the production library yet.
 
 - `PerpetualAdjustmentProof.lean`: the standalone draft passed Andreas
@@ -29,8 +29,7 @@ the explicit additional assumption
 
 Assumption 2.1 of the book states conditional growth, not nonnegativity:
 even the deterministic process C_t=-1 has martingale-like growth with g=0.
-Nonnegativity is a separate economic assumption, not a mathematical
-consequence of the growth identity. It concerns unlevered after-tax cash
+Nonnegativity is a separate economic assumption. It concerns unlevered after-tax cash
 flows; do not extend it silently to levered or equity cash flows, or the
 tax base. The general growth definition and Gordon–Shapiro theorem are
 unchanged; the latter needs convergence of the series and the appropriate
@@ -60,11 +59,8 @@ of a debt path D_t, the interest tax shields and hence the actual levered
 cash flows are endogenous. Fixing C^u and l therefore need not fix C^l
 before solving the equations. Different solutions of that self-consistent
 recursion satisfying ordinary transversality can correspond to different
-actual cash-flow streams; they are not different fundamental prices of
-a single fixed stream. Adjusted transversality selects a unique solution
-if one exists. Almost-sure pointwise ordering of random variables is
-available but is not needed for this uniqueness proof; the minimality
-argument below is only a supplementary mathematical observation.
+actual cash-flow streams. Transversality defines (selects) a unique solution
+if one exists. 
 
 ## 1. The proof and the distinction between the two transversality conditions
 
@@ -79,7 +75,7 @@ When b_t > 0, finite iteration gives
     V^l_t = sum_(s=t+1)^T E^Q_t[C_s] / prod_(j=t)^(s-1) b_j
             + E^Q_t[V^l_T] / prod_(j=t)^(T-1) b_j.
 
-Liquidation makes the last term zero in the finite-horizon theorem. In
+End of life makes the last term zero in the finite-horizon theorem. In
 the perpetual case, ordinary risk-neutral transversality with denominator
 prod R_j does not imply the corresponding limit with denominator prod b_j.
 

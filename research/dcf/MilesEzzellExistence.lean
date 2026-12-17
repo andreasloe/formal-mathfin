@@ -20,6 +20,8 @@ convergence theorem.
 
 * `priceDividendRatio_valuation`: a deterministic price-dividend ratio
   with the required recursion and limit constructs a transversal value.
+* `priceDividendRatio_recursion_of_limit`: deterministic ratio recursion from convergence.
+* `milesEzzell_variable_value_exists`: existence for time-dependent rates.
 * `milesEzzell_constant_value_exists`: the constant-rate existence
   theorem under risk-neutral cash-flow growth below the adjusted rate.
 * `milesEzzell_growth_condition_iff`: the constant-rate growth condition
@@ -86,6 +88,87 @@ theorem priceDividendRatio_valuation
   apply (infinite_proportional_value_iff_transversality
     hCF hV (hknown t) (hknownV t) hg hk hstep (hL t)).mp
   exact ae_of_all M fun _ => rfl
+
+/-- Factor the first period out of a deterministic discount denominator. -/
+private theorem discountDenom_head_for_existence (k : ℕ → ℝ) (t n : ℕ) :
+    discountDenom k t (t+1+n) = (1+k t)*discountDenom k (t+1) (t+1+n) := by
+  induction n with
+  | zero =>
+    simp only [Nat.add_zero, discountDenom_succ k (le_refl t), discountDenom_self,
+      one_mul, mul_one]
+  | succ n ih =>
+    rw [Nat.add_succ, discountDenom_succ k (by omega : t ≤ t+1+n),
+      discountDenom_succ k (Nat.le_add_right (t+1) n), ih, mul_assoc]
+
+/-- First-period decomposition of a finite price-dividend ratio. -/
+private theorem priceDividendRatio_head (g k : ℕ → ℝ)
+    (hk : ∀ i, 1+k i ≠ 0) (t n : ℕ) :
+    cashFlowValueMultiplier g k t (t+1+n) =
+      ((1+g t)/(1+k t))*(1+cashFlowValueMultiplier g k (t+1) (t+1+n)) := by
+  have hterm (j : ℕ) : discountDenom g t (t+1+j) / discountDenom k t (t+1+j) =
+      ((1+g t)/(1+k t)) *
+        (discountDenom g (t+1) (t+1+j) / discountDenom k (t+1) (t+1+j)) := by
+    have hd : discountDenom k (t+1) (t+1+j) ≠ 0 :=
+      discountDenom_ne_zero (T := t+1+j) (fun i _ => hk i) le_rfl
+    rw [discountDenom_head_for_existence g t j, discountDenom_head_for_existence k t j]
+    field_simp [hk t, hd] <;> ring
+  induction n with
+  | zero =>
+    simp only [Nat.add_zero]
+    unfold cashFlowValueMultiplier
+    rw [Finset.sum_Ioc_succ_top (le_refl t)]
+    simp [discountDenom_succ _ (le_refl t)]
+  | succ n ih =>
+    rw [Nat.add_succ]
+    unfold cashFlowValueMultiplier at *
+    rw [Finset.sum_Ioc_succ_top (by omega : t ≤ t+1+n),
+      Finset.sum_Ioc_succ_top (Nat.le_add_right (t+1) n), ih, hterm (n+1)]
+    ring
+
+/-- Convergence of deterministic price-dividend ratios implies the
+one-period recursion for their limits. No firm value is used. -/
+theorem priceDividendRatio_recursion_of_limit
+    (hk : ∀ i, 1+k i ≠ 0)
+    (hL : ∀ i, Tendsto (fun n => cashFlowValueMultiplier g k i (i+n)) atTop (𝓝 (A i))) :
+    ∀ i, (1+k i)*A i = (1+A (i+1))*(1+g i) := by
+  intro i
+  have hshift : Tendsto (fun n : ℕ => n+1) atTop atTop :=
+    tendsto_atTop.2 fun n => (eventually_ge_atTop n).mono fun j hj => by omega
+  have hl : Tendsto (fun n => cashFlowValueMultiplier g k i (i+1+n))
+      atTop (𝓝 (A i)) := by
+    have hh := (hL i).comp hshift
+    change Tendsto (fun n => cashFlowValueMultiplier g k i (i+(n+1))) atTop (𝓝 (A i)) at hh
+    simpa only [Nat.add_assoc, Nat.add_comm 1] using hh
+  have hr : Tendsto (fun n => cashFlowValueMultiplier g k i (i+1+n))
+      atTop (𝓝 (((1+g i)/(1+k i))*(1+A (i+1)))) := by
+    simp_rw [priceDividendRatio_head g k hk i]
+    exact tendsto_const_nhds.mul (tendsto_const_nhds.add (hL (i+1)))
+  have he := tendsto_nhds_unique hl hr
+  rw [he]
+  field_simp [hk i] <;> ring
+
+/-- For deterministic time-dependent rates, convergence of the deterministic
+price-dividend ratios constructs a transversal value from the given unlevered
+cash flows. Its existence is not an assumption. Take M=Q in the application. -/
+theorem milesEzzell_variable_value_exists
+    {τ : ℝ → ℝ} {τ₀ : ℝ} {Bu Xu : ℕ → Ω → ℝ} {r l gQ B : ℕ → ℝ}
+    (hCF : ∀ i, Integrable (firmCashFlowAfterTax τ Bu Xu i) M)
+    (hknown : ∀ i, Measurable[F i] (firmCashFlowAfterTax τ Bu Xu i))
+    (hg : ∀ i, M[firmCashFlowAfterTax τ Bu Xu (i+1) | F i] =ᵐ[M]
+      (1+gQ i) • firmCashFlowAfterTax τ Bu Xu i)
+    (hb : ∀ i, 1+(r i-τ₀*r i*l i) ≠ 0)
+    (hL : ∀ i, Tendsto (fun n => cashFlowValueMultiplier gQ
+      (fun j => r j-τ₀*r j*l j) i (i+n)) atTop (𝓝 (B i))) :
+    let V : ℕ → Ω → ℝ := fun i => B i • firmCashFlowAfterTax τ Bu Xu i
+    (∀ i, Integrable (V i) M) ∧
+    (∀ i, Measurable[F i] (V i)) ∧
+    (∀ i, (1+(r i-τ₀*r i*l i)) • V i =ᵐ[M]
+      M[firmCashFlowAfterTax τ Bu Xu (i+1) + V (i+1) | F i]) ∧
+    (∀ t, ∀ᵐ ω ∂M, Tendsto (fun n =>
+      (M[V (t+n) | F t]) ω /
+        discountDenom (fun j => r j-τ₀*r j*l j) t (t+n)) atTop (𝓝 0)) :=
+  priceDividendRatio_valuation hCF hknown hg hb
+    (priceDividendRatio_recursion_of_limit hb hL) hL
 
 /-- Under constant risk-neutral cash-flow growth `gQ` and constant
 risk-free rate, tax rate and debt ratio, the value constructed from the

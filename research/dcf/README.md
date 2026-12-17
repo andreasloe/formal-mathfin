@@ -20,6 +20,52 @@ Terminology: use **price-dividend ratio**, including for the deterministic
 partial sums and their limits (the existing library helper is called
 `cashFlowValueMultiplier`).
 
+## Modeling convention: nonnegative unlevered cash flows
+
+For the economic model of martingale-like unlevered cash flows we propose
+the explicit additional assumption
+
+    C_t >= 0 almost surely, for every t.
+
+Assumption 2.1 of the book states conditional growth, not nonnegativity:
+even the deterministic process C_t=-1 has martingale-like growth with g=0.
+Nonnegativity is a separate economic assumption, not a mathematical
+consequence of the growth identity. It concerns unlevered after-tax cash
+flows; do not extend it silently to levered or equity cash flows, or the
+tax base. The general growth definition and Gordon–Shapiro theorem are
+unchanged; the latter needs convergence of the series and the appropriate
+transversality, not nonnegative cash flows.
+
+## Primary formulation: uniqueness, not an order on firm values
+
+For a fixed cash-flow process and fixed pricing measure, the one-period
+pricing recursion may have several solutions. The existing theorem
+`infinite_valuation_iff_conditional_transversality` in
+`MathFin/Pricing/DCF/Transversality.lean` proves that a solution is
+transversal if and only if it equals the limit of the discounted cash-flow
+partial sums. Thus any two transversal solutions coincide at each date
+almost surely. If a transversal reference solution exists, another
+solution agrees with it if and only if the other solution is transversal.
+Existence is separate. Neither result requires cash-flow nonnegativity.
+This is the explicit form of Problem 1.8(c) (p. 46) of the revised book.
+
+`DCFValueUniqueness.lean` is a new, as yet compiler-unchecked draft deriving
+these claims directly from that existing theorem, including the specialization
+to the Miles–Ezzell adjusted recursion. It leaves the general theorem intact.
+
+The FTAP itself is unchanged by taxes: with a specified actual after-tax
+cash-flow stream, the risk-neutral valuation is unique under ordinary
+transversality. When the financing policy specifies D_t=l_t V^l_t instead
+of a debt path D_t, the interest tax shields and hence the actual levered
+cash flows are endogenous. Fixing C^u and l therefore need not fix C^l
+before solving the equations. Different solutions of that self-consistent
+recursion satisfying ordinary transversality can correspond to different
+actual cash-flow streams; they are not different fundamental prices of
+a single fixed stream. Adjusted transversality selects a unique solution
+if one exists. Almost-sure pointwise ordering of random variables is
+available but is not needed for this uniqueness proof; the minimality
+argument below is only a supplementary mathematical observation.
+
 ## 1. The proof and the distinction between the two transversality conditions
 
 Write C_t for the unlevered after-tax cash flow and let

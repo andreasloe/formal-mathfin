@@ -93,6 +93,15 @@ nonnegative self-consistent solution, but that is an additional
 economic/modeling condition, not a consequence of ordinary
 risk-neutral transversality.
 
+The same selection can be expressed without referring to a terminal
+limit of the infinite firm's market value: value a sequence of firms
+with the same operating cash flows and prescribed leverage ratios up
+to liquidation, zero terminal market value and zero terminal debt.
+The finite-horizon adjusted valuation formula yields the partial
+sums; their limit is exactly U. This is a limit of finite-liquidation
+models, whose debt paths generally differ with the liquidation horizon,
+not a proof that every infinite-horizon fixed point coincides with U.
+
 This is a route to avoid a separate convergence assumption under the
 stated nonnegativity and nonzero-cash-flow conditions. It is not yet a
 formalized result.
@@ -149,7 +158,9 @@ However,
 
 Hence actual WACC_0 = 109/420 (25.9524%) and Miles–Ezzell would give
 5/18 (27.7778%). All subsequent WACC equal 3/20. Thus even both
-sets of capital costs are deterministic. The adjusted continuation is
+sets of capital costs are deterministic. Subjective WACC transversality
+is violated, as expected: from t=1 onward its discount factor is b.
+The adjusted continuation is
 not zero: the residual is H_t=b^t (including H_0=1), and at date 0
 E^P[H_1]=E^Q[H_1]=b, but K_0 != R.
 

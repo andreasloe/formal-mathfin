@@ -1,0 +1,149 @@
+/-
+Copyright (c) 2026 Andreas Löffler. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Andreas Löffler
+-/
+module
+
+public import MathFin.Pricing.DCF.GordonGrowth
+public import MathFin.Pricing.DCF.AdjustmentFormulas
+
+/-!
+# Existence of a transversal Miles–Ezzell value
+
+Research draft. Construct the value from the given cash flows, rather than
+assuming a value process exists. The price-dividend ratio is deterministic.
+The constant-rate specialization uses the existing geometric-series
+convergence theorem.
+
+## Main results
+
+* `priceDividendRatio_valuation`: a deterministic price-dividend ratio
+  with the required recursion and limit constructs a transversal value.
+* `milesEzzell_constant_value_exists`: the constant-rate existence
+  theorem under risk-neutral cash-flow growth below the adjusted rate.
+* `milesEzzell_growth_condition_iff`: the constant-rate growth condition
+  in terms of the Miles–Ezzell WACC.
+
+## References
+
+* [L. Kruschwitz and A. Löffler, *Stochastic Discounted Cash Flow*][KruschwitzLoeffler2027],
+  Theorems 2.2, 2.3 and 2.13.
+
+## Tags
+
+discounted cash flow, price-dividend ratio, existence, transversality, MSC 91G50, JEL G32
+-/
+
+@[expose] public section
+
+open MeasureTheory Filter
+open scoped Topology
+
+namespace MathFin.DCF
+
+variable {Ω : Type*} [m : MeasurableSpace Ω]
+  {M : Measure Ω} [IsProbabilityMeasure M]
+  {F : Filtration ℕ m} {CF : ℕ → Ω → ℝ} {g k A : ℕ → ℝ}
+
+/-- Construct a transversal solution from the cash flows and deterministic
+price-dividend ratios. No pre-existing value process is assumed. The
+price-dividend ratio recursion and convergence are purely deterministic. -/
+theorem priceDividendRatio_valuation
+    (hCF : ∀ i, Integrable (CF i) M)
+    (hknown : ∀ i, Measurable[F i] (CF i))
+    (hg : ∀ i, M[CF (i+1) | F i] =ᵐ[M] (1+g i) • CF i)
+    (hk : ∀ i, 1+k i ≠ 0)
+    (hA : ∀ i, (1+k i)*A i = (1+A (i+1))*(1+g i))
+    (hL : ∀ i, Tendsto (fun n => cashFlowValueMultiplier g k i (i+n)) atTop (𝓝 (A i))) :
+    let V : ℕ → Ω → ℝ := fun i => A i • CF i
+    (∀ i, Integrable (V i) M) ∧
+    (∀ i, Measurable[F i] (V i)) ∧
+    (∀ i, (1+k i) • V i =ᵐ[M] M[CF (i+1) + V (i+1) | F i]) ∧
+    (∀ t, ∀ᵐ ω ∂M, Tendsto (fun n =>
+      (M[V (t+n) | F t]) ω / discountDenom k t (t+n)) atTop (𝓝 0)) := by
+  let V : ℕ → Ω → ℝ := fun i => A i • CF i
+  have hV : ∀ i, Integrable (V i) M := fun i => (hCF i).const_mul (A i)
+  have hknownV : ∀ i, Measurable[F i] (V i) := fun i => measurable_const.mul (hknown i)
+  have hstep : ∀ i, (1+k i) • V i =ᵐ[M] M[CF (i+1) + V (i+1) | F i] := by
+    intro i
+    have hpay : CF (i+1) + V (i+1) = (1+A (i+1)) • CF (i+1) := by
+      funext ω
+      change CF (i+1) ω + A (i+1)*CF (i+1) ω = (1+A (i+1))*CF (i+1) ω
+      ring
+    rw [hpay]
+    filter_upwards [condExp_smul (μ := M) (1+A (i+1)) (CF (i+1)) (F i), hg i] with ω hs hc
+    change (M[(1+A (i+1)) • CF (i+1) | F i]) ω =
+      (1+A (i+1)) * (M[CF (i+1) | F i]) ω at hs
+    change (M[CF (i+1) | F i]) ω = (1+g i)*CF i ω at hc
+    change (1+k i)*(A i*CF i ω) = (M[(1+A (i+1)) • CF (i+1) | F i]) ω
+    rw [hs, hc]
+    calc
+      _ = ((1+k i)*A i)*CF i ω := by ring
+      _ = _ := by rw [hA i]; ring
+  refine ⟨hV, hknownV, hstep, ?_⟩
+  intro t
+  apply (infinite_proportional_value_iff_transversality
+    hCF hV (hknown t) (hknownV t) hg hk hstep (hL t)).mp
+  exact ae_of_all M fun _ => rfl
+
+/-- Under constant risk-neutral cash-flow growth `gQ` and constant
+risk-free rate, tax rate and debt ratio, the value constructed from the
+unlevered cash flows is a transversal solution of the adjusted recursion.
+The rate `r - τ₀*r*l` is the adjusted discount rate, not a new risk-free rate.
+The growth bound is imposed only on given economic quantities. -/
+theorem milesEzzell_constant_value_exists
+    {τ : ℝ → ℝ} {Bu Xu : ℕ → Ω → ℝ} {gQ r τ₀ l : ℝ}
+    (hCF : ∀ i, Integrable (firmCashFlowAfterTax τ Bu Xu i) M)
+    (hknown : ∀ i, Measurable[F i] (firmCashFlowAfterTax τ Bu Xu i))
+    (hg : ∀ i, M[firmCashFlowAfterTax τ Bu Xu (i+1) | F i] =ᵐ[M]
+      (1+gQ) • firmCashFlowAfterTax τ Bu Xu i)
+    (hg0 : 0 ≤ 1+gQ) (hb : 0 < 1+(r-τ₀*r*l)) (hgb : gQ < r-τ₀*r*l) :
+    let V : ℕ → Ω → ℝ := fun i =>
+      ((1+gQ)/(r-τ₀*r*l-gQ)) • firmCashFlowAfterTax τ Bu Xu i
+    (∀ i, Integrable (V i) M) ∧
+    (∀ i, Measurable[F i] (V i)) ∧
+    (∀ i, (1+(r-τ₀*r*l)) • V i =ᵐ[M]
+      M[firmCashFlowAfterTax τ Bu Xu (i+1) + V (i+1) | F i]) ∧
+    (∀ t, ∀ᵐ ω ∂M, Tendsto (fun n =>
+      (M[V (t+n) | F t]) ω /
+        discountDenom (fun _ => r-τ₀*r*l) t (t+n)) atTop (𝓝 0)) := by
+  let a := r-τ₀*r*l
+  have hdiff : a-gQ ≠ 0 := sub_ne_zero.mpr (ne_of_gt hgb)
+  have hrec : (1+a)*((1+gQ)/(a-gQ)) =
+      (1+(1+gQ)/(a-gQ))*(1+gQ) := by
+    field_simp [hdiff] <;> ring
+  exact priceDividendRatio_valuation
+    (g := fun _ => gQ) (k := fun _ => a) (A := fun _ => (1+gQ)/(a-gQ))
+    hCF hknown hg (fun _ => hb.ne') (fun _ => hrec)
+    (fun t => cashFlowValueMultiplier_const_limit gQ a t hg0 hb hgb)
+
+/-- The risk-neutral growth bound is equivalent to subjective cash-flow
+growth being below the Miles–Ezzell candidate WACC. Both denominators
+are positive; the identity does not assume the existence of levered value. -/
+theorem milesEzzell_growth_condition_iff (g k r τ₀ l : ℝ)
+    (hk : 0 < 1+k) (hr : 0 < 1+r) :
+    (1+g)*(1+r)/(1+k)-1 < r-τ₀*r*l ↔
+      g < (1+k)*(1-τ₀*r*l/(1+r))-1 := by
+  constructor
+  · intro h
+    have h1 : (1+g)*(1+r)/(1+k) < 1+(r-τ₀*r*l) := by linarith
+    have h2 := (div_lt_iff₀ hk).mp h1
+    have h3 : 1+g < (1+k)*(1+(r-τ₀*r*l))/(1+r) := by
+      apply (lt_div_iff₀ hr).2
+      simpa only [mul_comm (1+k) (1+(r-τ₀*r*l))] using h2
+    have hi : (1+k)*(1+(r-τ₀*r*l))/(1+r) =
+        (1+k)*(1-τ₀*r*l/(1+r)) := by field_simp [hr.ne'] <;> ring
+    rw [hi] at h3
+    linarith
+  · intro h
+    have hi : (1+k)*(1+(r-τ₀*r*l))/(1+r) =
+        (1+k)*(1-τ₀*r*l/(1+r)) := by field_simp [hr.ne'] <;> ring
+    have h1 : 1+g < (1+k)*(1+(r-τ₀*r*l))/(1+r) := by rw [hi]; linarith
+    have h2 := (lt_div_iff₀ hr).mp h1
+    have h3 : (1+g)*(1+r)/(1+k) < 1+(r-τ₀*r*l) := by
+      apply (div_lt_iff₀ hk).2
+      simpa only [mul_comm (1+k) (1+(r-τ₀*r*l))] using h2
+    linarith
+
+end MathFin.DCF

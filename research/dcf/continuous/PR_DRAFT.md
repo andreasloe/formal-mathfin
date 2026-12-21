@@ -30,7 +30,12 @@ with the short-period limit of the discrete Miles–Ezzell TCF adjustment.
 
 ## Scope of the Lean statements
 
-The calculus starts from derivative identities for discounted conditional
+Starting from an equivalent martingale measure for discounted gains, we
+subtract past payments and retain the price at the chosen cutoff. A separate
+step writes the payment increment as a pathwise integral. Connecting this
+to differentiable conditional means remains work in progress.
+
+The scalar calculus starts from derivative identities for discounted conditional
 means at a fixed valuation date and state. These are hypotheses, not a
 derivation from a continuous-time FTAP. The local rate comparison assumes
 the proportional model's drift and tax shield share identities. Termwise

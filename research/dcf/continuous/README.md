@@ -4,8 +4,41 @@ We study discounted cash flow valuation in continuous time, starting with total 
 
 **Working draft for review.** [Lean source](ContinuousTCF.lean) · [Proposed pull request](PR_DRAFT.md).
 This is a separate development, not a change to the discrete-time pull request.
-The Lean source has not yet been compiled. It works with real functions of time
-after fixing a valuation date and state, not with a formalized Brownian market.
+The nine scalar results were checked locally with Lean on the author's machine.
+The only subsequent change to that file renamed the unused parameter hr to _hr.
+The [new stochastic draft](ContinuousGains.lean) and [migrated paper calculation](ContinuousMilesEzzell.lean)
+still need to be compiled against MathFinLib. See also the [original research notes](PaperNotes.md).
+
+## Market prices before costs of capital
+
+What does a buyer at date $t$ acquire? At a later date $u$ the buyer has
+received the intervening payments and still owns the firm. Write $v_s$ for
+its ex-payment price discounted to date zero and $A_s$ for payments through
+$s$ discounted to the same date. Use the existing MathFinLib definition of
+[an equivalent martingale measure](../../../MathFinLib/Pricing/EquivMartingaleMeasure.lean)
+for the **sum** $v+A$. Since the payments through $t$ are already known,
+subtracting them from both sides of the martingale equation yields
+
+$
+v_t=E_t^Q[v_u+(A_u-A_t)].
+$
+
+At the end of life the ex-payment price is zero. For a discounted payment
+rate $c$, the increment is the integral of $c$ from $t$ to $u$. This leaves
+the time integral **inside** the conditional expectation.
+
+[ContinuousGains.lean](ContinuousGains.lean) treats each pair of dates separately,
+assuming integrability and observability of the past payments. It also applies
+[the forward no-arbitrage theorem](../../../MathFinLib/Pricing/ContinuousMarket.lean)
+to gains traded by simple strategies. It does not infer a pricing measure
+from no arbitrage. The [Brownian example](../../../MathFinLib/Pricing/FTAP/ContinuousFTAP.lean)
+and [Girsanov results](../../../MathFinLib/Pricing/Girsanov.lean) supply measures for
+specific models, not automatically for this firm's gains.
+
+To reach Section 3 one still needs to justify conditional integration in time,
+choose compatible versions of the conditional means and obtain the required
+derivative. For Section 2 the analogous argument uses $P$ and TCF discounting.
+The risk-neutral result alone does not give the P-valuation.
 
 ## 1. What do the investors receive?
 
@@ -189,7 +222,7 @@ See the discrete theorem **milesEzzell_tcf_adjustment** in
 
 The calculus uses continuous real functions where specified and two-sided
 derivatives at the endpoints, hence requires suitable extensions there.
-For the financial interpretation take $t\le T$. The file has no probability
+For the financial interpretation take $t\le T$. The scalar file ContinuousTCF.lean has no probability
 space. It does not derive the mean equations from FTAP, formalize conditional
 Fubini, derive the tax shield integral from an SDE, or derive termwise pricing
 from growth. The local adjustment and the integral results have separate

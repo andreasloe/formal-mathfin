@@ -1,4 +1,6 @@
-# Total cash flow in continuous time
+# DCF in continuous time
+
+We study discounted cash flow valuation in continuous time, starting with total cash flow (TCF) and deriving the WACC formula under market-value financing.
 
 **Working draft for review.** [Lean source](ContinuousTCF.lean) · [Proposed pull request](PR_DRAFT.md).
 This is a separate development, not a change to the discrete-time pull request.

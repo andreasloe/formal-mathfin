@@ -59,7 +59,7 @@ theorem tcf_adjustment (μ x v τ r l L dL kU : ℝ)
 def stepTCF (k r τ l h : ℝ) : ℝ := k - τ * r * l * (k - r) * h / (1 + r * h)
 
 /-- Period rates k*h and r*h in the discrete adjustment, divided by h. -/
-theorem annualize (k r τ l h : ℝ) (hh : 0 < h) (hr : 0 < 1 + r * h) :
+theorem annualize (k r τ l h : ℝ) (hh : 0 < h) (_hr : 0 < 1 + r * h) :
     (k * h - τ * (r * h) * l * (k * h - r * h) / (1 + r * h)) / h =
       stepTCF k r τ l h := by
   unfold stepTCF

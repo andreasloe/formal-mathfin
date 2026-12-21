@@ -64,7 +64,6 @@ theorem annualize (k r τ l h : ℝ) (hh : 0 < h) (hr : 0 < 1 + r * h) :
       stepTCF k r τ l h := by
   unfold stepTCF
   field_simp
-  ring
 
 /-- Limit of rates, not convergence of stochastic price processes. -/
 theorem tcf_limit (k r τ l : ℝ) :

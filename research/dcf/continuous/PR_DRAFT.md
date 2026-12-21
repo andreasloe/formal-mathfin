@@ -9,7 +9,7 @@ very price we want to determine?
 
 ## Approach
 
-We begin with total cash flow (TCF) and the levered price. The TCF valuation
+We take the unlevered cash flows and the unlevered cost of capital as given. The TCF valuation
 formula uses the expected payments to all capital providers. The risk-neutral
 pricing equation then allows us to eliminate future debt balances. If the two
 valuation rules agree for each unlevered payment, this yields a WACC valuation
@@ -20,12 +20,14 @@ Q-transversality condition used for an infinite life.
 
 ## Relation to the literature
 
-[Löffler (2004), Section C, Theorem 2](https://www.wiwiss.fu-berlin.de/fachbereich/bwl/pruefungs-steuerlehre/loeffler/forschung/Loeffler_2004_-_ZfB_-_WACC.pdf)
+[Löffler (2004), Section C, Theorem 2, in German](https://www.wiwiss.fu-berlin.de/fachbereich/bwl/pruefungs-steuerlehre/loeffler/forschung/Loeffler_2004_-_ZfB_-_WACC.pdf)
 starts from the levered value dynamics and a deterministic payout yield.
 Here we start from the unlevered payments, as in discrete-time DCF.
-To compare expected total returns we add each firm's own payout yield to
-its expected capital gain. In the proportional model the two differences
-offset each other. The TCF cost then equals the unlevered cost, in line
+Equation (12) gives the difference in price drifts. Interpreted as a
+difference in expected total returns it is incorrect when the tax shield
+share changes at a nonzero rate: it would credit the unlevered firm with
+the levered payout yield. We use each firm's own payout yield. In the proportional model the two differences
+offset each other. The TCF cost of capital then equals the unlevered cost, in line
 with the short-period limit of the discrete Miles–Ezzell TCF adjustment.
 
 ## Scope of the Lean statements

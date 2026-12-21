@@ -26,13 +26,14 @@ jobs:
           use-mathlib-cache: "true"
       - name: Build pricing imports
         run: lake build MathFinLib.Pricing.ContinuousMarket MathFinLib.Init
-      - name: Check four research files and their axiom reports
+      - name: Check five research files and their axiom reports
         shell: bash
         run: |
           set -euo pipefail
           dir=research/dcf/continuous
+          export LEAN_PATH="$RUNNER_TEMP${LEAN_PATH:+:$LEAN_PATH}"
           failed=0
-          for name in ContinuousTCF ContinuousGains ContinuousMilesEzzell ConditionalPayments; do
+          for name in ContinuousTCF ContinuousGains ContinuousMilesEzzell ConditionalPayments TCFFromGains; do
             echo "::group::$name"
             file="$dir/$name.lean"
             if [[ "$name" == ContinuousMilesEzzell ]]; then
@@ -41,7 +42,11 @@ jobs:
               printf '\n' >> "$file"
               awk '/^theorem / { print "#print axioms MathFinLib.DCF." $2 }' "$dir/$name.lean" >> "$file"
             fi
-            if ! lake env lean "$file" 2>&1 | tee "$RUNNER_TEMP/$name.log"; then failed=1; fi
+            opts=()
+            if [[ "$name" != ContinuousMilesEzzell ]]; then
+              opts=(-R "$dir" -o "$RUNNER_TEMP/$name.olean")
+            fi
+            if ! lake env lean "${opts[@]}" "$file" 2>&1 | tee "$RUNNER_TEMP/$name.log"; then failed=1; fi
             if grep -q 'sorryAx' "$RUNNER_TEMP/$name.log"; then failed=1; fi
             echo "::endgroup::"
           done

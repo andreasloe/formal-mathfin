@@ -1,6 +1,6 @@
 # DCF in continuous time
 
-We study discounted cash flow valuation in continuous time, starting with total cash flow (TCF) and deriving the WACC formula under market-value financing.
+We study discounted cash flow valuation in continuous time, starting from unlevered cash flows and the unlevered cost of capital. We derive the total cash flow (TCF) and WACC valuation formulas under market-value financing.
 
 **Working draft for review.** [Lean source](ContinuousTCF.lean) · [Proposed pull request](PR_DRAFT.md).
 This is a separate development, not a change to the discrete-time pull request.
@@ -19,9 +19,9 @@ $s$ discounted to the same date. Use the existing MathFinLib definition of
 for the **sum** $v+A$. Since the payments through $t$ are already known,
 subtracting them from both sides of the martingale equation yields
 
-$
+$$
 v_t=E_t^Q[v_u+(A_u-A_t)].
-$
+$$
 
 At the end of life the ex-payment price is zero. For a discounted payment
 rate $c$, the increment is the integral of $c$ from $t$ to $u$. This leaves
@@ -42,170 +42,199 @@ The risk-neutral result alone does not give the P-valuation.
 
 ## 1. What do the investors receive?
 
-Consider two firms with the same operating cash flows. Let $X_s$ denote the
-unlevered cash flow after corporate income tax per unit of time. The levered
-firm continuously sets debt equal to $l_s V_s^L$. Debt earns the risk-free
-rate and interest is fully deductible. Write $a_s=\tau r_{f,s}l_s$. The rate
-of payment to all providers of capital is then
+We start with the unlevered cash flow after corporate income tax per unit
+of time, $X_s$, and the unlevered cost of capital, $k_s^U$. We want to
+determine the value of the levered firm. Both firms have the same operating
+cash flows. The levered firm continuously sets debt equal to $l_s V_s^L$.
+Debt earns the risk-free rate and interest is fully deductible. The tax
+saving therefore increases the payment to all providers of capital from
+$X_s$ to $X_s+\tau r_{f,s}l_s V_s^L$ per unit of time.
 
-$$
-C_s^L=X_s+a_s V_s^L.
-$$
+Suppose ex-payment prices are positive. Let $\mu_s^U$ and $\mu_s^L$ denote
+the expected relative changes in these prices per unit of time under $P$,
+excluding payments. The TCF cost of capital is the instantaneous expected
+total return to all providers of capital of the levered firm. It includes
+both the change in price and the payments they receive.
 
-We take $X$ and the financing rule as given. We do not start with the price
-of the levered firm or assume that both firms have the same payout yield.
-
-Suppose ex-payment prices are positive. Denote the conditional expected
-relative capital gains per unit of time under $P$ by $\mu^U$ and $\mu^L$.
-An investor who buys the whole firm receives its payments as well as the
-change in its market value. This gives three different rates:
-
-| Rate | Payment rate at $s$ | Value at $s$ | Definition |
+| Cost of capital | Payment per unit of time at $s$ | Value at $s$ | Definition |
 |---|---|---|---|
 | Unlevered | $X_s$ | $V_s^U$ | $k_s^U=\mu_s^U+X_s/V_s^U$ |
-| TCF | $C_s^L$ | $V_s^L$ | $k_s^{TCF}=\mu_s^L+C_s^L/V_s^L$ |
+| TCF | $X_s+\tau r_{f,s}l_s V_s^L$ | $V_s^L$ | $k_s^{TCF}=\mu_s^L+X_s/V_s^L+\tau r_{f,s}l_s$ |
 | WACC | $X_s$ | $V_s^L$ | $k_s^{WACC}=\mu_s^L+X_s/V_s^L$ |
 
-Subtracting the last two definitions gives $k_s^{TCF}-k_s^{WACC}=a_s$.
-This identity requires neither deterministic costs of capital nor martingale-like cash flows.
-It does not tell us whether TCF and unlevered costs of capital coincide.
+Subtracting the last two definitions gives
+$k_s^{TCF}-k_s^{WACC}=\tau r_{f,s}l_s$. This identity requires neither
+deterministic costs of capital nor martingale-like cash flows.
 
 ## 2. Valuing the firm by TCF
 
-Fix a date $t$. Suppose the TCF rate is deterministic, though possibly time varying.
-Discount both the expected future price and the expected total cash flow at that rate:
+Fix a date $t$. Suppose the TCF cost of capital is deterministic but may
+vary over time. Discount the expected future price at this cost of capital:
 
 $$
-z(s)=e^{-\int_t^s k_u^{TCF}\,du} E_t^P[V_s^L],
-\qquad b(s)=e^{-\int_t^s k_u^{TCF}\,du} E_t^P[C_s^L].
+z(s)=e^{-\int_t^s k_u^{TCF}\,du} E_t^P[V_s^L].
 $$
 
-The discounted expected gains equation is $z'(s)=-b(s)$. In a stochastic
-model this step requires justification: the discounted gains must be a true
-martingale, and taking conditional expectations through the payment integral
-and differentiating must be legitimate. The Lean draft takes the resulting
-derivative as its hypothesis. At the end of life $V_T^L=0$. Integration gives
+If discounted gains form a true P-martingale and conditional integration
+and differentiation are justified, the fall in the discounted expected
+price equals the discounted expected payment per unit of time:
 
 $$
-V_t^L=\int_t^T e^{-\int_t^s k_u^{TCF}\,du} E_t^P[C_s^L]\,ds.
+-z'(s)=e^{-\int_t^s k_u^{TCF}\,du}
+E_t^P[X_s+\tau r_{f,s}l_s V_s^L].
 $$
 
-This is the TCF valuation formula. It does not require the Miles–Ezzell
-adjustment. Its practical difficulty is that future total cash flows themselves
-depend on future market values. Can we value the firm using only $X$?
+The scalar Lean proof starts from this derivative. At the end of life
+$V_T^L=0$. Integrating from $t$ to $T$ gives the TCF valuation formula:
+
+$$
+V_t^L=\int_t^T e^{-\int_t^s k_u^{TCF}\,du}
+E_t^P[X_s+\tau r_{f,s}l_s V_s^L]\,ds.
+$$
+
+To apply this formula we would need to know future market values in order
+to calculate the interest tax savings. We now eliminate those values.
 
 ## 3. Eliminating the unknown future debt balances
 
-Suppose the risk-free rate and the debt ratio are deterministic. Define
-$R(s)=\int_t^s r_{f,u}\,du$, $y(s)=e^{-R(s)}E_t^Q[V_s^L]$ and
-$q(s)=e^{-R(s)}E_t^Q[X_s]$. The risk-neutral discounted expected gains
-equation now reads
+Suppose the risk-free rate and the debt ratio are deterministic. Write
+$y(s)$ for the discounted expected levered price and $q(s)$ for the
+discounted expected unlevered payment per unit of time under $Q$:
 
 $$
-y'(s)=-q(s)-a_s y(s).
+y(s)=e^{-\int_t^s r_{f,u}\,du}E_t^Q[V_s^L],
+\qquad q(s)=e^{-\int_t^s r_{f,u}\,du}E_t^Q[X_s].
 $$
 
-The last term comes from interest tax savings. To eliminate it, multiply by
-$H(s)=\exp(\int_t^s a_u\,du)$. The product rule gives $(Hy)'=-Hq$.
-At any cutoff $T$ we therefore obtain
+The discounted expected gains equation under $Q$ gives
 
 $$
-V_t^L=\int_t^T H(s)q(s)\,ds+H(T)y(T).
+y'(s)=-q(s)-\tau r_{f,s}l_s y(s).
 $$
 
-At the end of life the last term is zero. At an intermediate date it is the
-adjusted discounted expected price. For an infinite life the relevant
-condition in this calculation is $H(T)y(T)\to0$. Ordinary Q-transversality
-only says that $y(T)\to0$. The distinction matters when $H$ is unbounded.
-For example, for constant positive $a$, adding $c e^{-a(s-t)}$ to $y(s)$
-preserves the differential equation and ordinary Q-transversality but changes
-the adjusted terminal term by $c$. This last illustration is not a Lean theorem here.
+Since the interest tax saving is proportional to the price, the product
+rule allows us to absorb it into the discount factor:
 
-## 4. When may we use the unlevered cost of capital?
+$$
+\frac{d}{ds}\left(e^{\int_t^s\tau r_{f,u}l_u\,du}y(s)\right)
+=-e^{\int_t^s\tau r_{f,u}l_u\,du}q(s).
+$$
 
-Assume that the deterministic unlevered cost of capital prices each individual
-unlevered payment under $P$ just as the risk-free rate does under $Q$:
+Integrating to any cutoff $T$ gives
+
+$$
+V_t^L=\int_t^T e^{\int_t^s\tau r_{f,u}l_u\,du}q(s)\,ds
++e^{\int_t^T\tau r_{f,u}l_u\,du}y(T).
+$$
+
+At the end of life the last term is zero. At an intermediate date it is
+the adjusted discounted expected price. For an infinite life the relevant
+condition is adjusted Q-transversality:
+
+$$
+\lim_{T\to\infty}e^{-\int_t^T r_{f,u}(1-\tau l_u)\,du}E_t^Q[V_T^L]=0.
+$$
+
+Ordinary Q-transversality only requires $y(T)\to0$. For constant positive
+$\tau r_f l$, adding $e^{-\tau r_f l(s-t)}$ to $y(s)$ preserves the
+differential equation and ordinary Q-transversality but increases the
+adjusted terminal term by one. This illustration is not a Lean theorem here.
+
+## 4. From the unlevered cost of capital to the levered firm value
+
+We now use the given deterministic unlevered cost of capital. Assume that
+discounting under $P$ at this cost and discounting under $Q$ at the risk-free
+rate give the same present value for each individual unlevered payment:
 
 $$
 q(s)=e^{-\int_t^s k_u^U\,du} E_t^P[X_s].
 $$
 
-With zero end-of-life value the preceding cutoff identity becomes
+Substitution in the cutoff identity at the end of life gives
 
 $$
-V_t^L=\int_t^T e^{-\int_t^s (k_u^U-a_u)\,du} E_t^P[X_s]\,ds.
+V_t^L=\int_t^T e^{-\int_t^s (k_u^U-\tau r_{f,u}l_u)\,du} E_t^P[X_s]\,ds.
 $$
 
-This gives a valuation using the unlevered payment. To identify the local
-return from such a representation one needs the relation at all dates and
-the corresponding regularity, not merely equality of values today. The
-local calculation in Section 5 establishes the return identities separately
-under proportionality assumptions.
+The right-hand side now contains no future levered prices. To identify a
+local return from this representation we need the relation at all dates
+and suitable regularity. Section 5 establishes the return identities
+separately under proportionality assumptions.
 
 Termwise equivalence is an explicit hypothesis here. A further task is to
 derive it from conditions on the unlevered cash flow. The continuous-time
 analogue of martingale-like growth is that the process obtained by multiplying
 $X_s$ by $\exp(-\int_0^s g_u\,du)$ is a P-martingale for deterministic $g$.
-We do not impose this on $C^L$ or claim that this property alone settles
-infinite-horizon transversality.
+We do not impose this on levered payments. This assumption alone does not
+justify dropping the terminal term at an infinite horizon.
 
 ## 5. Relation to Löffler (2004), Section C, Theorem 2
 
 The paper starts with the levered price dynamics and the deterministic
-levered payout yield $\delta_s=C_s^L/V_s^L$ in equation (11). We instead
-start with the unlevered cash flow. To compare the results, specialize to the
-paper's model. Let $L_t$ denote the tax shield as a fraction of levered value,
-not the debt ratio $l_t$. The paper's tax shield formula and APV identity give
+levered payout yield $\delta_s=X_s/V_s^L+\tau r_{f,s}l_s$ in equation (11).
+We instead start with the unlevered cash flow. To compare the results,
+specialize to the paper's model. Let $L_t$ denote the tax shield as a
+fraction of levered value, not the debt ratio $l_t$. The paper's tax shield
+formula and APV identity give
 
 $$
-L_t=\int_t^T a_s e^{-\int_t^s\delta_u\,du}\,ds,
+L_t=\int_t^T \tau r_{f,s}l_s e^{-\int_t^s\delta_u\,du}\,ds,
 \qquad V_t^U=(1-L_t)V_t^L.
 $$
 
-Here $T$ is the upper limit for tax savings. A regular multiplicative price
-diffusion need not reach zero at finite $T$. We do not infer an end-of-life
-condition from that diffusion. We assume that the tax savings included in
-$L$ account for the entire difference between the two values.
+Here $T$ ends the tax savings under consideration. A regular multiplicative
+price diffusion does not by itself imply a zero end-of-life value. We assume
+that the tax savings included in $L$ account for the entire difference
+between the two values.
 
-For continuous coefficients, differentiating gives $L'_t=\delta_tL_t-a_t$.
-If $1-L_t$ is positive, the product rule and the definition of the unlevered
-payout yield give, respectively,
+For continuous coefficients, differentiating gives
+$L'_t=\delta_tL_t-\tau r_{f,t}l_t$. For $1-L_t\gt0$, the product rule and the
+definition of the unlevered payout yield give, respectively,
 
 $$
 \mu_t^L-\mu_t^U=\frac{L'_t}{1-L_t},
 \qquad
-\delta_t^U=\frac{\delta_t-a_t}{1-L_t}.
+\delta_t^U=\frac{X_t}{V_t^U}=\frac{\delta_t-\tau r_{f,t}l_t}{1-L_t}.
 $$
 
-Equation (12) of the paper compares drift parameters. The difference is
-unchanged if one adds the same levered payout yield to both capital gains.
-For a comparison of expected total returns, however, each firm must be
-credited with its own payments relative to its own price. Since
-$\delta_t^U-\delta_t=L'_t/(1-L_t)$, the differences cancel:
+**What equation (12) does and does not establish.** Equation (11) writes
+the relative drift of the ex-payment price as $r_t^L-\delta_t$. The proof
+of (12) correctly computes the difference in the two price drifts. If
+$r_t^U$ in (12) denotes the unlevered cost of capital, however, (12) is
+incorrect whenever $L'_t\ne0$. The error is to add the levered payout
+yield $\delta_t$ to the unlevered price drift instead of adding
+$\delta_t^U$. The former gives $\mu_t^U+\delta_t$, which need not be the
+expected return earned by investors in the unlevered firm.
+
+In fact $\delta_t^U-\delta_t=L'_t/(1-L_t)$. This difference offsets the
+difference in capital gains. With each firm's own payout yield we obtain
 
 $$
 k_t^{TCF}=k_t^U,\qquad k_t^{WACC}=k_t^U-\tau r_{f,t}l_t.
 $$
 
-Thus it is the interpretation of the rates that requires care, not the
-application of Itô's product rule. If the upper limit is infinite, the
-coefficients are constant, the levered payout yield is positive and the
-perpetual tax shield is priced by the stated integral, then $L=a/\delta$.
-For $a\lt\delta$ we recover $V^L=V^U/(1-a/\delta)$ and both payout yields coincide.
+For constant coefficients, a positive levered payout yield and an infinite
+horizon, assume that the stated integral prices the perpetual tax shield.
+Then $L=\tau r_f l/\delta$ is constant, so the two payout yields coincide.
+For $\tau r_f l\lt\delta$ we recover the paper's formula
+
+$$
+V^L=\frac{V^U}{1-\tau r_f l/\delta}.
+$$
 
 ## 6. Check against the discrete TCF adjustment
 
-Use simple period rates $kh$ and $rh$ for an interval of length $h$, where
-$k$ is the unlevered cost and $r$ the risk-free rate. Dividing the discrete
-TCF adjustment by $h$ gives the annualized rate
+For a period of length $\Delta t$, take the simple period rates
+$k^U\Delta t$ and $r_f\Delta t$. Dividing the discrete TCF adjustment by
+$\Delta t$ gives the annualized cost of capital
 
 $$
-k^{TCF}(h)=k-\tau r l\,\frac{(k-r)h}{1+rh}.
+k^{TCF}(\Delta t)=k^U-\tau r_f l\,\frac{(k^U-r_f)\Delta t}{1+r_f\Delta t}.
 $$
 
-As $h$ decreases to zero the difference from $k$ vanishes. This checks the
-rate formula; it does not prove convergence of stochastic price processes.
-See the discrete theorem **milesEzzell_tcf_adjustment** in
+As $\Delta t$ decreases to zero, the TCF cost of capital tends to $k^U$.
+This checks the rate formula; it does not prove convergence of stochastic
+price processes. See the discrete theorem **milesEzzell_tcf_adjustment** in
 [AdjustmentFormulas.lean](../../../MathFinLib/Pricing/DCF/AdjustmentFormulas.lean#L289).
 
 ## 7. What the Lean draft checks
@@ -231,5 +260,5 @@ of the discrete stochastic theorem.
 
 ## References
 
-- Löffler, A. (2004). [Zwei Anmerkungen zu WACC](https://www.wiwiss.fu-berlin.de/fachbereich/bwl/pruefungs-steuerlehre/loeffler/forschung/Loeffler_2004_-_ZfB_-_WACC.pdf). *Zeitschrift für Betriebswirtschaft* 74, 933–942, Section C, Theorem 2, equations (11), (12) and (14).
+- Löffler, A. (2004). [Zwei Anmerkungen zu WACC](https://www.wiwiss.fu-berlin.de/fachbereich/bwl/pruefungs-steuerlehre/loeffler/forschung/Loeffler_2004_-_ZfB_-_WACC.pdf). *Zeitschrift für Betriebswirtschaft* 74, 933–942 (in German), Section C, Theorem 2, equations (11), (12) and (14).
 - Miles, J. A. and J. R. Ezzell (1980). The Weighted Average Cost of Capital, Perfect Capital Markets, and Project Life: A Clarification. *Journal of Financial and Quantitative Analysis* 15, 719–730.

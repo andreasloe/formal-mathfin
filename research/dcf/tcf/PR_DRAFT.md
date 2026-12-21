@@ -1,4 +1,4 @@
-# Total cash flow in continuous time: valuation and the Miles–Ezzell adjustment
+# DCF in continuous time: TCF valuation and the Miles–Ezzell adjustment
 
 ## Motivation
 

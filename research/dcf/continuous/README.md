@@ -35,9 +35,19 @@ from no arbitrage. The [Brownian example](../../../MathFinLib/Pricing/FTAP/Conti
 and [Girsanov results](../../../MathFinLib/Pricing/Girsanov.lean) supply measures for
 specific models, not automatically for this firm's gains.
 
-To reach Section 3 one still needs to justify conditional integration in time,
-choose compatible versions of the conditional means and obtain the required
-derivative. For Section 2 the analogous argument uses $P$ and TCF discounting.
+[ConditionalPayments.lean](ConditionalPayments.lean) addresses the next step.
+Fix the information at date $t$. If the discounted payment rates and their
+chosen conditional means satisfy the stated integrability and measurability
+conditions, then
+
+$$
+E_t^Q\left[\int_t^u c_s\,ds\right]=\int_t^u E_t^Q[c_s]\,ds.
+$$
+
+The draft compares the two sides on each event observable at $t$ and
+applies Fubini there. It assumes compatible versions of the conditional
+means, including measurability of their time integral. The connection to
+the derivative in Section 3 still needs proof. For Section 2 the analogous argument uses $P$ and TCF discounting.
 The risk-neutral result alone does not give the P-valuation.
 
 ## 1. What do the investors receive?

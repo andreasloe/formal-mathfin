@@ -77,6 +77,6 @@ theorem continuousMilesEzzell_totalReturn (kL δ L L' taxYield : ℝ)
     (kL-δ-L'/(1-L)) + (δ-taxYield)/(1-L) = kL := by
   rw [hderiv]
   field_simp [hL]
-  <;> ring
+  ring
 
 end MathFinLib.DCF

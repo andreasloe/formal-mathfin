@@ -21,7 +21,7 @@ namespace MathFinLib.DCF.Continuous
 on the restricted products allow Fubini on each such event. Measurability
 of the integrated version is assumed, not inferred from pointwise versions. -/
 theorem conditional_payment_integral
-    {Ω : Type*} {m : MeasurableSpace Ω} {I : MeasurableSpace Ω}
+    {Ω : Type*} {I : MeasurableSpace Ω} [m : MeasurableSpace Ω]
     {Q : Measure Ω} [IsProbabilityMeasure Q]
     {ν : Measure ℝ} [IsFiniteMeasure ν] (hI : I ≤ m)
     (x p : ℝ → Ω → ℝ)
@@ -33,8 +33,9 @@ theorem conditional_payment_integral
       Integrable (fun z : Ω × ℝ => x z.2 z.1) ((Q.restrict A).prod ν) ∧
       Integrable (fun z : Ω × ℝ => p z.2 z.1) ((Q.restrict A).prod ν)) :
     Q[(fun ω => ∫ s, x s ω ∂ν) | I] =ᵐ[Q] fun ω => ∫ s, p s ω ∂ν := by
-  refine (ae_eq_condExp_of_forall_setIntegral_eq hI hx
-    (fun _ _ _ => hp.integrableOn) ?_ hm).symm
+  symm
+  refine ae_eq_condExp_of_forall_setIntegral_eq hI hx
+    (fun _ _ _ => hp.integrableOn) ?_ hm
   intro A hA _
   obtain ⟨hxa, hpa⟩ := hprod A hA
   rw [integral_integral_swap (f := fun ω s => p s ω) hpa,

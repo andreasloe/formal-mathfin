@@ -353,7 +353,7 @@ theorem finite_liquidation_from_gains
     have hqω' : q s ω = uplift (-r) t s • Q[V s | F t] ω := hqω
     change uplift (-r) 0 t * (d s * q s ω) = Q[x s | F t] ω
     rw [hceω, hqω', hsplit s]
-    simp only [Pi.smul_apply, smul_eq_mul]
+    simp only [smul_eq_mul]
     ring
   have hcontqx : ∀ᵐ ω ∂Q, Continuous (fun s => qx s ω) := by
     filter_upwards [hc] with ω hω
@@ -378,7 +378,7 @@ theorem finite_liquidation_from_gains
       convert hQgain using 1
       ext s ω
       simp [v, Pi.smul_apply, smul_eq_mul]
-      ring)
+    )
     ha hi x qx y b hb hcont hA' hpath' hs hf
   have hterminalCond :
       Q[v T | F t] =ᵐ[Q]

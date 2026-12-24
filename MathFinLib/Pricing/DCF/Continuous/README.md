@@ -2,7 +2,7 @@
 
 We study discounted cash flow valuation in continuous time under market-value financing. The main model has finite lifetime, a common liquidation payment and deterministic unlevered payout yield. We distinguish assumptions about the market from conclusions of the valuation argument.
 
-**Current status.** The Lean sources establish the conditional gains equation, conditional integration, the adjusted risk-neutral cutoff and, under additional hypotheses, finite-life WACC valuation and the deterministic ratio of levered to unlevered value. The local TCF and WACC cost adjustments are established at the scalar level. The existing GitHub Actions workflow can compile all seven continuous DCF files; its latest successful run does not include the local `finite_liquidation_common_market` edit, which remains unverified. A unified stochastic model and the corresponding APV and FTE results remain to be developed. See Section 8 for the exact dependencies and open steps.
+**Current status.** The Lean sources establish the conditional gains equation, conditional integration, the adjusted risk-neutral cutoff and, under additional hypotheses, finite-life WACC valuation and the deterministic ratio of levered to unlevered value. The local TCF and WACC cost adjustments are established at the scalar level. GitHub Actions compiled all seven continuous DCF files, including `finite_liquidation_common_market`, at commit `dd706e8a`; its axiom report for that theorem lists only `propext`, `Classical.choice` and `Quot.sound`. This verifies the formal proof under its hypotheses, not the derivation of those hypotheses from a unified market. The corresponding APV and FTE results remain to be developed. See Section 8 for the exact dependencies and open steps.
 
 [Work plan](PR_DRAFT.md) · [Research notes](PaperNotes.md). This is a separate development from the merged discrete-time theory. The original scalar results were checked locally; a fresh build of the entire continuous development has not been verified here.
 
@@ -511,19 +511,28 @@ coefficients, and true reinvested-wealth martingales under P and Q. It also
 assumes Q ≪ P so P-a.e. pricing identities transfer to Q. The hypotheses
 `hp` and `hq` choose versions of conditional expectations, and `hc` is a
 technical continuity condition used to extend equalities from a countable
-dense set to every date. Most importantly, `hcut` is the adjusted Q-cutoff
+dense set to every date. The proof needs only Q ≪ P to transfer P-a.e.
+identities; it does not establish equivalence P ≪ Q, as a full EMM normally
+requires. Most importantly, `hcut` is the adjusted Q-cutoff
 valuation identity for `L` itself; it must be derived from discounted gains
 and conditional integration, not treated as a technical regularity
 assumption. The proportionality `L = multiple d b T t * V t` and the
-corresponding P-side WACC formula are conclusions, not hypotheses. The new
-corollary has not yet been compiled in the current branch checkout.
+corresponding P-side WACC formula are conclusions, not hypotheses. The
+theorem is pointwise at the fixed valuation date `t`; it does not establish
+a process-level proportionality.
+
+**Verified proof status.** The continuous DCF workflow compiled all seven
+files at `dd706e8a`. The new theorem's axiom report is exactly
+`[propext, Classical.choice, Quot.sound]`. This is a compilation and axiom
+check only; the mathematical bridge below remains open.
 
 **Open.** Derive `hcut` from the EMM for discounted gains with compatible
 discounting and conditional versions; derive the two reinvested-wealth
 martingales from primitive price dynamics; and construct the common finite-
-horizon Brownian market that justifies them. A simultaneous process identity
-requires an additional common-version argument. Positivity for signed payout
-rates is not established by the existing nonnegative-yield theorem.
+horizon Brownian market that justifies them, including equivalence of P and
+Q. A simultaneous process identity requires an additional common-version
+argument. Positivity for signed payout rates is not established by the
+existing nonnegative-yield theorem.
 
 ### 8.6. Capital costs and valuation methods
 

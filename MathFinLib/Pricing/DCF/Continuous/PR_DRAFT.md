@@ -94,7 +94,7 @@ D_t=l_t V_t^l.
 - [ ] Keep the deterministic unlevered payout yield as an explicit assumption of the main model; distinguish its motivation from a formal derivation.
 
 - [ ] Classify every hypothesis as an economic modeling assumption, a consequence of the market model, or a technical proof condition.
-- [ ] Verify `finite_liquidation_common_market` on the target Lean toolchain and inspect its axiom report. It is not complete until the current source, including its `hcut` assumption, compiles in CI.
+- [x] Verify `finite_liquidation_common_market` on the target Lean toolchain and inspect its axiom report. CI compiled all seven continuous DCF files at `dd706e8a`; this theorem uses only `propext`, `Classical.choice` and `Quot.sound`. The result is conditional on `hcut`.
 - [ ] Trace the dependencies between discounted-gains martingales, conditional expectations, conditional integration, termwise pricing and the valuation formulas. Identify assumptions that can be discharged by existing lemmas.
 - [ ] Check whether the Miles–Ezzell adjustment, deterministic unlevered payout yield and finite liquidation form a complete argument, including the terminal conditions.
 - [ ] Distinguish deterministic capital costs from deterministic payout yields and avoid assuming the desired valuation equivalence in its proof.

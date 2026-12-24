@@ -18,7 +18,6 @@ anchors = [
   "MathFinLib.OnePeriod.IsEMM",
   "MathFinLib.OnePeriodVector.IsCentringMeasure",
   "MathFinLib.HasEMMMultiState",
-  "MathFinLib.HasEMMTwoState",
   "MathFinLib.NoArbitrage",
   "MathFinLib.IsCompleteMarket",
   "MathFinLib.Contracts.HasCashflows.value",
@@ -59,10 +58,11 @@ names = [
   "MathFinLib.cleanPrice",
   "MathFinLib.dirtyPrice", "MathFinLib.bondForwardDeliveryPrice",
   "MathFinLib.schwartzFuturesPrice", "MathFinLib.schwartzSmithFuturesPrice",
-  "MathFinLib.CVA.cva",
+  "MathFinLib.CVA.cva", "MathFinLib.CVA.valueOfDefaultLoss",
   # insurance
   "MathFinLib.lifeAnnuityDue",
-  "MathFinLib.Contracts.Contract.value", "MathFinLib.Market.priceRange",
+  "MathFinLib.Contracts.Contract.value", "MathFinLib.Market.priceRange", "MathFinLib.emmPriceRange",
+  "MathFinLib.Market.netExDividendValue", "MathFinLib.exponentialBuyerPrice",
   "MathFinLib.discountedValue", "MathFinLib.knockInValue", "MathFinLib.knockOutValue",
   "MathFinLib.escrowedCallValue", "MathFinLib.discountedTreeValue",
   "MathFinLib.Contracts.twoFactorBondPrice", "MathFinLib.TenorGrid.price",
@@ -86,12 +86,14 @@ candidate_processes = [
 asset_dynamics = [
   "MathFinLib.bsLogPrice",
   "MathFinLib.gbmValue",
+  "MathFinLib.jumpDiffusionPrice",
   "MathFinLib.storageSpotPrice",
   "MathFinLib.rollPriceChange",
   "MathFinLib.DeFi.gbmLogPrice",
   "MathFinLib.MarketCompletenessInPrice.pricePath",
   "MathFinLib.MarketCompletenessInPrice.pricePathCondExp",
   "MathFinLib.PricePathDrift.pricePathDrift",
+  "MathFinLib.vectorPrice",
 ]
 # Observed or strategic quotes, pool exchange rates and input vectors.
 quotes = [
@@ -101,6 +103,7 @@ quotes = [
   "MathFinLib.mmQuoteAsk", "MathFinLib.mmQuoteBid",
   "MathFinLib.kellyPrice",
   "MathFinLib.kylePrice",
+  "MathFinLib.KyleSequential.price",
   "MathFinLib.DeFi.internalPrice",
   "MathFinLib.DeFi.spotPrice",
   "MathFinLib.DeFi.tickPrice",
@@ -109,6 +112,9 @@ quotes = [
 ]
 # Marked holdings or accumulated trading gains at a supplied asset price.
 holdings = [
+  "MathFinLib.ContinuousMarket.portfolioValue",
+  "MathFinLib.Market.priceGain",
+  "MathFinLib.Contracts.BlackScholes.settledCallValue",
   "MathFinLib.Contracts.BlackScholes.hedgeValue",
   "MathFinLib.DeFi.cpPoolValue",
   "MathFinLib.DeFi.cpRebalancingValue",
@@ -130,6 +136,12 @@ statistics = [
   "MathFinLib.valueAtRisk",
   "MathFinLib.piterbargValue",
 ]
+# Conditional values of a stopping problem over a family of laws, from which its Snell envelope is built.
+conditional_values = [
+  "MathFinLib.ConditionalLaws.condValue",
+  "MathFinLib.ConditionalLaws.realValue",
+  "MathFinLib.ConditionalLaws.rightValue",
+]
 # Comparison functions, transforms and numerical recursions, without a claim of exact valuation.
 exercise_analysis = [
   "MathFinLib.juValue", "MathFinLib.juValueRaw",
@@ -145,6 +157,21 @@ exercise_analysis = [
   "MathFinLib.BlackScholes.AmericanPut.Stopping.brownianTerminalValue",
   "MathFinLib.BlackScholes.AmericanPut.Stopping.priceFromHeat",
 ]
+# The value function of a control problem, a utility or an expected reward, and its derivatives.
+control_values = [
+  "MathFinLib.MertonPortfolio.value", "MathFinLib.MertonPortfolio.derivValue",
+  "MathFinLib.MertonPortfolio.timeDerivValue", "MathFinLib.MertonPortfolio.secondDerivValue",
+  "MathFinLib.primalUtilityValue", "MathFinLib.dualUtilityValue", "MathFinLib.gainUtilityValue",
+  "MathFinLib.robustUtilityValue", "MathFinLib.robustDualValue", "MathFinLib.robustGainUtilityValue",
+]
+# The value of any process at a random time.
+process_values = [
+  "MathFinLib.valueAt",
+]
+# The market price of risk of stocks: the exposure of least norm that explains their drift.
+risk_exposures = [
+  "MathFinLib.riskPrice",
+]
 # Early exercise premium above the unclipped payoff.
 difference = [
   "MathFinLib.BlackScholes.AmericanPut.Stopping.canonicalIntrinsicPremium",
@@ -158,6 +185,22 @@ premium_flows = [
 # Coefficients in the DCF sum and the market maker's quadratic objective.
 coefficients = [
   "MathFinLib.DCF.cashFlowValueMultiplier", "MathFinLib.mmMatrixValueCoeff",
+]
+# The premium rates of the dividend problem, and the discounted mean of all premiums until the next
+# claim, a constant in the bounds for its value.
+dividend_problem = [
+  "MathFinLib.DividendModel.premium", "MathFinLib.DividendModel.premiumWorth",
+]
+# Conditional sums of supplied deflated payments, their supremum over the cutoff, and what is left
+# of a supplied value above it. The structure `NonnegativeDeflatedValuation` is what ties them to
+# a price process.
+deflated_sums = [
+  "MathFinLib.DCF.partialDeflatedValue", "MathFinLib.DCF.fundamentalDeflatedValue",
+  "MathFinLib.DCF.continuationValue",
+]
+# The set of pricing laws that reproduce given quotes.
+pricing_laws = [
+  "MathFinLib.quoteCalibratedMartingaleMeasures",
 ]
 # Conditions on a strategy or a process.
 predicates = [
@@ -220,6 +263,37 @@ target = "MathFinLib.Contracts.Contract.value"
 name = "MathFinLib.superhedgingPrice"
 instance = "MathFinLib.Market.superPrice_onGrid_eq_superhedgingPrice"
 target = "MathFinLib.Market.superPrice"
+
+[[device]]
+name = "MathFinLib.superhedgingPriceForGains"
+instance = "MathFinLib.superhedgingPriceForGains_eq_superhedgingPrice"
+target = "MathFinLib.superhedgingPrice"
+
+[[device]]
+name = "MathFinLib.dynamicSuperhedgingPrice"
+instance = "MathFinLib.Market.superPrice_onGrid_eq_dynamicSuperhedgingPrice"
+target = "MathFinLib.Market.superPrice"
+
+# The seller's indifference price tends to the superhedging price as risk aversion grows.
+[[device]]
+name = "MathFinLib.exponentialSellerPrice"
+instance = "MathFinLib.tendsto_exponentialSellerPrice_atTop"
+target = "MathFinLib.superhedgingPriceForGains"
+
+[[device]]
+name = "MathFinLib.Market.exDividendPriceAt"
+instance = "MathFinLib.Market.priceAt_eq_exDividendPriceAt_add_paid"
+target = "MathFinLib.Market.priceAt"
+
+[[device]]
+name = "MathFinLib.Market.cumDividendPriceAt"
+instance = "MathFinLib.Market.cumDividendPriceAt_eq_exDividendPriceAt_add_payment"
+target = "MathFinLib.Market.exDividendPriceAt"
+
+[[device]]
+name = "MathFinLib.ConditionalLaws.value"
+instance = "MathFinLib.Market.exists_isSnellEnvelope_exerciseValue"
+target = "MathFinLib.Market.americanPrice"
 
 [[device]]
 name = "MathFinLib.stoppingValue"
@@ -292,6 +366,16 @@ instance = "MathFinLib.SurvivalModel.netPremiumAnnuity_eq_value"
 target = "MathFinLib.Contracts.Contract.value"
 
 [[device]]
+name = "MathFinLib.DividendModel.Strategy.value"
+instance = "MathFinLib.DividendModel.Strategy.value_eq_iSup_account"
+target = "MathFinLib.Contracts.Contract.value"
+
+[[device]]
+name = "MathFinLib.DividendModel.value"
+instance = "MathFinLib.DividendModel.value_eq_iSup_account"
+target = "MathFinLib.Contracts.Contract.value"
+
+[[device]]
 name = "MathFinLib.IsNormalizedCallPrice"
 instance = "MathFinLib.exists_market_of_isNormalizedCallPrice"
 target = "MathFinLib.Market.price"
@@ -341,6 +425,11 @@ concept = "Related Black–Scholes closed forms"
 canonical = "MathFinLib.bsCallFormula"
 members = ["MathFinLib.bsPutFormula", "MathFinLib.bsDivCallFormula", "MathFinLib.bsGarmanCallFormula", "MathFinLib.margrabeFormula",
            "MathFinLib.totalVarianceCall", "MathFinLib.SVI.blackCall"]
+
+[[duplicate]]
+concept = "Market call price and Carr–Madan integral"
+canonical = "MathFinLib.Market.price"
+members = ["MathFinLib.fourierCallPrice"]
 
 [[duplicate]]
 concept = "Merton jump-diffusion call"

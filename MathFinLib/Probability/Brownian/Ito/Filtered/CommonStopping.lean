@@ -1,12 +1,15 @@
 /-
 Copyright (c) 2026 Granville Gu. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Granville Gu
+Authors: Granville Gu, Raphael Coelho
 -/
 module
 
 public import MathFinLib.Probability.Brownian.Ito.Filtered.CommonLocality
 public import MathFinLib.Probability.Brownian.Ito.Filtered.CommonContinuous
+public import MathFinLib.Probability.Brownian.ExitTime
+public import MathFinLib.Probability.Martingales.StochasticInterval
+import MathFinLib.Probability.Martingales.StoppedProcessPaths
 
 /-!
 # Stopped stochastic integrals on the common filtration
@@ -30,6 +33,10 @@ isometry (dominated convergence of the kernels) and path continuity of the integ
 
 ## Main results
 
+* `isStop_exitCap`: the capped exit time of a continuous adapted process from an open set is a
+  stopping time.
+* `exists_isStop_norm_le`: stopping times that reach the horizon, up to which a continuous adapted
+  process is bounded.
 * `itoContinuousMod_stopKernel`
 * `itoIntegralCLMT_stopKernel`
 
@@ -64,6 +71,66 @@ variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilit
 def IsStop (ℱ : Filtration ℝ≥0 mΩ) (τ : Ω → ℝ≥0) : Prop :=
   ∀ r : ℝ≥0, MeasurableSet[ℱ r] {ω | τ ω ≤ r}
 
+/-- A finite-valued stopping time satisfies Mathlib's stopping-time predicate after coercion. -/
+theorem isStop_iff_isStoppingTime {τ : Ω → ℝ≥0} :
+    IsStop ℱ τ ↔ IsStoppingTime ℱ (fun ω ↦ (τ ω : WithTop ℝ≥0)) := by
+  constructor <;> intro h t <;> simpa only [WithTop.coe_le_coe] using h t
+
+theorem IsStop.isStoppingTime {τ : Ω → ℝ≥0} (hτ : IsStop ℱ τ) :
+    IsStoppingTime ℱ (fun ω ↦ (τ ω : WithTop ℝ≥0)) :=
+  isStop_iff_isStoppingTime.mp hτ
+
+theorem IsStop.min_of_isStop {τ υ : Ω → ℝ≥0} (hτ : IsStop ℱ τ) (hυ : IsStop ℱ υ) :
+    IsStop ℱ (fun ω ↦ min (τ ω) (υ ω)) :=
+  isStop_iff_isStoppingTime.mpr (by
+    simpa only [WithTop.coe_min] using hτ.isStoppingTime.min hυ.isStoppingTime)
+
+/-- Capping a possibly infinite stop at a fixed time gives a finite stop. -/
+theorem isStop_cap {τ : Ω → WithTop ℝ≥0} (hτ : IsStoppingTime ℱ τ) (T : ℝ≥0) :
+    IsStop ℱ (fun ω ↦ (min (T : WithTop ℝ≥0) (τ ω)).untopA) :=
+  isStop_iff_isStoppingTime.mpr (by
+    simpa only [MathFinLib.coe_untopA_min] using (isStoppingTime_const ℱ T).min hτ)
+
+/-- A fixed time is a stopping time. -/
+theorem isStop_const (t : ℝ≥0) : IsStop ℱ fun _ : Ω ↦ t := fun _ ↦ MeasurableSet.const _
+
+/-- The capped exit time from an open set is a stopping time. -/
+theorem isStop_exitCap {E : Type*} [PseudoMetricSpace E] {T : ℝ≥0} {X : ℝ≥0 → Ω → E} {V : Set E}
+    (hV : IsOpen V) (ha : StronglyAdapted ℱ X) (hc : ∀ ω, Continuous fun t ↦ X t ω) :
+    IsStop ℱ (exitCap T X V) := by
+  borelize E
+  exact isStop_iff_isStoppingTime.mpr
+    (isStoppingTime_exitCap hV (fun t ↦ (ha t).measurable) hc T)
+
+/-- The value of a continuous adapted process at its exit from an open set, capped at `T`, is
+measurable. -/
+theorem measurable_apply_exitCap {E : Type*} [PseudoMetricSpace E] [MeasurableSpace E]
+    [BorelSpace E] {T : ℝ≥0} {X : ℝ≥0 → Ω → E} {V : Set E} (hX : StronglyAdapted ℱ X)
+    (hXc : ∀ ω, Continuous fun t ↦ X t ω) (hV : IsOpen V) :
+    Measurable fun ω ↦ X (exitCap T X V ω) ω := by
+  have hτ : Measurable (exitCap T X V) := measurable_of_Iic fun r ↦
+    ℱ.le r _ (isStop_exitCap hV hX hXc r)
+  have hj : Measurable (Function.uncurry X) := measurable_uncurry_of_continuous_of_measurable
+    hXc fun t ↦ ((hX t).mono (ℱ.le t)).measurable
+  exact hj.comp (hτ.prodMk measurable_id)
+
+/-- **A continuous adapted process is bounded up to stopping times that reach the horizon.** With
+values in a normed space, its norm is at most `n` up to the exit from the ball of radius `n`, capped
+at `T`, and on each path that time is `T` for large `n`. The bound is for positive times, because
+the start may be outside of the ball. -/
+theorem exists_isStop_norm_le {E : Type*} [SeminormedAddCommGroup E] {X : ℝ≥0 → Ω → E}
+    (hX : StronglyAdapted ℱ X) (hXc : ∀ ω, Continuous fun t ↦ X t ω) (T : ℝ≥0) :
+    ∃ τ : ℕ → Ω → ℝ≥0, (∀ n, IsStop ℱ (τ n)) ∧ (∀ n ω, τ n ω ≤ T) ∧
+      (∀ n ω s, 0 < s → s ≤ τ n ω → ‖X s ω‖ ≤ n) ∧ ∀ ω, ∀ᶠ n in atTop, τ n ω = T := by
+  refine ⟨fun n ↦ exitCap T X (Metric.ball 0 n), fun n ↦ isStop_exitCap Metric.isOpen_ball hX hXc,
+    fun n ↦ exitCap_le X _, fun n ω s hs0 hs ↦ mem_closedBall_zero_iff.1 <|
+      mem_of_pos_of_le_exitCap (hXc ω) Metric.isClosed_closedBall Metric.ball_subset_closedBall
+        hs0 hs, fun ω ↦ ?_⟩
+  obtain ⟨C, hC⟩ := exists_forall_le_exitCap_ball (hXc ω) T
+  filter_upwards [eventually_gt_atTop ⌈C⌉₊] with n hn
+  exact le_antisymm (exitCap_le X _ ω)
+    (hC n ((Nat.le_ceil C).trans_lt (Nat.cast_lt.2 hn)) T le_rfl)
+
 lemma measurableSet_lt_of_isStop {τ : Ω → ℝ≥0} (hτ : IsStop ℱ τ) (r : ℝ≥0) :
     MeasurableSet[ℱ r] {ω | r < τ ω} := by
   have h := (hτ r).compl
@@ -71,76 +138,18 @@ lemma measurableSet_lt_of_isStop {τ : Ω → ℝ≥0} (hτ : IsStop ℱ τ) (r 
   ext ω
   simp [not_le]
 
-/-- The closed stochastic interval `{(s, ω) | s ≤ τ ω}`. -/
-def stochInterval (τ : Ω → ℝ≥0) : Set (ℝ≥0 × Ω) := {p | p.1 ≤ τ p.2}
-
-omit mΩ in
-/-- Rational description of the stochastic interval: `s ≤ τ` iff for every rational cut
-`r`, either `s ≤ r` or `r < τ`. -/
-theorem stochInterval_eq_iInter (τ : Ω → ℝ≥0) :
-    stochInterval τ = ⋂ q : ℚ, ((Set.Iic (q : ℝ).toNNReal ×ˢ (Set.univ : Set Ω)) ∪
-      (Set.Ioi (q : ℝ).toNNReal ×ˢ {ω | (q : ℝ).toNNReal < τ ω})) := by
-  ext ⟨s, ω⟩
-  simp only [stochInterval, Set.mem_ofPred_eq, Set.mem_iInter, Set.mem_union, Set.mem_prod,
-    Set.mem_Iic, Set.mem_univ, and_true, Set.mem_Ioi]
-  constructor
-  · intro h q
-    by_cases hs : s ≤ (q : ℝ).toNNReal
-    · exact Or.inl hs
-    · push Not at hs
-      exact Or.inr ⟨hs, lt_of_lt_of_le hs h⟩
-  · intro h
-    by_contra hlt
-    push Not at hlt
-    obtain ⟨q, hq1, hq2⟩ := exists_rat_btwn (by exact_mod_cast hlt : ((τ ω : ℝ)) < (s : ℝ))
-    have hq0 : (0 : ℝ) ≤ q := le_trans (NNReal.coe_nonneg _) hq1.le
-    have hcoe : (((q : ℝ).toNNReal : ℝ≥0) : ℝ) = q := Real.coe_toNNReal _ hq0
-    rcases h q with h1 | ⟨_, h2⟩
-    · have : (s : ℝ) ≤ q := by rw [← hcoe]; exact_mod_cast h1
-      linarith
-    · have : (q : ℝ) < τ ω := by rw [← hcoe]; exact_mod_cast h2
-      linarith
-
-/-- **The stochastic interval of a stopping time is predictable.** -/
-theorem measurableSet_stochInterval {τ : Ω → ℝ≥0} (hτ : IsStop ℱ τ) :
-    MeasurableSet[ℱ.predictable] (stochInterval τ) := by
-  rw [stochInterval_eq_iInter]
-  refine MeasurableSet.iInter fun q => ?_
-  refine MeasurableSet.union ?_ ?_
-  · have hsplit : Set.Iic ((q : ℝ).toNNReal) ×ˢ (Set.univ : Set Ω) =
-        (({⊥} : Set ℝ≥0) ×ˢ (Set.univ : Set Ω)) ∪
-          (Set.Ioc ⊥ ((q : ℝ).toNNReal) ×ˢ (Set.univ : Set Ω)) := by
-      ext ⟨s, ω⟩
-      simp only [Set.mem_prod, Set.mem_Iic, Set.mem_univ, and_true, Set.mem_union,
-        Set.mem_singleton_iff, Set.mem_Ioc, NNReal.bot_eq_zero]
-      constructor
-      · intro h
-        rcases eq_or_lt_of_le (zero_le : (0 : ℝ≥0) ≤ s) with h0 | h0
-        · exact Or.inl h0.symm
-        · exact Or.inr ⟨h0, h⟩
-      · rintro (h | ⟨_, h⟩)
-        · rw [h]; exact zero_le
-        · exact h
-    rw [hsplit]
-    exact (measurableSet_predictable_singleton_bot_prod MeasurableSet.univ).union
-      (measurableSet_predictable_Ioc_prod _ _ MeasurableSet.univ)
-  · exact measurableSet_predictable_Ioi_prod (measurableSet_lt_of_isStop hτ _)
-
 /-- The indicator `𝟙_{s ≤ τ ω}` of the stochastic interval. -/
 def stopFactor (τ : Ω → ℝ≥0) : ℝ≥0 × Ω → ℝ :=
-  (stochInterval τ).indicator (fun _ ↦ (1 : ℝ))
+  (stochIcc 0 fun ω ↦ (τ ω : WithTop ℝ≥0)).indicator (fun _ ↦ (1 : ℝ))
 
 omit mΩ in
 lemma stopFactor_apply (τ : Ω → ℝ≥0) (p : ℝ≥0 × Ω) :
-    stopFactor τ p = if p.1 ≤ τ p.2 then 1 else 0 := by
-  unfold stopFactor
-  by_cases hp : p.1 ≤ τ p.2
-  · rw [Set.indicator_of_mem (show p ∈ stochInterval τ from hp), ite_eq_left hp]
-  · rw [Set.indicator_of_notMem (show p ∉ stochInterval τ from hp), ite_eq_right hp]
+    stopFactor τ p = if p.1 ≤ τ p.2 then 1 else 0 :=
+  indicator_stochIcc_zero_coe τ (fun _ ↦ 1) p
 
 lemma measurable_stopFactor {τ : Ω → ℝ≥0} (hτ : IsStop ℱ τ) :
     Measurable[ℱ.predictable] (stopFactor τ) :=
-  measurable_const.indicator (measurableSet_stochInterval hτ)
+  measurable_const.indicator (measurableSet_stochIcc_zero hτ.isStoppingTime)
 
 omit mΩ in
 lemma abs_stopFactor_le (τ : Ω → ℝ≥0) (p : ℝ≥0 × Ω) : |stopFactor τ p| ≤ 1 := by
@@ -235,7 +244,7 @@ include hB
 /-- `(φ●B)_t = ∫₀ᵀ φ dB − ∫₀ᵀ 𝟙_{(t,T]} φ dB`. -/
 lemma itoProcessCLM_eq_sub_restrictAfter (T t : ℝ≥0) (htT : t ≤ T)
     (hBmeas : ∀ u, Measurable (B u)) (ψ : Lp ℝ 2 (trimMeasureT (μ := μ) T ℱ)) :
-    itoProcessCLM hB T t hBmeas ψ
+    itoProcessCLM hB T t ψ
       = itoIntegralCLMT hB T ψ - itoIntegralCLMT hB T (CommonLocality.restrictAfterCLM T t
           hBmeas ψ) := by
   rw [itoIntegralCLMT_restrictAfterCLM hB T t htT hBmeas ψ, sub_sub_cancel]
@@ -244,7 +253,7 @@ lemma itoProcessCLM_eq_sub_restrictAfter (T t : ℝ≥0) (htT : t ≤ T)
 lemma itoIntegralCLMT_band (T a b : ℝ≥0) (haT : a ≤ T) (hbT : b ≤ T)
     (hBmeas : ∀ u, Measurable (B u)) (φ : Lp ℝ 2 (trimMeasureT (μ := μ) T ℱ)) :
     itoIntegralCLMT hB T (band T a b hBmeas φ)
-      = itoProcessCLM hB T b hBmeas φ - itoProcessCLM hB T a hBmeas φ := by
+      = itoProcessCLM hB T b φ - itoProcessCLM hB T a φ := by
   rw [band, map_sub, itoIntegralCLMT_restrictAfterCLM hB T a haT hBmeas φ,
     itoIntegralCLMT_restrictAfterCLM hB T b hbT hBmeas φ]
   abel
@@ -256,11 +265,11 @@ theorem itoProcessCLM_smulAdapted_band (T a b t : ℝ≥0) (hab : a ≤ b) (hbT 
     (htT : t ≤ T) (hBmeas : ∀ u, Measurable (B u))
     (Z : Ω → ℝ) (hZm : Measurable[ℱ a] Z) (C : ℝ) (hZb : ∀ ω, |Z ω| ≤ C)
     (φ : Lp ℝ 2 (trimMeasureT (μ := μ) T ℱ)) :
-    (itoProcessCLM hB T t hBmeas (CommonLocality.smulAdapted T a hBmeas Z hZm C hZb (band T a b
+    (itoProcessCLM hB T t (CommonLocality.smulAdapted T a hBmeas Z hZm C hZb (band T a b
         hBmeas φ))
         : Ω → ℝ)
-      =ᵐ[μ] fun ω ↦ Z ω * (itoProcessCLM hB T (min b t) hBmeas φ ω
-        - itoProcessCLM hB T (min a t) hBmeas φ ω) := by
+      =ᵐ[μ] fun ω ↦ Z ω * (itoProcessCLM hB T (min b t) φ ω
+        - itoProcessCLM hB T (min a t) φ ω) := by
   have haT : a ≤ T := hab.trans hbT
   have hmaT : max a t ≤ T := max_le haT htT
   have hmbT : max b t ≤ T := max_le hbT htT
@@ -271,9 +280,9 @@ theorem itoProcessCLM_smulAdapted_band (T a b t : ℝ≥0) (hab : a ≤ b) (hbT 
     (band_vanishes T (max a t) (max b t) a (le_max_left a t) (max_le_max hab le_rfl) hBmeas φ)
   rw [itoIntegralCLMT_band hB T a b haT hbT hBmeas φ] at e1
   rw [itoIntegralCLMT_band hB T (max a t) (max b t) hmaT hmbT hBmeas φ] at e2
-  have key : (itoProcessCLM hB T b hBmeas φ - itoProcessCLM hB T a hBmeas φ)
-      - (itoProcessCLM hB T (max b t) hBmeas φ - itoProcessCLM hB T (max a t) hBmeas φ)
-      = itoProcessCLM hB T (min b t) hBmeas φ - itoProcessCLM hB T (min a t) hBmeas φ := by
+  have key : (itoProcessCLM hB T b φ - itoProcessCLM hB T a φ)
+      - (itoProcessCLM hB T (max b t) φ - itoProcessCLM hB T (max a t) φ)
+      = itoProcessCLM hB T (min b t) φ - itoProcessCLM hB T (min a t) φ := by
     rcases le_total b t with hbt | hbt
     · rw [max_eq_right hbt, max_eq_right (hab.trans hbt), min_eq_left hbt,
         min_eq_left (hab.trans hbt)]
@@ -601,23 +610,23 @@ include hB
 theorem itoProcessCLM_stepKernel (T t : ℝ≥0) (htT : t ≤ T) {N : ℕ} (hN : 0 < N)
     (hBmeas : ∀ u, Measurable (B u)) {τ : Ω → ℝ≥0} (hτ : IsStop ℱ τ)
     (φ : Lp ℝ 2 (trimMeasureT (μ := μ) T ℱ)) :
-    (itoProcessCLM hB T t hBmeas (stepKernel T N hBmeas hτ φ) : Ω → ℝ)
+    (itoProcessCLM hB T t (stepKernel T N hBmeas hτ φ) : Ω → ℝ)
       =ᵐ[μ] fun ω ↦ ∑ k ∈ Finset.range N, gridFactor T N k τ ω *
-        (itoProcessCLM hB T (min (gridPt T N (k + 1)) t) hBmeas φ ω
-          - itoProcessCLM hB T (min (gridPt T N k) t) hBmeas φ ω) := by
+        (itoProcessCLM hB T (min (gridPt T N (k + 1)) t) φ ω
+          - itoProcessCLM hB T (min (gridPt T N k) t) φ ω) := by
   rw [stepKernel, map_sum]
   have hterm : ∀ k ∈ Finset.range N,
-      (itoProcessCLM hB T t hBmeas (CommonLocality.smulAdapted T (gridPt T N k) hBmeas
+      (itoProcessCLM hB T t (CommonLocality.smulAdapted T (gridPt T N k) hBmeas
           (gridFactor T N k τ)
         (measurable_gridFactor hτ T N k) 1 (abs_gridFactor_le T N k τ)
         (band T (gridPt T N k) (gridPt T N (k + 1)) hBmeas φ)) : Ω → ℝ)
       =ᵐ[μ] fun ω ↦ gridFactor T N k τ ω *
-        (itoProcessCLM hB T (min (gridPt T N (k + 1)) t) hBmeas φ ω
-          - itoProcessCLM hB T (min (gridPt T N k) t) hBmeas φ ω) := fun k hk =>
+        (itoProcessCLM hB T (min (gridPt T N (k + 1)) t) φ ω
+          - itoProcessCLM hB T (min (gridPt T N k) t) φ ω) := fun k hk =>
     itoProcessCLM_smulAdapted_band hB T _ _ t (gridPt_mono T N (Nat.le_succ k))
       (gridPt_le T hN (Nat.succ_le_of_lt (Finset.mem_range.mp hk))) htT hBmeas _ _ 1 _ φ
   have hall := (Filter.eventually_all_finset (Finset.range N)).mpr hterm
-  filter_upwards [Lp.coeFn_finsetSum (Finset.range N) (fun k ↦ itoProcessCLM hB T t hBmeas
+  filter_upwards [Lp.coeFn_finsetSum (Finset.range N) (fun k ↦ itoProcessCLM hB T t
       (CommonLocality.smulAdapted T (gridPt T N k) hBmeas (gridFactor T N k τ)
         (measurable_gridFactor hτ T N k) 1 (abs_gridFactor_le T N k τ)
         (band T (gridPt T N k) (gridPt T N (k + 1)) hBmeas φ))), hall] with ω h1 h2
@@ -629,21 +638,21 @@ step kernel is the continuous integral at `σ_N ∧ t`. -/
 theorem stepKernel_integral_eq (T t : ℝ≥0) (htT : t ≤ T) (hT : 0 < T) {N : ℕ} (hN : 0 < N)
     (hBmeas : ∀ u, Measurable (B u)) (hBcont : ∀ ω, Continuous fun u : ℝ≥0 ↦ B u ω)
     {τ : Ω → ℝ≥0} (hτ : IsStop ℱ τ) (φ : Lp ℝ 2 (trimMeasureT (μ := μ) T ℱ)) :
-    (itoProcessCLM hB T t hBmeas (stepKernel T N hBmeas hτ φ) : Ω → ℝ)
+    (itoProcessCLM hB T t (stepKernel T N hBmeas hτ φ) : Ω → ℝ)
       =ᵐ[μ] fun ω ↦ itoContinuousMod T hBmeas φ (min (gridStop T N τ ω) t) ω := by
   have hmod : ∀ k ∈ Finset.range (N + 1),
       (fun ω ↦ itoContinuousMod T hBmeas φ (min (gridPt T N k) t) ω)
-        =ᵐ[μ] itoProcessCLM hB T (min (gridPt T N k) t) hBmeas φ :=
+        =ᵐ[μ] itoProcessCLM hB T (min (gridPt T N k) t) φ :=
     fun k _ ↦ itoContinuousMod_modification hB T hBmeas hBcont φ ((min_le_right _ _).trans htT)
   have hall := (Filter.eventually_all_finset (Finset.range (N + 1))).mpr hmod
   have hM0 := itoContinuousMod_modification hB T hBmeas hBcont φ (zero_le : (0 : ℝ≥0) ≤ T)
-  rw [itoProcessCLM_zero_time hB T hBmeas φ] at hM0
+  rw [itoProcessCLM_zero_time hB T φ] at hM0
   filter_upwards [itoProcessCLM_stepKernel hB T t htT hN hBmeas hτ φ, hall, hM0,
     Lp.coeFn_zero ℝ 2 μ] with ω h1 h2 h3 h4
   rw [h1]
   have hg : ∀ k ∈ Finset.range N, gridFactor T N k τ ω *
-      (itoProcessCLM hB T (min (gridPt T N (k + 1)) t) hBmeas φ ω
-        - itoProcessCLM hB T (min (gridPt T N k) t) hBmeas φ ω)
+      (itoProcessCLM hB T (min (gridPt T N (k + 1)) t) φ ω
+        - itoProcessCLM hB T (min (gridPt T N k) t) φ ω)
       = (if gridPt T N k < τ ω then (1 : ℝ) else 0) *
         ((fun j ↦ itoContinuousMod T hBmeas φ (min (gridPt T N j) t) ω) (k + 1)
           - (fun j ↦ itoContinuousMod T hBmeas φ (min (gridPt T N j) t) ω) k) := by
@@ -667,23 +676,23 @@ continuous version of the integral evaluated at the random time `t ∧ τ`. -/
 theorem itoProcessCLM_stopKernel (T t : ℝ≥0) (htT : t ≤ T) (hBmeas : ∀ u, Measurable (B u))
     (hBcont : ∀ ω, Continuous fun u : ℝ≥0 ↦ B u ω) {τ : Ω → ℝ≥0} (hτ : IsStop ℱ τ)
     (φ : Lp ℝ 2 (trimMeasureT (μ := μ) T ℱ)) :
-    (itoProcessCLM hB T t hBmeas (stopKernel T hτ φ) : Ω → ℝ)
+    (itoProcessCLM hB T t (stopKernel T hτ φ) : Ω → ℝ)
       =ᵐ[μ] fun ω ↦ itoContinuousMod T hBmeas φ (min t (τ ω)) ω := by
   rcases eq_or_lt_of_le (zero_le : (0 : ℝ≥0) ≤ t) with ht0 | ht0
   · subst ht0
     have h1 := itoContinuousMod_modification hB T hBmeas hBcont φ (zero_le : (0 : ℝ≥0) ≤ T)
-    rw [itoProcessCLM_zero_time hB T hBmeas φ] at h1
-    rw [itoProcessCLM_zero_time hB T hBmeas]
+    rw [itoProcessCLM_zero_time hB T φ] at h1
+    rw [itoProcessCLM_zero_time hB T]
     filter_upwards [h1] with ω hω
     rw [min_eq_left (zero_le : (0 : ℝ≥0) ≤ τ ω), hω]
   have hT : 0 < T := lt_of_lt_of_le ht0 htT
-  have hF : Tendsto (fun n : ℕ ↦ itoProcessCLM hB T t hBmeas (stepKernel T (n + 1) hBmeas hτ φ))
-      atTop (𝓝 (itoProcessCLM hB T t hBmeas (stopKernel T hτ φ))) :=
-    ((itoProcessCLM hB T t hBmeas).continuous.tendsto _).comp (tendsto_stepKernel T hBmeas hτ φ)
+  have hF : Tendsto (fun n : ℕ ↦ itoProcessCLM hB T t (stepKernel T (n + 1) hBmeas hτ φ))
+      atTop (𝓝 (itoProcessCLM hB T t (stopKernel T hτ φ))) :=
+    ((itoProcessCLM hB T t).continuous.tendsto _).comp (tendsto_stepKernel T hBmeas hτ φ)
   have : Fact ((1 : ℝ≥0∞) ≤ 2) := ⟨by norm_num⟩
   obtain ⟨ns, hns, hae⟩ := (tendstoInMeasure_of_tendsto_Lp hF).exists_seq_tendsto_ae
   have hstep : ∀ᵐ ω ∂μ, ∀ n : ℕ,
-      (itoProcessCLM hB T t hBmeas (stepKernel T (n + 1) hBmeas hτ φ) : Ω → ℝ) ω
+      (itoProcessCLM hB T t (stepKernel T (n + 1) hBmeas hτ φ) : Ω → ℝ) ω
         = itoContinuousMod T hBmeas φ (min (gridStop T (n + 1) τ ω) t) ω :=
     ae_all_iff.mpr fun n ↦ stepKernel_integral_eq hB T t htT hT (Nat.succ_pos n) hBmeas hBcont hτ φ
   filter_upwards [hae, hstep, itoContinuousMod_continuousOn hB T hBmeas hBcont φ]
@@ -695,7 +704,7 @@ theorem itoProcessCLM_stopKernel (T t : ℝ≥0) (htT : t ≤ T) (hBmeas : ∀ u
       atTop (𝓝 (itoContinuousMod T hBmeas φ (min (τ ω) t) ω)) :=
     ((h3 _ hx0).tendsto).comp (tendsto_nhdsWithin_iff.mpr
       ⟨tendsto_min_gridStop T hT τ ω htT, Eventually.of_forall hmem⟩)
-  have heq : (fun i ↦ (itoProcessCLM hB T t hBmeas (stepKernel T (ns i + 1) hBmeas hτ φ)
+  have heq : (fun i ↦ (itoProcessCLM hB T t (stepKernel T (ns i + 1) hBmeas hτ φ)
       : Ω → ℝ) ω) = fun i ↦ itoContinuousMod T hBmeas φ (min (gridStop T (ns i + 1) τ ω) t) ω :=
     funext fun i => h2 (ns i)
   have h1' := h1
@@ -730,7 +739,7 @@ theorem itoIntegralCLMT_stopKernel (T : ℝ≥0) (hBmeas : ∀ u, Measurable (B 
     (φ : Lp ℝ 2 (trimMeasureT (μ := μ) T ℱ)) :
     (itoIntegralCLMT hB T (stopKernel T hτ φ) : Ω → ℝ)
       =ᵐ[μ] fun ω ↦ itoContinuousMod T hBmeas φ (min T (τ ω)) ω := by
-  rw [← itoProcessCLM_terminal_eq hB T hBmeas]
+  rw [← itoProcessCLM_terminal_eq hB T]
   exact itoProcessCLM_stopKernel hB T T le_rfl hBmeas hBcont hτ φ
 
 end CommonStopping

@@ -38,8 +38,8 @@ Along the way: the level of a continuous path is left-continuous in time
 (`eventually_pathLevel_eq`), so `localItoIntegral` is predictable
 (`isStronglyPredictable_localItoIntegral`), and so is `X`.
 
-Not here: a random starting point, `T = ∞`, and Itô's formula for a continuous semimartingale not
-built from `B`.
+Not here: a random starting point and `T = ∞`. Itô's formula for a continuous semimartingale not
+built from `B` is `ito_formula_isSemimartingaleDecomposition`, on a complete filtration.
 
 ## Main results
 
@@ -177,19 +177,12 @@ open ItoIntegralL2 ItoIntegralBrownian QuadraticVariationL2 ItoIntegralProcessCo
 /-! ### The drift of an unbounded rate -/
 
 /-- **The drift integral is continuous in its upper limit** along a path of the rate continuous on
-`[0, T]`: there it is the drift path of a bounded continuous rate (`continuous_driftPath`). -/
+`[0, T]`. -/
 theorem continuousOn_driftPath {Ω : Type*} {b : ℝ≥0 → Ω → ℝ} {ω : Ω} {T : ℝ≥0}
     (hb : ContinuousOn (fun s ↦ b s ω) (Icc 0 T)) :
-    ContinuousOn (fun t ↦ driftPath b t ω) (Icc 0 T) := by
-  obtain ⟨N, hN⟩ := exists_nat_abs_le_Icc hb
-  set c : ℝ≥0 → Unit → ℝ := fun s _ ↦ clampM N (b (min s T) ω)
-  have hc (u : Unit) : Continuous fun s ↦ c s u :=
-    (continuous_clampM N).comp (hb.comp_continuous (continuous_id.min continuous_const)
-      fun s ↦ ⟨zero_le, min_le_right s T⟩)
-  refine (continuous_driftPath hc (fun s _ ↦ clampM_abs_le (Nat.cast_nonneg N) _)
-    ()).continuousOn.congr fun t ht ↦ setIntegral_congr_fun measurableSet_Ioc fun s hs ↦ ?_
-  have hs' : s ≤ T := hs.2.trans ht.2
-  simp only [c, min_eq_left hs', clampM_eq_self (hN s ⟨zero_le, hs'⟩)]
+    ContinuousOn (fun t ↦ driftPath b t ω) (Icc 0 T) :=
+  continuousOn_setIntegral_Ioc ((hb.integrableOn_compact isCompact_Icc).mono_set
+    Ioc_subset_Icc_self)
 
 /-- **Every drift path of a continuous rate is continuous**, bounded or not. -/
 theorem continuous_driftPath_of_continuous {Ω : Type*} {b : ℝ≥0 → Ω → ℝ} {ω : Ω}
@@ -208,22 +201,12 @@ variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilit
 
 omit [IsProbabilityMeasure μ] in
 include hb_adap hb_cont in
-/-- **The drift path of a continuous adapted rate is predictable**, bounded or not: at each time
-it is the limit of the drift paths of the clipped rates, which are adapted
-(`stronglyMeasurable_driftPath`), and its paths are continuous. -/
+/-- The drift path of a continuous adapted rate is predictable in the natural filtration. -/
 theorem driftPath_isStronglyPredictable_of_continuous :
-    IsStronglyPredictable (natFiltration hBmeas) (driftPath b) := by
-  refine StronglyAdapted.isStronglyPredictable_of_leftContinuous (fun t ↦ ?_)
+    IsStronglyPredictable (natFiltration hBmeas) (driftPath b) :=
+  StronglyAdapted.isStronglyPredictable_of_leftContinuous
+    (stronglyAdapted_driftPath_of_continuous hb_adap hb_cont)
     fun ω _ ↦ (continuous_driftPath_of_continuous (hb_cont ω)).continuousWithinAt
-  have hm (N : ℕ) : StronglyMeasurable[(natFiltration hBmeas t : MeasurableSpace Ω)]
-      (driftPath (clip N b) t) := stronglyMeasurable_driftPath hBmeas
-    (clip_adapted hb_adap N) (clip_continuous hb_cont N) (abs_clip_le N b) t
-  let : MeasurableSpace Ω := natFiltration hBmeas t
-  refine stronglyMeasurable_of_tendsto atTop hm
-    (tendsto_pi_nhds.2 fun ω ↦ tendsto_const_nhds.congr' ?_)
-  filter_upwards [eventually_ge_atTop (pathLevel t fun s ↦ b s ω)] with N hN
-  exact driftPath_congr fun s hs ↦ (clip_eq_self
-    ((abs_le_pathLevel (hb_cont ω).continuousOn s ⟨zero_le, hs.2⟩).trans (Nat.cast_le.2 hN))).symm
 
 include hB hBcont hb_adap hb_cont in
 /-- The Itô process with unbounded coefficients is predictable. -/

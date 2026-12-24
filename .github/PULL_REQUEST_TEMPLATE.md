@@ -24,6 +24,8 @@ Blueprint: thm:<node-label>
       not — a green build alone will still go red on a missing `def` docstring or an unused
       argument. Every `def`, `structure` and `inductive` needs a doc comment.
 - [ ] `./scripts/lean-check.sh MathFinLib/<Layer>/…/<Module>.lean` returns `"success": true`.
+- [ ] For each new foundational result, link a named proof in `MathFinLibExamples/Applications/`
+      that uses the public API to solve a further problem. State the inputs and limits.
 - [ ] Benchmark re-export shim added (or updated) in `benchmarks/*.json`.
 - [ ] Each new module connects to the library: it imports the library objects it reuses (or
       proves its own equal to them), and it is imported by another module or cited by a corpus
@@ -36,7 +38,7 @@ Blueprint: thm:<node-label>
       `metadata.provenance` does not ship.
 - [ ] If the result bears on an entry in `docs/open-problems.md`, that entry is reconciled in the
       same PR — the repo must not list a problem as open and prove it in the same tree.
-- [ ] `docs/coverage.md` row added / updated.
+- [ ] `docs/coverage.md` updated when an entry's status or scope changes.
 - [ ] `python3 -m tools.verify.axiom_audit_gen --write` re-run (regenerates `MathFinLib/AxiomAuditGen.lean`).
 - [ ] `python3 -m tools.verify.ledger status` exits 0 (all entries fresh).
 - [ ] `docker compose -f docker/docker-compose.yml run --rm --entrypoint python3 verify -m pytest tests/ -q` passes.

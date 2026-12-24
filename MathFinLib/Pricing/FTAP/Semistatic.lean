@@ -6,7 +6,7 @@ Authors: Raphael Coelho
 module
 
 public import MathFinLib.Pricing.FTAP.FTAP
-public import Mathlib.InformationTheory.KullbackLeibler.Basic
+public import MathFinLib.Probability.Laws.Entropy.Projection
 
 /-!
 # Semistatic trading and calibration on two dates
@@ -24,18 +24,22 @@ law. A calibrated equivalent martingale measure prices both gains at zero.
 * `SemistaticStrategy`: a stock holding and a static payoff of the terminal stock.
 * `NoSemistaticArbitrage`: absence of arbitrage for bounded predictable holdings and
   integrable static payoffs.
+* `terminalIndicator`: the digital claim of a Borel event of the terminal price.
 
 ## Main results
 
+* `isMinEntropy_calibratedMartingaleMeasures_iff`: the calibrated measure of least entropy as an
+  entropy projection.
 * `integrable_and_integral_semistaticGain`: a calibrated measure prices the gain of
   each admissible semistatic portfolio at zero.
 * `noSemistaticArbitrage_of_calibrated`: an equivalent calibrated martingale measure
   rules out semistatic arbitrage.
+* `map_eq_iff_integral_terminalIndicator`: matching every digital price fixes the terminal law.
 
 ## References
 
 * [M. Nutz, J. Wiesel and L. Zhao, *Martingale Schrödinger Bridges and Optimal
-  Semistatic Portfolios*][NutzWieselZhao2023], equations (1.2)–(1.3).
+  Semistatic Portfolios*][NutzWieselZhao2023], equations (1.2)–(1.5).
 
 ## Tags
 
@@ -61,6 +65,17 @@ def calibratedMartingaleMeasures (𝓕 : Filtration ℕ mΩ) (P : Measure Ω)
 def finiteEntropyCalibratedMartingaleMeasures (𝓕 : Filtration ℕ mΩ) (P : Measure Ω)
     (S : ℕ → Ω → ℝ) (ν : Measure ℝ) : Set (Measure Ω) :=
   {Q ∈ calibratedMartingaleMeasures 𝓕 P S ν | klDiv Q P ≠ ⊤}
+
+/-- A law of least entropy among the calibrated measures, in the sense of `IsMinEntropy`, is a
+calibrated measure of finite entropy that minimises the real number `H(Q | P)` among those. The
+measures in this set are equivalent to `P`, so a minimiser need not exist: the law of least entropy
+among all calibrated martingale laws may charge less than `P`. -/
+theorem isMinEntropy_calibratedMartingaleMeasures_iff {𝓕 : Filtration ℕ mΩ} {P Q : Measure Ω}
+    {S : ℕ → Ω → ℝ} {ν : Measure ℝ} :
+    IsMinEntropy (calibratedMartingaleMeasures 𝓕 P S ν) P Q ↔
+      Q ∈ finiteEntropyCalibratedMartingaleMeasures 𝓕 P S ν ∧ IsMinOn (fun Q ↦ (klDiv Q P).toReal)
+        (finiteEntropyCalibratedMartingaleMeasures 𝓕 P S ν) Q :=
+  isMinEntropy_iff_isMinOn_toReal
 
 /-- Holdings at the initial date and a static payoff of the terminal price. -/
 structure SemistaticStrategy (Ω : Type*) where
@@ -126,5 +141,26 @@ theorem noSemistaticArbitrage_of_calibrated
   obtain ⟨hint, hzero⟩ := integrable_and_integral_semistaticGain hQ hψ
   exact hQ.1.ac'.ae_le
     ((integral_eq_zero_iff_of_nonneg_ae (hQ.1.ac.ae_le hnonneg) hint).mp hzero)
+
+/-- The digital paying one when the terminal value `X` lies in the Borel set `A`. -/
+noncomputable def terminalIndicator (X : Ω → ℝ) (A : {s : Set ℝ // MeasurableSet s}) : Ω → ℝ :=
+  fun ω ↦ A.1.indicator 1 (X ω)
+
+/-- All Borel digital prices agree with the quoted masses exactly when the marginal agrees
+with the quoted law. -/
+theorem map_eq_iff_integral_terminalIndicator [IsFiniteMeasure Q] [IsFiniteMeasure ν]
+    {X : Ω → ℝ} (hX : Measurable X) :
+    Q.map X = ν ↔ ∀ A, (∫ ω, terminalIndicator X A ω ∂Q) = ν.real A.1 := by
+  have hval (A : {s : Set ℝ // MeasurableSet s}) :
+      (∫ ω, terminalIndicator X A ω ∂Q) = (Q.map X).real A.1 := by
+    change (∫ ω, A.1.indicator (1 : ℝ → ℝ) (X ω) ∂Q) = _
+    rw [← integral_map hX.aemeasurable
+      (measurable_one.indicator A.2).aestronglyMeasurable, integral_indicator_one A.2]
+  refine ⟨fun h A ↦ (hval A).trans (by rw [h]), fun h ↦ ?_⟩
+  ext A hA
+  have := Q.isFiniteMeasure_map X
+  have hr : (Q.map X).real A = ν.real A := (hval ⟨A, hA⟩).symm.trans (h ⟨A, hA⟩)
+  simpa only [measureReal_def, ENNReal.ofReal_toReal (measure_ne_top _ _)] using
+    congrArg ENNReal.ofReal hr
 
 end MathFinLib

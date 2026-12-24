@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho
+Authors: Raphael Coelho, Yang Ye
 -/
 module
 
@@ -32,7 +32,7 @@ underlying `b` is `P(T₀, T₁)` at `T₀` (a.e.) and `ℓ` is the simple forwa
 * A **cap** is its schedule of caplets (`cap`), worth their sum (`value_cap`), hence
   `(1 + δK)` times a strip of bond puts (`value_cap_eq_bondPuts`). A **floor** is the schedule of
   floorlets `δ (K − L)⁺` (`floor`), and a cap less a floor is statically the schedule of swaplets
-  `δ (L − K)` (`cap_sub_floor_equiv`), with no model; in value, in every model with integrable
+  `δ (L − K)` (`mk_cap_sub_floor`), with no model; in value, in every model with integrable
   deflated payoffs, the cap is worth the floor plus the swaplets (`value_cap_sub_floor`).
 * **Black-76.** If `L(T₀, T₁)` is lognormal under the `T₁`-forward measure
   (`forwardMeasure`), the caplet is worth `P(0, T₁) · blackCaplet F K σ T δ`
@@ -152,6 +152,20 @@ theorem HasBondPrice.integrable_discount_mul (h : HasBondPrice Q 𝓕 D X b T₀
     Integrable (fun ω ↦ D T₀ ω * X b T₀ ω) Q :=
   (integrable_condExp (m := 𝓕 T₀) (f := D T₁)).congr h.discount_mul_ae.symm
 
+omit [IsProbabilityMeasure Q] in
+/-- **A discounted bond put is integrable** when the discount factor to its expiry is and the bond
+price is nonnegative: the put pays at most its strike. -/
+theorem HasBondPrice.integrable_discount_mul_bondPut (h : HasBondPrice Q 𝓕 D X b T₀ T₁)
+    (hD : Integrable (D T₀) Q) (hX : ∀ᵐ ω ∂Q, 0 ≤ X b T₀ ω) {k : ℝ} (hk : 0 ≤ k) :
+    Integrable (fun ω ↦ D T₀ ω * max (k - X b T₀ ω) 0) Q := by
+  have hm : AEStronglyMeasurable (X b T₀) Q :=
+    ((((stronglyMeasurable_condExp.mono (𝓕.le T₀)).aestronglyMeasurable.aemeasurable.div
+      hD.aemeasurable).aestronglyMeasurable).congr h.bond_eq.symm)
+  refine hD.mul_bdd (c := k)
+    ((aestronglyMeasurable_const.sub hm).sup aestronglyMeasurable_const) (hX.mono fun ω hω ↦ ?_)
+  rw [Real.norm_of_nonneg (le_max_right _ _)]
+  exact max_le (sub_le_self _ hω) hk
+
 /-- **The tower property**: `𝔼[D T₀ · P(T₀, T₁)] = P(0, T₁)`, the zero curve. -/
 theorem HasBondPrice.integral_discount (h : HasBondPrice Q 𝓕 D X b T₀ T₁) :
     ∫ ω, D T₀ ω * X b T₀ ω ∂Q = zeroCurve Q D T₁ := by
@@ -221,7 +235,7 @@ omit [IsProbabilityMeasure Q] in
 /-- **Cap–floor parity, in value**: in every model in which each caplet's and each floorlet's
 discounted payoff is integrable, a cap is worth the floor plus the schedule of swaplets
 `δ (L − K)`. The pointwise identity `(L − K)⁺ − (K − L)⁺ = L − K` is the static parity
-`cap_sub_floor_equiv`; `Contract.value_payFlows_sub` carries it to values, so no integrability of
+`mk_cap_sub_floor`; `Contract.value_payFlows_sub` carries it to values, so no integrability of
 the swaplets is assumed. -/
 theorem value_cap_sub_floor (ℓ : ℕ → ι) (T : ℕ → ℝ≥0) (δ K : ℝ) (n : ℕ)
     (hcap : ∀ i < n, Integrable

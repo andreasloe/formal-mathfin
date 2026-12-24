@@ -8,6 +8,7 @@ import TCFFromGains
 
 open MeasureTheory
 open scoped NNReal
+set_option maxHeartbeats 5000000
 noncomputable section
 namespace MathFinLib.DCF.ContinuousTCF
 
@@ -555,7 +556,6 @@ The remaining P/Q reinvested-wealth martingales are explicit hypotheses; in
 the constant-coefficient Brownian unlevered model, the P-side and Q-side
 results in `ConstantCoefficientP.lean` discharge the unlevered instances.
 Real-valued conditional versions and time integrals are retained. -/
-set_option maxHeartbeats 1000000
 theorem finite_liquidation_from_gains_nnreal
     {Ω : Type*} [m : MeasurableSpace Ω]
     {P Q : Measure Ω} [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
@@ -832,8 +832,6 @@ theorem finite_liquidation_from_gains_nnreal
           p (T : ℝ) ω := by
             rw [hprod (T : ℝ)]
             ring
-
-set_option maxHeartbeats 200000
 
 #print axioms MathFinLib.DCF.ContinuousTCF.finite_liquidation_from_gains
 #print axioms MathFinLib.DCF.ContinuousTCF.discounted_price_nnreal

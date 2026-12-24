@@ -351,10 +351,9 @@ theorem finite_liquidation_from_gains
       exact condExp_smul (μ := Q) (uplift (-r) 0 s * d s) (V s) (F t)
     filter_upwards [hce, hq s hs] with ω hceω hqω
     have hqω' : q s ω = uplift (-r) t s • Q[V s | F t] ω := hqω
-    change uplift (-r) 0 t * (d s * q s ω) =
-      (uplift (-r) 0 s * d s) * Q[V s | F t] ω
+    change uplift (-r) 0 t * (d s * q s ω) = Q[x s | F t] ω
     rw [hceω, hqω', hsplit s]
-    simp only [smul_eq_mul]
+    simp only [Pi.smul_apply, smul_eq_mul]
     ring
   have hcontqx : ∀ᵐ ω ∂Q, Continuous (fun s => qx s ω) := by
     filter_upwards [hc] with ω hω

@@ -167,12 +167,12 @@ theorem gbmValue_reinvested_martingale_Q_nonneg
     V₀ ρ μ σ hσ T
   have hQ : Martingale
       (fun u : ℝ≥0 ↦ fun ω ↦ V₀ * Real.exp
-        ((μ - ρ - σ ^ 2 / 2) * (u : ℝ) + σ * X u ω))
+        ((μ - ρ - σ ^ 2 / 2) * ((min u T : ℝ≥0) : ℝ) + σ * X (min u T) ω))
       𝓕 Q := hEMM.martingale
   refine ⟨?_, ?_⟩
   · change IsEMM 𝓕 P
       (fun u : ℝ≥0 ↦ fun ω ↦ V₀ * Real.exp
-        ((μ - ρ - σ ^ 2 / 2) * (u : ℝ) + σ * X u ω))
+        ((μ - ρ - σ ^ 2 / 2) * ((min u T : ℝ≥0) : ℝ) + σ * X (min u T) ω))
       T Q
     exact hEMM
   ·

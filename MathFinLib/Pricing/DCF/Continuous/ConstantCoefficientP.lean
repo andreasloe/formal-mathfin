@@ -5,6 +5,7 @@ Authors: Andreas Löffler
 -/
 import FiniteLiquidation
 import MathFinLib.Pricing.FTAP.ContinuousFTAP
+import MathFinLib.Pricing.Girsanov
 import MathFinLib.Probability.Brownian.Ito.ItoFormulaGBM
 
 /-!
@@ -130,6 +131,78 @@ theorem gbmValue_reinvested_martingale {Ω : Type*} {m : MeasurableSpace Ω} {P 
         rw [← Real.exp_add, ← Real.exp_add]
     _ = _ := by ring
 
+/-- **Finite-horizon Q-side result on nonnegative times.** Set `ρ = r - d` and
+tilt `P` by the constant Girsanov density with market price of risk
+`(μ - ρ) / σ`. On the same probability space, filtration, and ex-dividend
+value process as the P-side result, the discounted value is an EMM up to `T`,
+and the reinvested wealth stopped at `T` is a true Q-martingale on `ℝ≥0`.
+
+This statement is deliberately indexed by `ℝ≥0`: the existing DCF
+`finite_liquidation_from_gains` asks for a martingale indexed by all of `ℝ`.
+The shared `gbmValue` extension to negative times uses the P-drift `μ`,
+which does not in general give the Q-martingale on negative times when
+`μ ≠ r - d`. -/
+theorem gbmValue_reinvested_martingale_Q_nonneg
+    {Ω : Type*} {m : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P]
+    {𝓕 : Filtration ℝ≥0 m} [SigmaFiniteFiltration P 𝓕]
+    {X : ℝ≥0 → Ω → ℝ} [IsFilteredPreBrownian X 𝓕 P]
+    (V₀ μ σ d r t : ℝ) (hσ : σ ≠ 0) (T : ℝ≥0) :
+    let ρ := r - d
+    let Q := P.withDensity fun ω ↦ ENNReal.ofReal
+      (Real.exp (-((μ - ρ) / σ) * X T ω - ((μ - ρ) / σ) ^ 2 * (T : ℝ) / 2))
+    IsEMM 𝓕 P
+        (fun u : ℝ≥0 ↦ fun ω ↦ V₀ * Real.exp
+          ((μ - ρ - σ ^ 2 / 2) * (u : ℝ) + σ * X u ω))
+        T Q ∧
+      Martingale
+        (fun u : ℝ≥0 ↦
+          (uplift (-(fun _ : ℝ ↦ r)) t (min (u : ℝ) T) /
+            uplift (-(fun _ : ℝ ↦ d)) t (min (u : ℝ) T)) •
+            gbmValue V₀ μ σ X (min (u : ℝ) T))
+        𝓕 Q := by
+  dsimp only
+  let ρ : ℝ := r - d
+  let Q : Measure Ω := P.withDensity fun ω ↦ ENNReal.ofReal
+    (Real.exp (-((μ - ρ) / σ) * X T ω - ((μ - ρ) / σ) ^ 2 * (T : ℝ) / 2))
+  have hEMM := bs_discounted_isEMM (P := P) (𝓕 := 𝓕) (X := X)
+    V₀ ρ μ σ hσ T
+  have hQ : Martingale
+      (fun u : ℝ≥0 ↦ fun ω ↦ V₀ * Real.exp
+        ((μ - ρ - σ ^ 2 / 2) * (u : ℝ) + σ * X u ω))
+      𝓕 Q := hEMM.martingale
+  refine ⟨hEMM, ?_⟩
+  have hscaled := hQ.smul (Real.exp (ρ * t))
+  convert hscaled using 1
+  funext u ω
+  rw [uplift_neg_const r t (min (u : ℝ) T),
+    uplift_neg_const d t (min (u : ℝ) T)]
+  simp only [Pi.smul_apply, smul_eq_mul]
+  rw [show min (u : ℝ) T = ((min u T : ℝ≥0) : ℝ) by simp, gbmValue_coe]
+  set v : ℝ := (min u T : ℝ)
+  have hratio : Real.exp (-r * (v - t)) / Real.exp (-d * (v - t)) =
+      Real.exp (-ρ * (v - t)) := by
+    rw [← Real.exp_sub]
+    congr 1
+    dsimp [ρ]
+    ring
+  rw [hratio]
+  calc
+    Real.exp (-ρ * (v - t)) *
+        (V₀ * Real.exp ((μ - σ ^ 2 / 2) * v + σ * X (min u T) ω))
+        = V₀ * Real.exp
+          (-ρ * (v - t) + ((μ - σ ^ 2 / 2) * v + σ * X (min u T) ω)) := by
+            rw [mul_left_comm, ← Real.exp_add]
+    _ = V₀ * Real.exp
+          (ρ * t + ((μ - ρ - σ ^ 2 / 2) * v + σ * X (min u T) ω)) := by
+            congr 2
+            dsimp [v]
+            ring
+    _ = Real.exp (ρ * t) *
+          (V₀ * Real.exp ((μ - ρ - σ ^ 2 / 2) * (min u T : ℝ) +
+            σ * X (min u T) ω)) := by
+            rw [← Real.exp_add]
+            ring
+
 /-- `μ` is the relative drift of `gbmValue`: by `ito_formula_gbm`,
 `dV = σ V dB + μ V dt` on `[0, T]`, with `V` the ex-dividend value. -/
 theorem gbmValue_relative_drift {Ω : Type*} {m : MeasurableSpace Ω} {P : Measure Ω}
@@ -165,5 +238,6 @@ end MathFinLib.DCF.ContinuousTCF
 #print axioms MathFinLib.DCF.ContinuousTCF.uplift_neg_cost_div
 #print axioms MathFinLib.DCF.ContinuousTCF.martingale_stopped_real
 #print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_reinvested_martingale
+#print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_reinvested_martingale_Q_nonneg
 #print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_relative_drift
 #print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_discounted_price

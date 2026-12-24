@@ -373,7 +373,7 @@ theorem finite_liquidation_from_gains
         qx s =ᵐ[Q] Q[x s | F t] ∧ y s =ᵐ[Q] Q[v s | F t] := by
     intro s hs
     exact ⟨(hintegrable s hs).1, (hintegrable s hs).2, hqflow s hs, hy s hs⟩
-  have hcut₀ := tcf_from_gains_real ht0 ht
+  have hcut₀ := MathFinLib.DCF.Continuous.tcf_from_gains_real ht0 ht
     (by simpa [v, Pi.smul_apply, smul_eq_mul] using hQgain)
     ha hi x qx y b hb hcont hA' hpath' hs hf
   have hterminalCond :

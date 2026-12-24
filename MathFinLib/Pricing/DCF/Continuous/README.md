@@ -2,9 +2,9 @@
 
 We study discounted cash flow valuation in continuous time under market-value financing. The main model has finite lifetime, a common liquidation payment and deterministic unlevered payout yield. We distinguish assumptions about the market from conclusions of the valuation argument.
 
-**Current status.** The Lean sources establish the conditional gains equation, conditional integration, the adjusted risk-neutral cutoff and, under additional hypotheses, finite-life WACC valuation and the deterministic ratio of levered to unlevered value. The local TCF and WACC cost adjustments are established at the scalar level. GitHub Actions compiled all seven continuous DCF files, including `finite_liquidation_common_market`, at commit `dd706e8a`; its axiom report for that theorem lists only `propext`, `Classical.choice` and `Quot.sound`. This verifies the formal proof under its hypotheses, not the derivation of those hypotheses from a unified market. The corresponding APV and FTE results remain to be developed. See Section 8 for the exact dependencies and open steps.
+**Current status.** The Lean sources establish the conditional gains equation, conditional integration, the adjusted risk-neutral cutoff and, under explicit market and regularity hypotheses, finite-life WACC valuation and the deterministic ratio of levered to unlevered value. The local TCF and WACC cost adjustments are established at the scalar level. GitHub Actions run `51601843160` compiled all seven continuous DCF files at commit `adcc5670`; the new gains-to-liquidation theorem and its cutoff helpers have axiom reports containing only `propext`, `Classical.choice` and `Quot.sound`, with no `sorryAx`. The cutoff is now derived from the discounted-gains EMM and conditional-payment results rather than assumed. The proof still assumes the EMM, true reinvested-wealth martingales and terminal-payment relationship; it does not construct these from primitive market dynamics. APV and FTE remain to be developed. See Section 8 for the exact dependencies and open steps.
 
-[Work plan](PR_DRAFT.md) · [Research notes](PaperNotes.md). This is a separate development from the merged discrete-time theory. The original scalar results were checked locally; a fresh build of the entire continuous development has not been verified here.
+[Work plan](PR_DRAFT.md) · [Research notes](PaperNotes.md). This is a separate development from the merged discrete-time theory. The continuous DCF workflow verifies the seven research modules listed in Section 8; it is not a build of the entire library.
 
 ## Market prices before costs of capital
 
@@ -451,13 +451,16 @@ extension of y satisfying y' = -q - b y on the interval.
 `tcf_from_gains` combines these steps with the EMM assumption,
 the pathwise cumulative payment representation and the scalar integrating
 factor. It establishes the adjusted Q-cutoff, including the terminal
-conditional price. Thus the Q-side bridge from gains to the scalar
-calculus is already present in source, subject to the stated regularity
-hypotheses.
+conditional price. The real-time variants `value_of_flow_real` and
+`tcf_from_gains_real` provide the same bridge on an `ℝ` time domain, with
+date-zero-discounted values and payments and without imposing zero terminal
+value. These fixed-date identities use the supplied conditional versions,
+integrability and conditional-Fubini hypotheses.
 
 **Open.** Verify the measurability, integrability and continuous-version
-hypotheses in the intended Brownian model. Relate the date-zero discounting
-used in this theorem to valuation-date normalization. Establish the
+hypotheses in a primitive market model. The real-time finite-liquidation
+bridge below explicitly converts date-zero to date-t discounting; no
+Brownian assumption is needed for that conditional argument. Establish the
 economic financing and tax assumptions explicitly; a deterministic debt
 ratio alone does not establish risk-free debt.
 
@@ -472,7 +475,7 @@ additionally assumes termwise P/Q pricing equivalence.
 
 [FiniteLiquidation.lean](FiniteLiquidation.lean):
 `finite_unique`, `finite_wacc`, `liquidation_from_cutoff`,
-`finite_liquidation_common_market`.
+`finite_liquidation_common_market`, `finite_liquidation_from_gains`.
 The first proves uniqueness for a fixed terminal value by comparing
 cutoff identities. The second assumes matching discounted unlevered
 means, the levered mean ODE and the common terminal value. It constructs
@@ -530,18 +533,49 @@ the corresponding P-side WACC formula are conclusions, not hypotheses.
 The theorem is pointwise at the fixed valuation date `t`; it does not
 establish a process-level proportionality.
 
-**Verified proof status.** The continuous DCF workflow compiled all seven
-files at `dd706e8a`. The new theorem's axiom report is exactly
-`[propext, Classical.choice, Quot.sound]`. This is a compilation and axiom
-check only; the mathematical bridge below remains open.
+**Status of `finite_liquidation_common_market`.** This earlier corollary
+assumes the adjusted Q-cutoff `hcut`. The new
+`finite_liquidation_from_gains` theorem derives that identity: it applies
+`tcf_from_gains_real` to the date-zero-discounted gains EMM, converts the
+resulting terminal conditional price using the common pre-distribution
+payment, and explicitly factors the date-zero discount into the date-t
+discount. It then invokes the finite-liquidation corollary.
 
-**Open.** Derive `hcut` from the EMM for discounted gains with compatible
-discounting and conditional versions; derive the two reinvested-wealth
-martingales from primitive price dynamics; and construct the common finite-
-horizon Brownian market that justifies them, including equivalence of P and
-Q. A simultaneous process identity requires an additional common-version
-argument. Positivity for signed payout rates is not established by the
-existing nonnegative-yield theorem.
+**Hypothesis classification for `finite_liquidation_from_gains`.**
+
+- **Economic/model inputs:** deterministic payout yield `d`, deterministic
+  tax-saving coefficient `b`, and a common pre-distribution terminal
+  payment.
+- **Market inputs:** Q is an equivalent martingale measure for the
+  date-zero-discounted levered gains process, and the reinvested-wealth
+  processes are true martingales under both P and Q. Thus P and Q are
+  equivalent here, not merely related by one-way absolute continuity. No
+  FTAP, EMM construction, or derivation of the true-martingale properties
+  from primitive price dynamics is proved.
+- **Mathematical consequences:** the adjusted Q-cutoff is derived from the
+  gains equation and conditional-payment theorem; it is not assumed under
+  another name. The fixed-date proportionality and P-side WACC identity
+  follow. Neither desired valuation equivalence nor proportionality is an
+  input.
+- **Technical conditions:** the cumulative-payment integral
+  representation, pathwise interval integrability, section integrability,
+  conditional Fubini on event-restricted product measures, and continuous
+  versions of conditional means. The time-zero and time-t discount
+  normalizations are related explicitly. The conclusion remains a
+  fixed-date almost-sure identity, not a simultaneous process identity.
+
+**Verified proof status.** Workflow run `51601843160` compiled all seven
+continuous DCF files at `adcc5670` and passed the `sorryAx` check. The
+axiom reports for `value_of_flow_real`, `tcf_from_gains_real` and
+`finite_liquidation_from_gains` contain exactly
+`[propext, Classical.choice, Quot.sound]`.
+
+**Open.** Construct a common finite-horizon market and derive the EMM and
+true reinvested-wealth martingales from primitive price dynamics; justify
+the conditional regularity and terminal-payment assumptions in that model.
+A simultaneous process identity needs a common-version argument.
+Positivity for signed payout rates is not established by the existing
+nonnegative-yield theorem. APV and FTE remain outside this step.
 
 ### 8.6. Capital costs and valuation methods
 

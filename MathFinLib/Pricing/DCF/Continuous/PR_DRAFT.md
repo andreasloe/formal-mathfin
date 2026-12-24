@@ -30,14 +30,14 @@ with the short-period limit of the discrete Miles–Ezzell TCF adjustment.
 The current sources contain proofs of the following conditional results:
 
 - ContinuousGains and ConditionalPayments: cutoff valuation from discounted gains, conditional Fubini, and the conditional mean differential equation under integrability and continuous-version hypotheses.
-- TCFFromGains: the adjusted risk-neutral cutoff from the gains equation.
-- FiniteLiquidation: termwise pricing equivalence under the two unlevered reinvested-wealth martingale assumptions, finite-life WACC valuation including liquidation, and a deterministic value multiple.
+- TCFFromGains: the adjusted risk-neutral cutoff from the gains equation, including real-time variants on a general filtered probability space.
+- FiniteLiquidation: termwise pricing equivalence under the two unlevered reinvested-wealth martingale assumptions, finite-life WACC valuation including liquidation, a deterministic value multiple, and `finite_liquidation_from_gains`, which derives the adjusted cutoff from the discounted-gains EMM and conditional-payment results.
 - ContinuousTCF and FiniteLiquidation: scalar TCF and WACC cost adjustments under the stated drift and payout hypotheses.
 - TCFUniqueness: the infinite-horizon uniqueness and transversality analysis.
 
-The remaining task is to assemble these results in a common stochastic market, justify the martingale and regularity assumptions, connect pre-liquidation prices to terminal distributions, and derive the process-level drift relation. A levered P-side TCF valuation including liquidation and the corresponding APV and FTE results remain to be developed. The scalar zero-terminal-value theorem is a separate special case. The short-period limit concerns rates, not processes.
+`finite_liquidation_from_gains` now connects the Q-side discounted-gains and conditional-payment results to finite liquidation, and combines them with the existing market-level valuation result. This theorem still takes the gains EMM, the P- and Q-reinvested-wealth martingales, and the common terminal payment as hypotheses; their economic derivation and the regularity assumptions remain open. Deriving a process-level drift relation, a levered P-side TCF valuation including liquidation, and the corresponding APV and FTE results are also future work. The scalar zero-terminal-value theorem is a separate special case. The short-period limit concerns rates, not processes.
 
-See [README.md](README.md), especially Section 8, for the mathematical inventory. Presence of proofs in source does not certify a fresh successful build.
+See [README.md](README.md), especially Section 8, for the mathematical inventory. Workflow run `51601843160` compiled the seven continuous DCF research modules at commit `adcc5670`; this does not certify the full library build or the derivation of the theorem's market assumptions.
 
 ## Completion plan — internal, not part of the proposed PR text
 
@@ -63,7 +63,7 @@ Review the seven core modules in the current library directory:
 | TCFUniqueness.lean | Uniqueness and infinite-lifetime counterexample |
 
 - [x] Prepare the English-language mathematical inventory in README.md, Section 8, ordered by economic logic and distinguishing Lean results, mathematical arguments and open steps.
-- [ ] Verify the inventory against the target toolchain and update it as the market-level proofs are completed.
+- [x] Verify the inventory and the seven continuous DCF modules against the target toolchain; update it as market-level proofs are completed. Workflow run `51601843160` passed at commit `adcc5670`.
 
 ### 3. Intended argument
 
@@ -87,18 +87,18 @@ D_t=l_t V_t^l.
 
 ### 4. Remaining mathematical work and review
 
-- [ ] Specify a common finite-horizon market and a common equivalent martingale measure for both firms; use a direct Brownian model to justify the required true martingales and conditional regularity.
-- [ ] Derive the adjusted Q-cutoff from discounted gains and conditional integration, then connect it to finite liquidation with compatible discount conventions, time types and conditional versions. `finite_liquidation_common_market` currently assumes this cutoff rather than deriving it.
+- [ ] Specify a common finite-horizon market and derive or justify a common equivalent martingale measure for both firms; derive the required true martingales and conditional regularity from appropriate primitive assumptions. Brownian motion is not needed for the cutoff-derivation step completed here.
+- [x] Derive the adjusted Q-cutoff from the discounted-gains EMM and conditional-payment results, and combine it with finite liquidation using compatible discount conventions, real time, conditional versions and the common terminal payment. `finite_liquidation_from_gains` supplies this result; `finite_liquidation_common_market` remains the lower-level corollary whose input is `hcut`.
 - [ ] Model the terminal distribution explicitly and justify the process-level deterministic value ratio and drift relation.
 - [ ] Establish levered P-side TCF valuation including liquidation, and develop APV and FTE valuation and their equivalence under explicit hypotheses.
 - [ ] Keep the deterministic unlevered payout yield as an explicit assumption of the main model; distinguish its motivation from a formal derivation.
 
-- [ ] Classify every hypothesis as an economic modeling assumption, a consequence of the market model, or a technical proof condition.
-- [x] Verify `finite_liquidation_common_market` on the target Lean toolchain and inspect its axiom report. CI compiled all seven continuous DCF files at `dd706e8a`; this theorem uses only `propext`, `Classical.choice` and `Quot.sound`. The result is conditional on `hcut`.
-- [ ] Trace the dependencies between discounted-gains martingales, conditional expectations, conditional integration, termwise pricing and the valuation formulas. Identify assumptions that can be discharged by existing lemmas.
+- [x] Classify the hypotheses of the gains-to-liquidation theorem as economic/model inputs, market assumptions, mathematical consequences and technical proof conditions in README.md, Section 8.5.
+- [x] Verify `finite_liquidation_from_gains` and all seven continuous DCF files on the target Lean toolchain; inspect its axiom report. Workflow run `51601843160` passed at `adcc5670`. The theorem and its cutoff helpers use only `propext`, `Classical.choice` and `Quot.sound`; the workflow also rejects `sorryAx`.
+- [x] Trace the dependencies between discounted-gains martingales, conditional expectations, conditional integration, termwise pricing and finite-liquidation valuation. The Q-cutoff is derived; the EMM, reinvested-wealth martingales, terminal equality and regularity conditions remain hypotheses.
 - [ ] Check whether the Miles–Ezzell adjustment, deterministic unlevered payout yield and finite liquidation form a complete argument, including the terminal conditions.
 - [ ] Distinguish deterministic capital costs from deterministic payout yields and avoid assuming the desired valuation equivalence in its proof.
-- [ ] Verify which results are formally proved and which remain conditional. Successful compilation alone does not establish that the economic argument is complete.
+- [x] Distinguish the verified formal results from the remaining economic and market foundations in README.md, Section 8. Successful compilation does not establish that the economic assumptions follow from a primitive market.
 
 ### 5. Upstream preparation
 

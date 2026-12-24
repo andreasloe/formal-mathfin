@@ -304,7 +304,7 @@ theorem liquidation_from_cutoff_nnreal {Ω : Type*} [m : MeasurableSpace Ω]
     refine (ae_ball_iff hD).2 ?_
     intro s hs
     have hu := hsub hs
-    have hs0 : 0 ≤ s := (t : ℝ).coe_nonneg.trans hu.1
+    have hs0 : 0 ≤ s := t.coe_nonneg.trans hu.1
     have hts : t ≤ s.toNNReal := by
       change (t : ℝ) ≤ (s.toNNReal : ℝ)
       rw [Real.coe_toNNReal _ hs0]
@@ -664,11 +664,9 @@ theorem finite_liquidation_from_gains_nnreal
       Real.exp_add]
   have hqflow (s : ℝ) (hs : s ∈ Set.Icc (t : ℝ) (T : ℝ)) :
       qx s =ᵐ[Q] Q[x s | F t] := by
-    have hs0 : 0 ≤ s := (t : ℝ).coe_nonneg.trans hs.1
     have hx : x s = (uplift (-rfun) 0 s * d) • V s.toNNReal := by
       funext ω
       simp only [x, Pi.smul_apply, smul_eq_mul]
-      rw [Real.coe_toNNReal _ hs0]
       ring
     have hce : Q[x s | F t] =ᵐ[Q]
         fun ω => (uplift (-rfun) 0 s * d) • Q[V s.toNNReal | F t] ω := by

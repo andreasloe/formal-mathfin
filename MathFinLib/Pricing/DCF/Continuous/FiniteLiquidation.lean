@@ -377,7 +377,6 @@ theorem finite_liquidation_from_gains
     (by
       convert hQgain using 1
       ext s ω
-      simp [v, Pi.smul_apply, smul_eq_mul]
     )
     ha hi x qx y b hb hcont hA' hpath' hs hf
   have hterminalCond :

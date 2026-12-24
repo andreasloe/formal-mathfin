@@ -7,6 +7,7 @@ import ContinuousTCF
 import TCFFromGains
 
 open MeasureTheory
+open scoped NNReal
 noncomputable section
 namespace MathFinLib.DCF.ContinuousTCF
 
@@ -161,6 +162,33 @@ theorem discounted_price {Ω : Type*} [m : MeasurableSpace Ω]
   rw [← hw]
   field_simp
 
+/-- Nonnegative-time version of `discounted_price`. The stochastic value and
+filtration are indexed by `ℝ≥0`; only deterministic discounting uses `ℝ`. -/
+theorem discounted_price_nnreal {Ω : Type*} [m : MeasurableSpace Ω]
+    {M : Measure Ω} [IsProbabilityMeasure M] {F : Filtration ℝ≥0 m}
+    (V : ℝ≥0 → Ω → ℝ) (d k : ℝ → ℝ) {t s T : ℝ≥0}
+    (ht : t ≤ s) (hs : s ≤ T)
+    (hm : Martingale
+      (fun u : ℝ≥0 =>
+        (uplift (-k) (t : ℝ) ((min u T : ℝ≥0) : ℝ) /
+          uplift (-d) (t : ℝ) ((min u T : ℝ≥0) : ℝ)) • V (min u T))
+      F M) :
+    (uplift (-k) (t : ℝ) (s : ℝ)) • M[V s | F t] =ᵐ[M]
+      (uplift (-d) (t : ℝ) (s : ℝ)) • V t := by
+  have h := hm.2 t s ht
+  simp only [min_eq_left hs, min_eq_left (ht.trans hs)] at h
+  have hi : uplift (-k) (t : ℝ) (t : ℝ) /
+      uplift (-d) (t : ℝ) (t : ℝ) = 1 := by simp [uplift]
+  rw [hi, one_smul] at h
+  have he := (condExp_smul (μ := M)
+    (uplift (-k) (t : ℝ) (s : ℝ) / uplift (-d) (t : ℝ) (s : ℝ))
+    (V s) (F t)).symm.trans h
+  filter_upwards [he] with ω hw
+  simp only [Pi.smul_apply, smul_eq_mul] at hw ⊢
+  have hn : uplift (-d) (t : ℝ) (s : ℝ) ≠ 0 := (Real.exp_pos _).ne'
+  rw [← hw]
+  field_simp
+
 
 /-- The same version prices each unlevered payment under either measure.
 Choose c = d s for the rate before T and c = 1 for liquidation at T. -/
@@ -239,6 +267,99 @@ theorem liquidation_from_cutoff {Ω : Type*} [m : MeasurableSpace Ω]
     rw [Set.uIcc_of_le ht] at hs
     dsimp only
     rw [EQ s hs]
+
+/-- Nonnegative-time counterpart of `liquidation_from_cutoff`. The value
+process and filtration use `ℝ≥0`; conditional-price versions and interval
+integrals retain their natural real-time arguments. -/
+theorem liquidation_from_cutoff_nnreal {Ω : Type*} [m : MeasurableSpace Ω]
+    {P Q : Measure Ω} [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
+    {F : Filtration ℝ≥0 m} (hQP : Q ≪ P)
+    (V : ℝ≥0 → Ω → ℝ) (L : Ω → ℝ) (d k r b : ℝ → ℝ)
+    {t T : ℝ≥0} (ht : t ≤ T) (hd : Continuous d) (hb : Continuous b)
+    (hP : Martingale
+      (fun u : ℝ≥0 =>
+        (uplift (-k) (t : ℝ) ((min u T : ℝ≥0) : ℝ) /
+          uplift (-d) (t : ℝ) ((min u T : ℝ≥0) : ℝ)) • V (min u T)) F P)
+    (hQ : Martingale
+      (fun u : ℝ≥0 =>
+        (uplift (-r) (t : ℝ) ((min u T : ℝ≥0) : ℝ) /
+          uplift (-d) (t : ℝ) ((min u T : ℝ≥0) : ℝ)) • V (min u T)) F Q)
+    (p q : ℝ → Ω → ℝ)
+    (hp : ∀ s ∈ Set.Icc (t : ℝ) (T : ℝ),
+      p s =ᵐ[P] (uplift (-k) (t : ℝ) s) • P[V s.toNNReal | F t])
+    (hq : ∀ s ∈ Set.Icc (t : ℝ) (T : ℝ),
+      q s =ᵐ[Q] (uplift (-r) (t : ℝ) s) • Q[V s.toNNReal | F t])
+    (hc : ∀ᵐ ω ∂Q, Continuous (fun s => p s ω) ∧ Continuous (fun s => q s ω))
+    (hcut : ∀ᵐ ω ∂Q, L ω =
+      (∫ s in (t : ℝ)..(T : ℝ), uplift b (t : ℝ) s * (d s * q s ω)) +
+        uplift b (t : ℝ) (T : ℝ) * q T ω) :
+    ∀ᵐ ω ∂Q, L ω = multiple d b (T : ℝ) (t : ℝ) * V t ω ∧
+      L ω =
+        (∫ s in (t : ℝ)..(T : ℝ), uplift b (t : ℝ) s * (d s * p s ω)) +
+          uplift b (t : ℝ) (T : ℝ) * p T ω := by
+  obtain ⟨D, hD, hsub, hdense⟩ :=
+    TopologicalSpace.exists_countable_dense_subset (Set.Icc (t : ℝ) (T : ℝ))
+  have hall : ∀ᵐ ω ∂Q, ∀ s ∈ D,
+      p s ω = q s ω ∧ q s ω = uplift (-d) (t : ℝ) s * V t ω := by
+    refine (ae_ball_iff hD).2 ?_
+    intro s hs
+    have hu := hsub hs
+    have hs0 : 0 ≤ s := (t : ℝ).coe_nonneg.trans hu.1
+    have hts : t ≤ s.toNNReal := by
+      change (t : ℝ) ≤ (s.toNNReal : ℝ)
+      rw [Real.coe_toNNReal _ hs0]
+      exact hu.1
+    have hsT : s.toNNReal ≤ T :=
+      Real.toNNReal_le_iff_le_coe.mpr hu.2
+    have h₁ := (hp s hu).trans
+      (discounted_price_nnreal V d k hts hsT hP)
+    have h₂ := (hq s hu).trans
+      (discounted_price_nnreal V d r hts hsT hQ)
+    filter_upwards [hQP.ae_le h₁, h₂] with ω h₃ h₄
+    exact ⟨h₃.trans h₄.symm, h₄⟩
+  filter_upwards [hall, hc, hcut] with ω h hw hl
+  have he : Set.EqOn (fun s => p s ω) (fun s => q s ω) D :=
+    fun s hs => (h s hs).1
+  have he' := (he.closure hw.1 hw.2).mono hdense
+  have hv : Set.EqOn (fun s => q s ω)
+      (fun s => uplift (-d) (t : ℝ) s * V t ω) D :=
+    fun s hs => (h s hs).2
+  have hu : Continuous (uplift (-d) (t : ℝ)) :=
+    continuous_iff_continuousAt.mpr fun s =>
+      (uplift_deriv hd.neg (t : ℝ) s).continuousAt
+  have hv' := (hv.closure hw.2 (hu.mul continuous_const)).mono hdense
+  have hT : (T : ℝ) ∈ Set.Icc (t : ℝ) (T : ℝ) :=
+    Set.right_mem_Icc.mpr (show (t : ℝ) ≤ (T : ℝ) from ht)
+  have EQ (s : ℝ) (hs : s ∈ Set.Icc (t : ℝ) (T : ℝ)) :
+      p s ω = q s ω := he' hs
+  have EV (s : ℝ) (hs : s ∈ Set.Icc (t : ℝ) (T : ℝ)) :
+      q s ω = uplift (-d) (t : ℝ) s * V t ω := hv' hs
+  constructor
+  · rw [hl, multiple_formula hd hb, add_mul, ← intervalIntegral.integral_mul_const,
+      EV (T : ℝ) hT]
+    have hm (s : ℝ) :
+        uplift (b - d) (t : ℝ) s =
+          uplift b (t : ℝ) s * uplift (-d) (t : ℝ) s := by
+      simp only [uplift, Pi.sub_apply, Pi.neg_apply, ← Real.exp_add,
+        intervalIntegral.integral_sub (hb.intervalIntegrable _ _)
+          (hd.intervalIntegrable _ _), intervalIntegral.integral_neg]
+      rw [sub_eq_add_neg]
+    rw [hm (T : ℝ), mul_assoc (uplift b (t : ℝ) (T : ℝ))]
+    congr 1
+    apply intervalIntegral.integral_congr
+    intro s hs
+    rw [Set.uIcc_of_le (show (t : ℝ) ≤ (T : ℝ) from ht)] at hs
+    dsimp only
+    rw [EV s hs, hm s]
+    ring
+  · rw [hl, EQ (T : ℝ) hT]
+    congr 1
+    apply intervalIntegral.integral_congr
+    intro s hs
+    rw [Set.uIcc_of_le (show (t : ℝ) ≤ (T : ℝ) from ht)] at hs
+    dsimp only
+    rw [EQ s hs]
+
 
 /-- Conditional corollary of `liquidation_from_cutoff` for the same unlevered
 value process under P and Q. In particular, `hcut` is the adjusted Q-cutoff
@@ -420,7 +541,189 @@ theorem finite_liquidation_from_gains
   exact finite_liquidation_common_market hQgain.ac V (L t) d k r b ht hd hb
     hP hQwealth p q hp hq hc hcut
 
+/-- Nonnegative-time gains-to-liquidation theorem. The same Q is assumed to
+be an equivalent martingale measure for the discounted gains of both firms.
+The remaining P/Q reinvested-wealth martingales are explicit hypotheses; in
+the constant-coefficient Brownian unlevered model, the P-side and Q-side
+results in `ConstantCoefficientP.lean` discharge the unlevered instances.
+Real-valued conditional versions and time integrals are retained. -/
+theorem finite_liquidation_from_gains_nnreal
+    {Ω : Type*} [m : MeasurableSpace Ω]
+    {P Q : Measure Ω} [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
+    {F : Filtration ℝ≥0 m}
+    (V L Aᵁ Aᴸ : ℝ≥0 → Ω → ℝ) (d k r b : ℝ → ℝ)
+    {t T : ℝ≥0} (ht : t ≤ T)
+    (hd : Continuous d) (hb : Continuous b) (hr : Continuous r)
+    (hQmarket :
+      IsEMM F P
+        (MathFinLib.DCF.Continuous.gains
+          (fun s => uplift (-r) 0 (s : ℝ) • V s) Aᵁ) T Q ∧
+      IsEMM F P
+        (MathFinLib.DCF.Continuous.gains
+          (fun s => uplift (-r) 0 (s : ℝ) • L s) Aᴸ) T Q)
+    (ha : StronglyMeasurable[F t] (Aᴸ t)) (hi : Integrable (Aᴸ t) Q)
+    (hA : ∀ s ω, Aᴸ s ω =
+      ∫ z in (0 : ℝ)..(s : ℝ),
+        uplift (-r) 0 z * (d z * V z.toNNReal ω) +
+          b z * (uplift (-r) 0 z * L z.toNNReal ω))
+    (hpath : ∀ ω, IntervalIntegrable
+      (fun z => uplift (-r) 0 z * (d z * V z.toNNReal ω) +
+        b z * (uplift (-r) 0 z * L z.toNNReal ω)) volume 0 (T : ℝ))
+    (hintegrable : ∀ s ∈ Set.Icc (t : ℝ) (T : ℝ),
+      Integrable (fun ω => uplift (-r) 0 s * (d s * V s.toNNReal ω)) Q ∧
+      Integrable (fun ω => uplift (-r) 0 s * L s.toNNReal ω) Q)
+    (y : ℝ → Ω → ℝ)
+    (hy : ∀ s ∈ Set.Icc (t : ℝ) (T : ℝ),
+      y s =ᵐ[Q] Q[uplift (-r) 0 s • L s.toNNReal | F t])
+    (hcy : ∀ᵐ ω ∂Q, Continuous (fun s => y s ω))
+    (p q : ℝ → Ω → ℝ)
+    (hp : ∀ s ∈ Set.Icc (t : ℝ) (T : ℝ),
+      p s =ᵐ[P] (uplift (-k) (t : ℝ) s) • P[V s.toNNReal | F t])
+    (hq : ∀ s ∈ Set.Icc (t : ℝ) (T : ℝ),
+      q s =ᵐ[Q] (uplift (-r) (t : ℝ) s) • Q[V s.toNNReal | F t])
+    (hc : ∀ᵐ ω ∂Q, Continuous (fun s => p s ω) ∧ Continuous (fun s => q s ω))
+    (hterminal : L T =ᵐ[Q] V T)
+    (hf : ∀ u ∈ Set.Icc (t : ℝ) (T : ℝ),
+      let ν := volume.restrict (Set.Ioc (t : ℝ) u)
+      Integrable (fun ω => ∫ s,
+        uplift (-r) 0 s * (d s * V s.toNNReal ω) +
+          b s * (uplift (-r) 0 s * L s.toNNReal ω) ∂ν) Q ∧
+      Integrable (fun ω => ∫ s,
+        uplift (-r) 0 (t : ℝ) * (d s * q s ω) + b s * y s ω ∂ν) Q ∧
+      AEStronglyMeasurable[F t] (fun ω => ∫ s,
+        uplift (-r) 0 (t : ℝ) * (d s * q s ω) + b s * y s ω ∂ν) Q ∧
+      ∀ B, MeasurableSet[F t] B →
+        Integrable (fun z : Ω × ℝ =>
+          uplift (-r) 0 z.2 * (d z.2 * V z.2.toNNReal z.1) +
+            b z.2 * (uplift (-r) 0 z.2 * L z.2.toNNReal z.1))
+          ((Q.restrict B).prod ν) ∧
+        Integrable (fun z : Ω × ℝ =>
+          uplift (-r) 0 (t : ℝ) * (d z.2 * q z.2 z.1) + b z.2 * y z.2 z.1)
+          ((Q.restrict B).prod ν))
+    (hP : Martingale
+      (fun u : ℝ≥0 =>
+        (uplift (-k) (t : ℝ) ((min u T : ℝ≥0) : ℝ) /
+          uplift (-d) (t : ℝ) ((min u T : ℝ≥0) : ℝ)) • V (min u T)) F P)
+    (hQwealth : Martingale
+      (fun u : ℝ≥0 =>
+        (uplift (-r) (t : ℝ) ((min u T : ℝ≥0) : ℝ) /
+          uplift (-d) (t : ℝ) ((min u T : ℝ≥0) : ℝ)) • V (min u T)) F Q) :
+    ∀ᵐ ω ∂Q,
+      L t ω = multiple d b (T : ℝ) (t : ℝ) * V t ω ∧
+      L t ω =
+        (∫ s in (t : ℝ)..(T : ℝ), uplift b (t : ℝ) s * (d s * p s ω)) +
+          uplift b (t : ℝ) (T : ℝ) * p (T : ℝ) ω := by
+  let x : ℝ → Ω → ℝ := fun s ω =>
+    uplift (-r) 0 s * (d s * V s.toNNReal ω)
+  let v : ℝ≥0 → Ω → ℝ := fun s ω => uplift (-r) 0 (s : ℝ) * L s ω
+  let qx : ℝ → Ω → ℝ := fun s ω =>
+    uplift (-r) 0 (t : ℝ) * (d s * q s ω)
+  have hsplit (s : ℝ) :
+      uplift (-r) 0 s = uplift (-r) 0 (t : ℝ) * uplift (-r) (t : ℝ) s := by
+    unfold uplift
+    rw [← intervalIntegral.integral_add_adjacent_intervals
+      ((hr.neg).intervalIntegrable 0 (t : ℝ))
+      ((hr.neg).intervalIntegrable (t : ℝ) s),
+      Real.exp_add]
+  have hqflow (s : ℝ) (hs : s ∈ Set.Icc (t : ℝ) (T : ℝ)) :
+      qx s =ᵐ[Q] Q[x s | F t] := by
+    have hx : x s = (uplift (-r) 0 s * d s) • V s.toNNReal := by
+      funext ω
+      simp only [x, Pi.smul_apply, smul_eq_mul]
+      ring
+    have hce : Q[x s | F t] =ᵐ[Q]
+        fun ω => (uplift (-r) 0 s * d s) • Q[V s.toNNReal | F t] ω := by
+      rw [hx]
+      exact condExp_smul (μ := Q) (uplift (-r) 0 s * d s)
+        (V s.toNNReal) (F t)
+    filter_upwards [hce, hq s hs] with ω hceω hqω
+    change uplift (-r) 0 (t : ℝ) * (d s * q s ω) =
+      Q[x s | F t] ω
+    rw [hceω, hqω, hsplit s]
+    simp only [Pi.smul_apply, smul_eq_mul]
+    ring
+  have hcontqx : ∀ᵐ ω ∂Q, Continuous (fun s => qx s ω) := by
+    filter_upwards [hc] with ω hω
+    exact continuous_const.mul (hd.mul hω.2)
+  have hcont : ∀ᵐ ω ∂Q,
+      Continuous (fun s => qx s ω) ∧ Continuous (fun s => y s ω) :=
+    hcontqx.and hcy
+  have hA' : ∀ s : ℝ≥0, ∀ ω,
+      Aᴸ s ω = ∫ z in (0 : ℝ)..(s : ℝ),
+        x z ω + b z * v z.toNNReal ω := by
+    intro s ω
+    simpa [x, v] using hA s ω
+  have hpath' : ∀ ω, IntervalIntegrable
+      (fun z => x z ω + b z * v z.toNNReal ω) volume 0 (T : ℝ) := by
+    intro ω
+    simpa [x, v] using hpath ω
+  have hs : ∀ s ∈ Set.Icc (t : ℝ) (T : ℝ),
+      Integrable (x s) Q ∧ Integrable (v s.toNNReal) Q ∧
+        qx s =ᵐ[Q] Q[x s | F t] ∧
+        y s =ᵐ[Q] Q[v s.toNNReal | F t] := by
+    intro s hs
+    exact ⟨(hintegrable s hs).1, (hintegrable s hs).2,
+      hqflow s hs, hy s hs⟩
+  have hcut₀ := MathFinLib.DCF.Continuous.tcf_from_gains
+    (t := t) (T := T) ht hQmarket.2 ha hi x qx y b hb hcont hA' hpath' hs hf
+  have hterminalCond :
+      Q[v T | F t] =ᵐ[Q]
+        fun ω => uplift (-r) 0 (T : ℝ) • Q[V T | F t] ω := by
+    have hprice : v T =ᵐ[Q] fun ω => uplift (-r) 0 (T : ℝ) * V T ω := by
+      filter_upwards [hterminal] with ω hω
+      simp only [v, hω]
+    exact (condExp_congr_ae (m := F t) hprice).trans
+      (condExp_smul (μ := Q) (uplift (-r) 0 (T : ℝ)) (V T) (F t))
+  have hterminalQ :
+      Q[v T | F t] =ᵐ[Q]
+        fun ω => uplift (-r) 0 (t : ℝ) * q (T : ℝ) ω := by
+    filter_upwards [hterminalCond, hq (T : ℝ)
+      (Set.right_mem_Icc.mpr (show (t : ℝ) ≤ (T : ℝ) from ht))] with
+      ω hce hqT
+    rw [hce, hqT, hsplit (T : ℝ)]
+    simp only [Pi.smul_apply, smul_eq_mul]
+    ring
+  have hIntegral (ω : Ω) :
+      (∫ s in (t : ℝ)..(T : ℝ), uplift b (t : ℝ) s * qx s ω) =
+        uplift (-r) 0 (t : ℝ) *
+          (∫ s in (t : ℝ)..(T : ℝ),
+            uplift b (t : ℝ) s * (d s * q s ω)) := by
+    rw [← intervalIntegral.integral_const_mul]
+    apply intervalIntegral.integral_congr
+    intro s _
+    dsimp [qx]
+    ring
+  have hcut : ∀ᵐ ω ∂Q,
+      L t ω =
+        (∫ s in (t : ℝ)..(T : ℝ),
+          uplift b (t : ℝ) s * (d s * q s ω)) +
+          uplift b (t : ℝ) (T : ℝ) * q (T : ℝ) ω := by
+    have hDne : uplift (-r) 0 (t : ℝ) ≠ 0 := (Real.exp_pos _).ne'
+    filter_upwards [hcut₀, hterminalQ] with ω hcutω htermω
+    have hcutω' := hcutω
+    rw [hIntegral ω, htermω] at hcutω'
+    have hscaled :
+        uplift (-r) 0 (t : ℝ) * L t ω =
+          uplift (-r) 0 (t : ℝ) *
+            ((∫ s in (t : ℝ)..(T : ℝ),
+              uplift b (t : ℝ) s * (d s * q s ω)) +
+              uplift b (t : ℝ) (T : ℝ) * q (T : ℝ) ω) := by
+      calc
+        uplift (-r) 0 (t : ℝ) * L t ω =
+            uplift (-r) 0 (t : ℝ) *
+              (∫ s in (t : ℝ)..(T : ℝ),
+                uplift b (t : ℝ) s * (d s * q s ω)) +
+              uplift b (t : ℝ) (T : ℝ) *
+                (uplift (-r) 0 (t : ℝ) * q (T : ℝ) ω) := hcutω'
+        _ = _ := by ring
+    exact mul_left_cancel₀ hDne hscaled
+  exact liquidation_from_cutoff_nnreal hQmarket.2.ac V (L t)
+    d k r b ht hd hb hP hQwealth p q hp hq hc hcut
+
 #print axioms MathFinLib.DCF.ContinuousTCF.finite_liquidation_from_gains
+#print axioms MathFinLib.DCF.ContinuousTCF.discounted_price_nnreal
+#print axioms MathFinLib.DCF.ContinuousTCF.liquidation_from_cutoff_nnreal
+#print axioms MathFinLib.DCF.ContinuousTCF.finite_liquidation_from_gains_nnreal
 
 end MathFinLib.DCF.ContinuousTCF
 

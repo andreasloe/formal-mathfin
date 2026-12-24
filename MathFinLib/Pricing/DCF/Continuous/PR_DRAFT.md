@@ -103,11 +103,13 @@ README.md, Section 8.2. Relevant sources include:
   transfer martingale status or integrability.
 - `MathFinLib.DCF.Continuous.gains`, `value_at_cutoff`, and `value_of_flow`
   (`MathFinLib/Pricing/DCF/Continuous/ContinuousGains.lean`), plus
-  `discounted_price`, `payment_version`, and
-  `finite_liquidation_from_gains`
+  `discounted_price`, `discounted_price_nnreal`, `payment_version`,
+  `finite_liquidation_from_gains`, and `finite_liquidation_from_gains_nnreal`
   (`MathFinLib/Pricing/DCF/Continuous/FiniteLiquidation.lean`): existing
-  gains and valuation interfaces; the true reinvested-wealth martingales
-  remain explicit premises.
+  gains and valuation interfaces. The new nonnegative-time theorem explicitly
+  assumes one Q is an EMM for both firms' discounted gains; true
+  reinvested-wealth martingales and conditional-version regularity remain
+  separate premises.
 - `MathFinLib.ItoFormulaAdapted.localItoProcess`,
   `ito_formula_adapted_unbounded_process`,
   `exists_localMartingale_ito_formula`,
@@ -122,16 +124,15 @@ README.md, Section 8.2. Relevant sources include:
   (`MathFinLib/Pricing/FTAP/ContinuousFTAP.lean`): a reusable
   constant-coefficient GBM true-martingale result.
 
-The proposed proof sequence is:
+The current proof sequence and status are:
 
-- [x] First formalize the constant-coefficient Brownian instance by
-  reusing `ito_formula_gbm` and `discountedGBM_isMartingale`, and resolve
-  the `ℝ≥0` Brownian / `ℝ` DCF time-index boundary
-  (`ConstantCoefficientP.lean`: `gbmValue_reinvested_martingale`,
-  `gbmValue_discounted_price`; P-side only, constant coefficients;
-  checked locally with `lake env lean`, standard axioms only; dcf-continuous.yml
-  workflow_dispatch run 51625029482 succeeded on the pushed commit).
-- [x] Construct and verify the constant-coefficient finite-horizon Girsanov EMM and
+- [ ] Migrate the finite-life stochastic interface to nonnegative time while
+  keeping deterministic calculations and continuous conditional versions
+  real-indexed. New declarations include `discounted_price_nnreal`,
+  `liquidation_from_cutoff_nnreal`, and `finite_liquidation_from_gains_nnreal`.
+  They have not yet been compiled by the workflow; no verification status is
+  claimed for this migration.
+- [x] Construct the constant-coefficient finite-horizon Girsanov EMM and
   derive the Q reinvested-wealth martingale on nonnegative times in
   `gbmValue_reinvested_martingale_Q_nonneg`. This uses the same underlying
   space, filtration, and value process as the P-side result; the measure
@@ -139,16 +140,12 @@ The proposed proof sequence is:
   51633885755 passed on commit `7e9fd33c2`; its axiom report contains only
   `propext`, `Classical.choice` and `Quot.sound`. Local compilation is blocked
   because the restored verification image lacks
-  `MathFinLib.Pricing.Girsanov.olean`; only about 274 MB is free, so the
-  dependency is being checked in GitHub Actions instead.
-- [ ] Bridge that Q martingale to the exact all-ℝ premise of
-  `finite_liquidation_from_gains`. The current shared value process extends
-  to negative times with P drift μ, but the Q-discounted process requires
-  drift `r-d`; for nonzero `V₀` and `μ ≠ r-d`, the filtration is fixed at
-  time zero there and this extension cannot be a martingale under both
-  measures. This is a time-index/model-extension obstruction, not a missing finite-horizon
-  Girsanov theorem. Do not claim the existing valuation premise is
-  discharged.
+  `MathFinLib.Pricing.Girsanov.olean`; available disk space is under 300 MB,
+  so no local build is attempted.
+- [ ] Connect the common-market gains theorem to a constant-coefficient
+  economic specialization, including the fixed-date formula with explicit
+  `τ*r*l`, and classify which wealth-martingale hypotheses follow from the
+  Brownian P/Q results versus remain assumptions.
 - [ ] Next test whether the existing Itô product rule and
   `itoProcess_isMartingale` prove the time-varying case from an actual
   square-integrability condition on the discounted stochastic
@@ -172,13 +169,15 @@ Do not begin APV or FTE development as part of this stage.
 ### 5. Remaining mathematical work and review
 
 - [ ] Check whether the explicit continuous unlevered conditional versions supplied by `discounted_price` can discharge `hp`, `hq` and their part of `hc`, while retaining the separate Fubini and levered-version conditions.
-- [x] Derive the adjusted Q-cutoff from discounted gains and conditional integration, and connect it to finite liquidation with compatible discount conventions, time types and conditional versions: `finite_liquidation_from_gains`. The older `finite_liquidation_common_market` still assumes the cutoff.
+- [x] The existing real-indexed `finite_liquidation_from_gains` derives the adjusted Q-cutoff from discounted gains and conditional integration.
+- [ ] Verify the new nonnegative-time `finite_liquidation_from_gains_nnreal`; it states the common-Q EMM assumptions for both firms, while retaining reinvested-wealth martingales and conditional regularity as explicit premises.
 - [ ] Model the terminal distribution explicitly and justify the process-level deterministic value ratio and drift relation.
 - [ ] Keep the deterministic unlevered payout yield as an explicit assumption of the main model; distinguish its motivation from a formal derivation.
 - [ ] For the conventional single-exponential WACC expression, establish interval integrability of k and b or retain the separate factors in the formal statement.
 
 - [ ] Classify every hypothesis as an economic modeling assumption, a consequence of the market model, or a technical proof condition.
-- [x] Verify `finite_liquidation_from_gains` on the target Lean toolchain and inspect its axiom report. CI run 51633885755 compiled the eight continuous DCF files, including the new Q result; both it and `finite_liquidation_from_gains` use only `propext`, `Classical.choice` and `Quot.sound`. Results remain conditional on their market and regularity hypotheses.
+- [x] Verify the legacy `finite_liquidation_from_gains` and constant-coefficient Q-side result; CI run 51633885755 compiled all eight continuous DCF files and reported only `propext`, `Classical.choice` and `Quot.sound`.
+- [ ] Compile and inspect axioms for all new nonnegative-time declarations through `dcf-continuous.yml`.
 - [ ] Trace the dependencies between discounted-gains martingales, conditional expectations, conditional integration, termwise pricing and the valuation formulas. Identify assumptions that can be discharged by existing lemmas.
 - [x] Document the drift-defined cost of capital, general-space Q-side argument, local-versus-true distinction, potential circularity, existing stochastic-analysis infrastructure and discount-factor integrability in README.md Section 8.2 and 8.5; these mathematical arguments are not yet Lean theorems.
 - [ ] Check whether the Miles–Ezzell adjustment, deterministic unlevered payout yield and finite liquidation form a complete argument, including the terminal conditions.

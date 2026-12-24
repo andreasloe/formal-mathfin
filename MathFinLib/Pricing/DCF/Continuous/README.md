@@ -2,7 +2,7 @@
 
 We study discounted cash flow valuation in continuous time under market-value financing. The main model has finite lifetime, a common liquidation payment and deterministic unlevered payout yield. We distinguish assumptions about the market from conclusions of the valuation argument.
 
-**Current status.** The Lean sources establish the conditional gains equation, conditional integration, the adjusted risk-neutral cutoff and, under additional hypotheses, finite-life WACC valuation and the deterministic ratio of levered to unlevered value. The local TCF and WACC cost adjustments are established at the scalar level. A unified stochastic model and the corresponding APV and FTE results remain to be developed. See Section 8 for the exact dependencies and open steps.
+**Current status.** The Lean sources establish the conditional gains equation, conditional integration, the adjusted risk-neutral cutoff and, under additional hypotheses, finite-life WACC valuation and the deterministic ratio of levered to unlevered value. The local TCF and WACC cost adjustments are established at the scalar level. The existing GitHub Actions workflow can compile all seven continuous DCF files; its latest successful run does not include the local `finite_liquidation_common_market` edit, which remains unverified. A unified stochastic model and the corresponding APV and FTE results remain to be developed. See Section 8 for the exact dependencies and open steps.
 
 [Work plan](PR_DRAFT.md) · [Research notes](PaperNotes.md). This is a separate development from the merged discrete-time theory. The original scalar results were checked locally; a fresh build of the entire continuous development has not been verified here.
 
@@ -471,16 +471,17 @@ exp(integral b) and integrate. The zero-terminal-value WACC theorem
 additionally assumes termwise P/Q pricing equivalence.
 
 [FiniteLiquidation.lean](FiniteLiquidation.lean):
-`finite_unique`, `finite_wacc`, `liquidation_from_cutoff`.
+`finite_unique`, `finite_wacc`, `liquidation_from_cutoff`,
+`finite_liquidation_common_market`.
 The first proves uniqueness for a fixed terminal value by comparing
 cutoff identities. The second assumes matching discounted unlevered
 means, the levered mean ODE and the common terminal value. It constructs
 a candidate solution from the deterministic multiple and uses uniqueness.
-The third assumes the two unlevered reinvested-wealth martingales,
-Q absolutely continuous with respect to P, continuous versions of the
-discounted means and the adjusted Q-cutoff. A countable dense set and
-continuity transfer the termwise equality to a common full-measure
-event, after which substitution yields
+`liquidation_from_cutoff` assumes the two unlevered reinvested-wealth
+martingales, Q absolutely continuous with respect to P, continuous
+versions of the discounted means and the adjusted Q-cutoff. A countable
+dense set and continuity transfer the termwise equality to a common
+full-measure event, after which substitution yields
 
 ```math
 V_t^L=F(t)V_t^U
@@ -502,13 +503,27 @@ when d is nonnegative, and the identity F-1 = integral of b against
 the same exponential factor. Their proofs use scalar calculus and
 the fundamental theorem of calculus.
 
-**Open.** Assemble the adjusted Q-cutoff and liquidation theorem in one
-market-level statement with compatible time types, discount conventions
-and conditional versions. The current liquidation theorem takes the
-cutoff as an input. Its equality is at a fixed valuation date; a
-simultaneous process identity requires additional regularity or a
-common-version argument. Positivity for signed payout rates is not
-established by the existing nonnegative-yield theorem.
+**Status of `finite_liquidation_common_market`.** This is a one-line
+corollary of `liquidation_from_cutoff`, not a derivation of the adjusted
+Q-cutoff from a common market. Its model/economic inputs are the common
+pre-distribution value process, deterministic payout and tax-saving
+coefficients, and true reinvested-wealth martingales under P and Q. It also
+assumes Q ≪ P so P-a.e. pricing identities transfer to Q. The hypotheses
+`hp` and `hq` choose versions of conditional expectations, and `hc` is a
+technical continuity condition used to extend equalities from a countable
+dense set to every date. Most importantly, `hcut` is the adjusted Q-cutoff
+valuation identity for `L` itself; it must be derived from discounted gains
+and conditional integration, not treated as a technical regularity
+assumption. The proportionality `L = multiple d b T t * V t` and the
+corresponding P-side WACC formula are conclusions, not hypotheses. The new
+corollary has not yet been compiled in the current branch checkout.
+
+**Open.** Derive `hcut` from the EMM for discounted gains with compatible
+discounting and conditional versions; derive the two reinvested-wealth
+martingales from primitive price dynamics; and construct the common finite-
+horizon Brownian market that justifies them. A simultaneous process identity
+requires an additional common-version argument. Positivity for signed payout
+rates is not established by the existing nonnegative-yield theorem.
 
 ### 8.6. Capital costs and valuation methods
 

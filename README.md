@@ -20,6 +20,11 @@ and say so. The library contains no `sorry`, and a build-time audit checks that 
 theorem the corpus cites depends only on the axioms `propext`, `Classical.choice` and
 `Quot.sound`.
 
+The [continuous DCF module](MathFinLib/Pricing/DCF/Continuous/README.md) also
+contains a conditional finite-liquidation corollary. It assumes the adjusted
+Q-cutoff valuation identity; deriving that identity from a common market
+remains open, as does the primitive Brownian construction.
+
 Here is the convergence of the Cox–Ross–Rubinstein call price to the Black–Scholes price
 ([`CRRClosedForm.lean`](MathFinLib/Models/Binomial/CRRClosedForm.lean)):
 

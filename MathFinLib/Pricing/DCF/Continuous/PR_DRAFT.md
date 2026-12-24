@@ -88,12 +88,13 @@ D_t=l_t V_t^l.
 ### 4. Remaining mathematical work and review
 
 - [ ] Specify a common finite-horizon market and a common equivalent martingale measure for both firms; use a direct Brownian model to justify the required true martingales and conditional regularity.
-- [ ] Connect the adjusted Q-cutoff to the finite-liquidation theorem with compatible discount conventions, time types and conditional versions.
+- [ ] Derive the adjusted Q-cutoff from discounted gains and conditional integration, then connect it to finite liquidation with compatible discount conventions, time types and conditional versions. `finite_liquidation_common_market` currently assumes this cutoff rather than deriving it.
 - [ ] Model the terminal distribution explicitly and justify the process-level deterministic value ratio and drift relation.
 - [ ] Establish levered P-side TCF valuation including liquidation, and develop APV and FTE valuation and their equivalence under explicit hypotheses.
 - [ ] Keep the deterministic unlevered payout yield as an explicit assumption of the main model; distinguish its motivation from a formal derivation.
 
 - [ ] Classify every hypothesis as an economic modeling assumption, a consequence of the market model, or a technical proof condition.
+- [ ] Verify `finite_liquidation_common_market` on the target Lean toolchain and inspect its axiom report. It is not complete until the current source, including its `hcut` assumption, compiles in CI.
 - [ ] Trace the dependencies between discounted-gains martingales, conditional expectations, conditional integration, termwise pricing and the valuation formulas. Identify assumptions that can be discharged by existing lemmas.
 - [ ] Check whether the Miles–Ezzell adjustment, deterministic unlevered payout yield and finite liquidation form a complete argument, including the terminal conditions.
 - [ ] Distinguish deterministic capital costs from deterministic payout yields and avoid assuming the desired valuation equivalence in its proof.

@@ -239,6 +239,30 @@ theorem liquidation_from_cutoff {Ω : Type*} [m : MeasurableSpace Ω]
     dsimp only
     rw [EQ s hs]
 
+/-- Conditional corollary of `liquidation_from_cutoff` for the same unlevered
+value process under P and Q. In particular, `hcut` is the adjusted Q-cutoff
+valuation identity supplied as a hypothesis; this theorem does not derive it
+from an EMM for discounted gains or primitive price dynamics. -/
+theorem finite_liquidation_common_market
+    {Ω : Type*} [m : MeasurableSpace Ω]
+    {P Q : Measure Ω} [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
+    {F : Filtration ℝ m} (hQP : Q ≪ P)
+    (V : ℝ → Ω → ℝ) (L : Ω → ℝ) (d k r b : ℝ → ℝ) {t T : ℝ} (ht : t ≤ T)
+    (hd : Continuous d) (hb : Continuous b)
+    (hP : Martingale (fun u => (uplift (-k) t (min u T) / uplift (-d) t (min u T)) •
+      V (min u T)) F P)
+    (hQ : Martingale (fun u => (uplift (-r) t (min u T) / uplift (-d) t (min u T)) •
+      V (min u T)) F Q)
+    (p q : ℝ → Ω → ℝ)
+    (hp : ∀ s ∈ Set.Icc t T, p s =ᵐ[P] (uplift (-k) t s) • P[V s | F t])
+    (hq : ∀ s ∈ Set.Icc t T, q s =ᵐ[Q] (uplift (-r) t s) • Q[V s | F t])
+    (hc : ∀ᵐ ω ∂Q, Continuous (fun s => p s ω) ∧ Continuous (fun s => q s ω))
+    (hcut : ∀ᵐ ω ∂Q, L ω = (∫ s in t..T, uplift b t s * (d s * q s ω)) +
+      uplift b t T * q T ω) :
+    ∀ᵐ ω ∂Q, L ω = multiple d b T t * V t ω ∧
+      L ω = (∫ s in t..T, uplift b t s * (d s * p s ω)) + uplift b t T * p T ω :=
+  liquidation_from_cutoff hQP V L d k r b ht hd hb hP hQ p q hp hq hc hcut
+
 end MathFinLib.DCF.ContinuousTCF
 
 #print axioms MathFinLib.DCF.ContinuousTCF.multiple_end
@@ -253,4 +277,5 @@ end MathFinLib.DCF.ContinuousTCF
 #print axioms MathFinLib.DCF.ContinuousTCF.discounted_price
 #print axioms MathFinLib.DCF.ContinuousTCF.payment_version
 #print axioms MathFinLib.DCF.ContinuousTCF.liquidation_from_cutoff
+#print axioms MathFinLib.DCF.ContinuousTCF.finite_liquidation_common_market
 

@@ -374,7 +374,11 @@ theorem finite_liquidation_from_gains
     intro s hs
     exact ⟨(hintegrable s hs).1, (hintegrable s hs).2, hqflow s hs, hy s hs⟩
   have hcut₀ := MathFinLib.DCF.Continuous.tcf_from_gains_real ht0 ht
-    (by simpa [v, Pi.smul_apply, smul_eq_mul] using hQgain)
+    (by
+      convert hQgain using 1
+      ext s ω
+      simp [v, Pi.smul_apply, smul_eq_mul]
+      ring)
     ha hi x qx y b hb hcont hA' hpath' hs hf
   have hterminalCond :
       Q[v T | F t] =ᵐ[Q]
@@ -388,13 +392,13 @@ theorem finite_liquidation_from_gains
       Q[v T | F t] =ᵐ[Q] fun ω => uplift (-r) 0 t * q T ω := by
     filter_upwards [hterminalCond, hq T ⟨ht, le_rfl⟩] with ω hce hqT
     rw [hce, hqT, hsplit T]
-    simp only [smul_eq_mul]
+    simp only [Pi.smul_apply, smul_eq_mul]
     ring
   have hIntegral (ω : Ω) :
       (∫ s in t..T, uplift b t s * qx s ω) =
         uplift (-r) 0 t *
           (∫ s in t..T, uplift b t s * (d s * q s ω)) := by
-    rw [← intervalIntegral.integral_mul_const]
+    rw [← intervalIntegral.integral_const_mul]
     apply intervalIntegral.integral_congr
     intro s _
     dsimp [qx]

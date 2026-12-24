@@ -83,31 +83,31 @@ that the unlevered cash flow rate $X_t$ exhibits martingale-like growth
 under the physical measure $P$. For a deterministic growth rate $g$,
 assume that $X_s\exp(-\int_0^s g_u\,du)$ is a true P-martingale. Then
 
-$
+```math
 E_t^P[X_s]=X_t\exp\left(\int_t^s g_u\,du\right).
-$
+```
 
 Assume further that the unlevered cost of capital $k^U$ is deterministic
 and that the unlevered P-valuation formula is valid (for example, under
 the corresponding discounted-gains martingale and conditional integration
 conditions). For a finite life $T$ with no separate terminal payment,
 
-$
+```math
 \begin{aligned}
 V_t^U
 &=\int_t^T e^{-\int_t^s k_u^U\,du}E_t^P[X_s]\,ds\\
 &=X_t\int_t^T e^{-\int_t^s(k_u^U-g_u)\,du}\,ds.
 \end{aligned}
-$
+```
 
 Thus the unlevered firm value is a deterministic multiple of the current
 unlevered cash flow rate. For $t<T$, wherever the value is nonzero, the
 unlevered payout yield is
 
-$
+```math
 \delta_t^U=\frac{X_t}{V_t^U}
 =\left(\int_t^T e^{-\int_t^s(k_u^U-g_u)\,du}\,ds\right)^{-1}.
-$
+```
 
 The deterministic unlevered payout yield is therefore motivated by the
 same economic assumptions as proportionality in discrete-time DCF theory.

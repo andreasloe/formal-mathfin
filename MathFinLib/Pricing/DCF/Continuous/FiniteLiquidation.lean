@@ -348,7 +348,7 @@ theorem finite_liquidation_from_gains
         Q[x s | F t] =ᵐ[Q]
           fun ω => (uplift (-r) 0 s * d s) • Q[V s | F t] ω := by
       rw [hx]
-      exact (condExp_smul (μ := Q) (uplift (-r) 0 s * d s) (V s) (F t)).symm
+      exact condExp_smul (μ := Q) (uplift (-r) 0 s * d s) (V s) (F t)
     filter_upwards [hce, hq s hs] with ω hceω hqω
     have hqω' : q s ω = uplift (-r) t s • Q[V s | F t] ω := hqω
     change uplift (-r) 0 t * (d s * q s ω) =
@@ -384,7 +384,7 @@ theorem finite_liquidation_from_gains
       filter_upwards [hterminal] with ω hω
       simp only [v, hω]
     exact (condExp_congr_ae (m := F t) hprice).trans
-      (condExp_smul (μ := Q) (uplift (-r) 0 T) (V T) (F t)).symm
+      (condExp_smul (μ := Q) (uplift (-r) 0 T) (V T) (F t))
   have hterminalQ :
       Q[v T | F t] =ᵐ[Q] fun ω => uplift (-r) 0 t * q T ω := by
     filter_upwards [hterminalCond, hq T ⟨ht, le_rfl⟩] with ω hce hqT

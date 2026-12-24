@@ -84,6 +84,100 @@ theorem tcf_from_gains
   rw [h₀, ← hT]
   exact h
 
+/-- Convert a discounted-gains EMM cutoff to a pathwise integrable flow on
+the real time index. This variant lets the cutoff theorem share the time
+domain of the finite-liquidation results. -/
+theorem value_of_flow_real
+    {Ω : Type*} [m : MeasurableSpace Ω] {F : Filtration ℝ m}
+    {P Q : Measure Ω} {v A : ℝ → Ω → ℝ} {t u T : ℝ}
+    (htu : t ≤ u) (hu : u ≤ T)
+    (hQ : IsEMM F P (fun s => v s + A s) T Q)
+    (ha : StronglyMeasurable[F t] (A t)) (hi : Integrable (A t) Q)
+    (c : ℝ → Ω → ℝ)
+    (hc : ∀ s ω, A s ω = ∫ z in (0 : ℝ)..s, c z ω)
+    (h0 : ∀ ω, IntervalIntegrable (fun z => c z ω) volume 0 t)
+    (h1 : ∀ ω, IntervalIntegrable (fun z => c z ω) volume t u) :
+    Q[v u + (fun ω => ∫ z in t..u, c z ω) | F t] =ᵐ[Q] v t := by
+  have hmart := hQ.condExp_eq htu hu
+  have hcut : Q[(v u + A u) - A t | F t] =ᵐ[Q] (v t + A t) - A t := by
+    refine (condExp_sub (hQ.integrable hu) hi _).trans ?_
+    rw [condExp_of_stronglyMeasurable (F.le t) ha hi]
+    exact hmart.sub .rfl
+  have hflow : A u - A t =ᵐ[Q] fun ω => ∫ z in t..u, c z ω := by
+    refine Filter.Eventually.of_forall fun ω => ?_
+    rw [Pi.sub_apply, hc, hc, ← intervalIntegral.integral_add_adjacent_intervals
+      (h0 ω) (h1 ω), add_sub_cancel_left]
+  filter_upwards [hcut, hflow] with ω hcutω hflowω
+  have hcutω' : v u ω + (A u ω - A t ω) = v t ω := by
+    simpa [sub_eq_add_neg, add_assoc] using hcutω
+  rw [hflowω]
+  exact hcutω'
+
+/-- Real-time version of `tcf_from_gains`. Values and cumulative payments are
+already discounted to date zero. The terminal price is retained as a
+conditional expectation; no zero-terminal-value convention is imposed. -/
+theorem tcf_from_gains_real
+    {Ω : Type*} [m : MeasurableSpace Ω] {F : Filtration ℝ m}
+    {P Q : Measure Ω} {v A : ℝ → Ω → ℝ} {t T : ℝ}
+    (ht0 : 0 ≤ t) (ht : t ≤ T)
+    (hQ : IsEMM F P (fun s => v s + A s) T Q)
+    (ha : StronglyMeasurable[F t] (A t)) (hi : Integrable (A t) Q)
+    (x q y : ℝ → Ω → ℝ) (b : ℝ → ℝ) (hb : Continuous b)
+    (hc : ∀ᵐ ω ∂Q, Continuous (fun s => q s ω) ∧ Continuous (fun s => y s ω))
+    (hA : ∀ s : ℝ, ∀ ω,
+      A s ω = ∫ z in (0 : ℝ)..s, x z ω + b z * v z ω)
+    (hpath : ∀ ω, IntervalIntegrable
+      (fun z : ℝ => x z ω + b z * v z ω) volume 0 T)
+    (hs : ∀ s ∈ Set.Icc t T, Integrable (x s) Q ∧ Integrable (v s) Q ∧
+      q s =ᵐ[Q] Q[x s | F t] ∧ y s =ᵐ[Q] Q[v s | F t])
+    (hf : ∀ u ∈ Set.Icc t T,
+      let ν := volume.restrict (Set.Ioc t u)
+      Integrable (fun ω => ∫ s, x s ω + b s * v s ω ∂ν) Q ∧
+      Integrable (fun ω => ∫ s, q s ω + b s * y s ω ∂ν) Q ∧
+      AEStronglyMeasurable[F t] (fun ω => ∫ s, q s ω + b s * y s ω ∂ν) Q ∧
+      ∀ B, MeasurableSet[F t] B →
+        Integrable (fun z : Ω × ℝ => x z.2 z.1 + b z.2 * v z.2 z.1)
+          ((Q.restrict B).prod ν) ∧
+        Integrable (fun z : Ω × ℝ => q z.2 z.1 + b z.2 * y z.2 z.1)
+          ((Q.restrict B).prod ν)) :
+    ∀ᵐ ω ∂Q, v t ω =
+      (∫ s in t..T, uplift b t s * q s ω) + uplift b t T * Q[v T | F t] ω := by
+  have hcut (u : ℝ) (hu : u ∈ Set.Icc t T) :
+      ∀ᵐ ω ∂Q, v t ω = y u ω + ∫ s in t..u, q s ω + b s * y s ω := by
+    have hflow := value_of_flow_real (t := t) (u := u) (T := T)
+      hu.1 hu.2 hQ ha hi (fun s ω => x s ω + b s * v s ω) hA
+      (fun ω => (hpath ω).mono_set
+        (Set.uIcc_subset_uIcc_left (Set.mem_uIcc_of_le ht0 ht)))
+      (fun ω => (hpath ω).mono_set
+        (Set.uIcc_subset_uIcc
+          (Set.mem_uIcc_of_le ht0 ht)
+          (Set.mem_uIcc_of_le (ht0.trans hu.1) hu.2)))
+    simp only [intervalIntegral.integral_of_le hu.1] at hflow ⊢
+    obtain ⟨hx, hp, hm, hprod⟩ := hf u hu
+    have he := conditional_tcf_cutoff (ν := volume.restrict (Set.Ioc t u))
+      (F.le t) x v q y b (v t) (v u)
+      (by
+        filter_upwards [ae_restrict_mem measurableSet_Ioc] with s h
+        exact hs s ⟨h.1.le, h.2.trans hu.2⟩)
+      (hs u hu).2.1 hx hp hm hprod hflow
+    exact he.trans ((hs u hu).2.2.2.symm.add .rfl)
+  have hnow := hcut t ⟨le_rfl, ht⟩
+  simp only [intervalIntegral.integral_same, add_zero] at hnow
+  have hpaths := conditional_tcf_paths t T q y b hb hc (by
+    intro u hu
+    filter_upwards [hnow, hcut u hu] with ω h₁ h₂
+    exact h₁.symm.trans h₂)
+  have hend := (hs T ⟨ht, le_rfl⟩).2.2.2
+  filter_upwards [hpaths, hnow, hend, hc] with ω hp h₀ hT hw
+  obtain ⟨z, heq, hz⟩ := hp
+  have h := tcf_cutoff (t := t) (T := T) (y := z) hb hw.1
+    (by rw [Set.uIcc_of_le ht]; exact hz)
+  rw [heq (Set.left_mem_Icc.mpr ht), heq (Set.right_mem_Icc.mpr ht)] at h
+  rw [h₀, ← hT]
+  exact h
+
 end MathFinLib.DCF.Continuous
 
 #print axioms MathFinLib.DCF.Continuous.tcf_from_gains
+#print axioms MathFinLib.DCF.Continuous.value_of_flow_real
+#print axioms MathFinLib.DCF.Continuous.tcf_from_gains_real

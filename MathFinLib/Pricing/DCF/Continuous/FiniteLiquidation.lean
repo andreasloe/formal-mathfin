@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Andreas Löffler
 -/
 import ContinuousTCF
+import TCFFromGains
 
 open MeasureTheory
 noncomputable section
@@ -262,6 +263,161 @@ theorem finite_liquidation_common_market
     ∀ᵐ ω ∂Q, L ω = multiple d b T t * V t ω ∧
       L ω = (∫ s in t..T, uplift b t s * (d s * p s ω)) + uplift b t T * p T ω :=
   liquidation_from_cutoff hQP V L d k r b ht hd hb hP hQ p q hp hq hc hcut
+
+/-- Derive the adjusted Q-cutoff from an EMM for date-zero discounted gains,
+then apply the finite-liquidation result. `hA` says cumulative discounted
+payments are the integral of the unlevered payout plus the interest tax
+saving on the discounted levered value. The common pre-distribution terminal
+payment is `hterminal`. All identities are for one fixed `t`; no process-level
+proportionality is asserted. -/
+theorem finite_liquidation_from_gains
+    {Ω : Type*} [m : MeasurableSpace Ω]
+    {P Q : Measure Ω} [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
+    {F : Filtration ℝ m}
+    (V L A : ℝ → Ω → ℝ) (d k r b : ℝ → ℝ) {t T : ℝ}
+    (ht0 : 0 ≤ t) (ht : t ≤ T)
+    (hd : Continuous d) (hb : Continuous b) (hr : Continuous r)
+    (hQgain : IsEMM F P
+      (fun s => uplift (-r) 0 s * L s + A s) T Q)
+    (ha : StronglyMeasurable[F t] (A t)) (hi : Integrable (A t) Q)
+    (hA : ∀ s ω, A s ω = ∫ z in (0 : ℝ)..s,
+      uplift (-r) 0 z * (d z * V z ω) +
+        b z * (uplift (-r) 0 z * L z ω))
+    (hpath : ∀ ω, IntervalIntegrable
+      (fun z => uplift (-r) 0 z * (d z * V z ω) +
+        b z * (uplift (-r) 0 z * L z ω)) volume 0 T)
+    (hintegrable : ∀ s ∈ Set.Icc t T,
+      Integrable (fun ω => uplift (-r) 0 s * (d s * V s ω)) Q ∧
+      Integrable (fun ω => uplift (-r) 0 s * L s ω) Q)
+    (y : ℝ → Ω → ℝ)
+    (hy : ∀ s ∈ Set.Icc t T,
+      y s =ᵐ[Q] Q[uplift (-r) 0 s * L s | F t])
+    (hcy : ∀ᵐ ω ∂Q, Continuous (fun s => y s ω))
+    (p q : ℝ → Ω → ℝ)
+    (hp : ∀ s ∈ Set.Icc t T,
+      p s =ᵐ[P] (uplift (-k) t s) • P[V s | F t])
+    (hq : ∀ s ∈ Set.Icc t T,
+      q s =ᵐ[Q] (uplift (-r) t s) • Q[V s | F t])
+    (hc : ∀ᵐ ω ∂Q, Continuous (fun s => p s ω) ∧ Continuous (fun s => q s ω))
+    (hterminal : L T =ᵐ[Q] V T)
+    (hf : ∀ u ∈ Set.Icc t T,
+      let ν := volume.restrict (Set.Ioc t u)
+      Integrable (fun ω => ∫ s,
+        uplift (-r) 0 s * (d s * V s ω) +
+          b s * (uplift (-r) 0 s * L s ω) ∂ν) Q ∧
+      Integrable (fun ω => ∫ s,
+        uplift (-r) 0 t * (d s * q s ω) + b s * y s ω ∂ν) Q ∧
+      AEStronglyMeasurable[F t] (fun ω => ∫ s,
+        uplift (-r) 0 t * (d s * q s ω) + b s * y s ω ∂ν) Q ∧
+      ∀ B, MeasurableSet[F t] B →
+        Integrable (fun z : Ω × ℝ =>
+          uplift (-r) 0 z.2 * (d z.2 * V z.2 z.1) +
+            b z.2 * (uplift (-r) 0 z.2 * L z.2 z.1))
+          ((Q.restrict B).prod ν) ∧
+        Integrable (fun z : Ω × ℝ =>
+          uplift (-r) 0 t * (d z.2 * q z.2 z.1) + b z.2 * y z.2 z.1)
+          ((Q.restrict B).prod ν))
+    (hP : Martingale (fun u =>
+      (uplift (-k) t (min u T) / uplift (-d) t (min u T)) •
+        V (min u T)) F P)
+    (hQwealth : Martingale (fun u =>
+      (uplift (-r) t (min u T) / uplift (-d) t (min u T)) •
+        V (min u T)) F Q)
+    : ∀ᵐ ω ∂Q, L t ω = multiple d b T t * V t ω ∧
+      L t ω =
+        (∫ s in t..T, uplift b t s * (d s * p s ω)) +
+          uplift b t T * p T ω := by
+  let x : ℝ → Ω → ℝ := fun s ω =>
+    uplift (-r) 0 s * (d s * V s ω)
+  let v : ℝ → Ω → ℝ := fun s ω => uplift (-r) 0 s * L s ω
+  let qx : ℝ → Ω → ℝ := fun s ω =>
+    uplift (-r) 0 t * (d s * q s ω)
+  have hsplit (s : ℝ) :
+      uplift (-r) 0 s = uplift (-r) 0 t * uplift (-r) t s := by
+    unfold uplift
+    rw [← intervalIntegral.integral_add_adjacent_intervals
+      ((hr.neg).intervalIntegrable 0 t) ((hr.neg).intervalIntegrable t s),
+      Real.exp_add]
+  have hqflow (s : ℝ) (hs : s ∈ Set.Icc t T) :
+      qx s =ᵐ[Q] Q[x s | F t] := by
+    have hx : x s = (uplift (-r) 0 s * d s) • V s := by
+      funext ω
+      simp only [x, Pi.smul_apply, smul_eq_mul]
+      ring
+    have hce :
+        Q[x s | F t] =ᵐ[Q]
+          fun ω => (uplift (-r) 0 s * d s) * Q[V s | F t] ω := by
+      rw [hx]
+      exact (condExp_smul (μ := Q) (uplift (-r) 0 s * d s) (V s) (F t)).symm
+    filter_upwards [hce, hq s hs] with ω hceω hqω
+    change uplift (-r) 0 t * (d s * q s ω) =
+      (uplift (-r) 0 s * d s) * Q[V s | F t] ω
+    rw [hceω, hqω, hsplit s]
+    ring
+  have hcontqx : ∀ᵐ ω ∂Q, Continuous (fun s => qx s ω) := by
+    filter_upwards [hc] with ω hω
+    exact continuous_const.mul (hd.mul hω.2)
+  have hcont : ∀ᵐ ω ∂Q,
+      Continuous (fun s => qx s ω) ∧ Continuous (fun s => y s ω) :=
+    hcontqx.and hcy
+  have hA' : ∀ s ω, A s ω = ∫ z in (0 : ℝ)..s, x z ω + b z * v z ω := by
+    intro s ω
+    simpa [x, v] using hA s ω
+  have hpath' : ∀ ω, IntervalIntegrable
+      (fun z => x z ω + b z * v z ω) volume 0 T := by
+    intro ω
+    simpa [x, v] using hpath ω
+  have hs : ∀ s ∈ Set.Icc t T,
+      Integrable (x s) Q ∧ Integrable (v s) Q ∧
+        qx s =ᵐ[Q] Q[x s | F t] ∧ y s =ᵐ[Q] Q[v s | F t] := by
+    intro s hs
+    exact ⟨(hintegrable s hs).1, (hintegrable s hs).2, hqflow s hs, hy s hs⟩
+  have hcut₀ := tcf_from_gains_real ht0 ht
+    (by simpa [v] using hQgain) ha hi x qx y b hb hcont hA' hpath' hs hf
+  have hterminalCond :
+      Q[v T | F t] =ᵐ[Q]
+        fun ω => uplift (-r) 0 T * Q[V T | F t] ω := by
+    have hprice : v T =ᵐ[Q] fun ω => uplift (-r) 0 T * V T ω := by
+      filter_upwards [hterminal] with ω hω
+      simp only [v, hω]
+    exact (condExp_congr_ae (m := F t) hprice).trans
+      (condExp_smul (μ := Q) (uplift (-r) 0 T) (V T) (F t)).symm
+  have hterminalQ :
+      Q[v T | F t] =ᵐ[Q] fun ω => uplift (-r) 0 t * q T ω := by
+    filter_upwards [hterminalCond, hq T ⟨ht, le_rfl⟩] with ω hce hqT
+    rw [hce, hqT, hsplit T]
+    ring
+  have hIntegral (ω : Ω) :
+      (∫ s in t..T, uplift b t s * qx s ω) =
+        uplift (-r) 0 t *
+          (∫ s in t..T, uplift b t s * (d s * q s ω)) := by
+    rw [← intervalIntegral.integral_mul_const]
+    apply intervalIntegral.integral_congr
+    intro s _
+    dsimp [qx]
+    ring
+  have hcut : ∀ᵐ ω ∂Q, L t ω =
+      (∫ s in t..T, uplift b t s * (d s * q s ω)) +
+        uplift b t T * q T ω := by
+    have hDne : uplift (-r) 0 t ≠ 0 := (Real.exp_pos _).ne'
+    filter_upwards [hcut₀, hterminalQ] with ω hcutω htermω
+    have hcutω' := hcutω
+    rw [hIntegral ω, htermω] at hcutω'
+    have hscaled :
+        uplift (-r) 0 t * L t ω =
+          uplift (-r) 0 t *
+            ((∫ s in t..T, uplift b t s * (d s * q s ω)) +
+              uplift b t T * q T ω) := by
+      calc
+        uplift (-r) 0 t * L t ω =
+            uplift (-r) 0 t * (∫ s in t..T, uplift b t s * (d s * q s ω)) +
+              uplift b t T * (uplift (-r) 0 t * q T ω) := hcutω'
+        _ = _ := by ring
+    exact mul_left_cancel₀ hDne hscaled
+  exact finite_liquidation_common_market hQgain.ac V (L t) d k r b ht hd hb
+    hP hQwealth p q hp hq hc hcut
+
+#print axioms MathFinLib.DCF.ContinuousTCF.finite_liquidation_from_gains
 
 end MathFinLib.DCF.ContinuousTCF
 

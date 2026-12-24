@@ -60,6 +60,7 @@ Review the seven core modules in the current library directory:
 | ContinuousTCF.lean | Continuous-time TCF and WACC valuation |
 | ContinuousMilesEzzell.lean | Continuous-time capital-cost adjustments |
 | FiniteLiquidation.lean | Finite lifetime and liquidation payment |
+| ConstantCoefficientP.lean | Constant-coefficient Brownian P-martingale and bridge to `discounted_price` |
 | TCFUniqueness.lean | Uniqueness and infinite-lifetime counterexample |
 
 - [x] Prepare the English-language mathematical inventory in README.md, Section 8, ordered by economic logic and distinguishing Lean results, mathematical arguments and open steps.
@@ -123,9 +124,13 @@ README.md, Section 8.2. Relevant sources include:
 
 The proposed proof sequence is:
 
-- [ ] First formalize the constant-coefficient Brownian instance by
+- [x] First formalize the constant-coefficient Brownian instance by
   reusing `ito_formula_gbm` and `discountedGBM_isMartingale`, and resolve
-  the `ℝ≥0` Brownian / `ℝ` DCF time-index boundary.
+  the `ℝ≥0` Brownian / `ℝ` DCF time-index boundary
+  (`ConstantCoefficientP.lean`: `gbmValue_reinvested_martingale`,
+  `gbmValue_discounted_price`; P-side only, constant coefficients;
+  checked locally with `lake env lean`, standard axioms only; CI result
+  pending until the dcf-continuous.yml run is confirmed).
 - [ ] Next test whether the existing Itô product rule and
   `itoProcess_isMartingale` prove the time-varying case from an actual
   square-integrability condition on the discounted stochastic

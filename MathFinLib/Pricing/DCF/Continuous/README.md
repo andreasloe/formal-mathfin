@@ -577,8 +577,25 @@ square-integrability proof for the discounted stochastic integrand could
 use `itoProcess_isMartingale`; no local-to-true criterion for the
 resulting stochastic exponential and a bridge from `ℝ≥0`-indexed
 Brownian martingales to the `ℝ`-indexed DCF statements are packaged for
-this use. The next proposed implementation is to prove the
-constant-coefficient instance first, then decide whether a generic
+this use in general. **Implemented (constant coefficients):**
+[ConstantCoefficientP.lean](ConstantCoefficientP.lean) defines
+`unleveredCost μ d = μ + d` (general), proves
+`uplift_neg_cost_div` (general, interval-integrable μ, d), and for
+constant μ, σ, d under `IsFilteredPreBrownian X 𝓕 P` proves
+`gbmValue_reinvested_martingale`: the finite-horizon stopped reinvested
+process `(uplift(-k) t (min u T) / uplift(-d) t (min u T)) • V (min u T)`
+is a true `Martingale` for the `ℝ`-indexed filtration
+`realFiltration 𝓕`, where `V = gbmValue` is the GBM extended
+deterministically (rate μ) to u<0. It is derived from
+`discountedGBM_isMartingale`, with the stopping handled by
+`martingale_stopped_real`. `gbmValue_relative_drift` restates
+`ito_formula_gbm` to show μ is the relative drift (needs measurability
+and path continuity of X), and `gbmValue_discounted_price` bridges to
+the unchanged `discounted_price`. Assumptions: constant coefficients,
+Brownian filtration, the u<0 extension convention. Not covered: the
+Q-side premises, conditional-integration inputs, time-varying case.
+Verified locally with `lake env lean` (standard axioms only); full CI
+status is recorded in PR_DRAFT.md. The next step is to decide whether a generic
 square-integrable stochastic-integral route discharges the finite-horizon
 true-martingale condition. Only if that route does not fit should general
 stochastic-analysis infrastructure be proposed, with its interface
@@ -811,9 +828,9 @@ No discrete-to-continuous limit proof is required for the finite model.
 1. Specify the common continuous market and liquidation convention; take
    the deterministic payout yield as a model assumption and define
    k^U=μ^U+d from the ex-payment price drift.
-2. Prove the constant-coefficient Brownian instance by reusing
-   `discountedGBM_isMartingale`, including a time-index bridge to the
-   continuous DCF theorem.
+2. Done (P-side): constant-coefficient Brownian instance in
+   ConstantCoefficientP.lean, reusing `discountedGBM_isMartingale`, with
+   `realFiltration`/`gbmValue` as the time-index bridge.
 3. For time-varying coefficients, test whether the existing Itô product
    rule plus `itoProcess_isMartingale` and a proved L² bound give the
    required P-side wealth martingale. If not, propose the smallest generic

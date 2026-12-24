@@ -221,22 +221,22 @@ infinite horizon.
 
 ### Finite lifetime with liquidation
 
-The main finite-life model retains a common terminal payment $H$ and assumes a deterministic unlevered payout yield $d$, so that $X_s=d_sV_s^U$. Write $b_s=\tau r_{f,s}l_s$. Under the martingale and conditional cutoff hypotheses described in Section 8, [FiniteLiquidation.lean](FiniteLiquidation.lean) establishes
+The current finite-life Brownian application uses constant coefficients. It retains a common pre-distribution terminal payment $H$, assumes constant payout yield $d$, risk-free rate $r$, tax rate $\tau$, and debt ratio $l$, and sets $X_s=dV_s^U$. The unlevered cost is defined by $k^U=\mu+d$. The new nonnegative-time theorem in [FiniteLiquidation.lean](FiniteLiquidation.lean) states, under its common-market and regularity hypotheses,
 
 ```math
-V_t^L=F(t)V_t^U
-=\int_t^T e^{-\int_t^s(k_u^U-b_u)\,du}E_t^P[X_s]\,ds
-+e^{-\int_t^T(k_u^U-b_u)\,du}E_t^P[H].
+V_t^L=F(t)V_t^U,\qquad
+V_t^L=\int_t^T e^{-(k^U-\tau r l)(s-t)}E_t^P[X_s]\,ds
++e^{-(k^U-\tau r l)(T-t)}E_t^P[H].
 ```
 
-The deterministic multiple is
+Here $F(t)$ is the deterministic multiple derived by the scalar valuation equations:
 
 ```math
-F(t)=\int_t^T e^{\int_t^s(b_u-d_u)\,du}d_s\,ds
-+e^{\int_t^T(b_u-d_u)\,du}.
+F(t)=\int_t^T e^{(\tau r l-d)(s-t)}d\,ds
++e^{(\tau r l-d)(T-t)}.
 ```
 
-In particular, $F(T)=1$. At each fixed valuation date, proportionality of the two firm values is a conclusion under the hypotheses of `finite_liquidation_from_gains`, which supplies the cutoff from discounted gains. The displayed single-exponential notation additionally requires integrability of k on the valuation interval; the Lean conclusion uses separate discount factors (Section 8.5). The scalar cost adjustment follows given the corresponding drift relation; a simultaneous process identity and the process-level drift relation remain open.
+In particular, $F(T)=1$. These are fixed-date conclusions, not a simultaneous process identity. The Lean theorem uses continuous versions of conditional expectations and states the P-side term through such a version; those versions, the true reinvested-wealth martingales, the common Q for both gains processes, and the conditional-integration conditions remain explicit hypotheses. The new theorem has not yet passed the workflow.
 
 ## 5. Relation to Löffler (2004), Section C, Theorem 2
 

@@ -2,14 +2,24 @@
 
 ## Motivation
 
-Suppose a firm continuously adjusts its debt to a deterministic fraction of
-market value. Investors receive the unlevered cash flow plus an interest tax
-saving. How can we value these payments when the tax saving depends on the
-very price we want to determine?
+Assume a constant debt ratio `l`, risk-free rate `r`, and corporate tax rate
+`τ`, with full interest deductibility. Investors receive the unlevered cash
+flow plus the interest saving `τ*r*l*Vᴸ`. How can we value these payments
+when the tax saving depends on the very price we want to determine?
 
 ## Approach
 
-We start from the unlevered cash-flow rate and a deterministic payout yield. The unlevered cost of capital is defined by the ex-payment price drift plus the payout yield, `kᵁ = μᵁ + d`; determinism of `kᵁ` is a separate model assumption, not a martingale definition. Under additional conditions establishing true reinvested-wealth martingales under P and Q, discounted conditional values of individual unlevered payments agree. The risk-neutral gains equation and an integrating factor eliminate future debt balances. With a common liquidation payment, the resulting WACC formula includes both running payments and the terminal payment. At each fixed valuation date, levered value is a deterministic multiple of unlevered value under these hypotheses.
+We start from the unlevered cash-flow rate `X=dVᵁ` and constant payout
+yield `d`. The unlevered cost of capital is defined by the ex-payment price
+drift plus the payout yield, `kᵁ = μᵁ + d`; determinism of `kᵁ` is a
+separate model assumption, not a martingale definition. Under a common
+equivalent martingale measure for both firms' discounted gains and
+additional true reinvested-wealth and regularity conditions, the gains
+equation and an integrating factor eliminate future debt balances. With a
+common pre-distribution liquidation payment, the fixed-date result is a
+deterministic value multiple and the P-side payout formula with discount
+`exp(-(kᵁ-τ*r*l)(s-t))`. No process-level identity or levered drift is
+claimed.
 
 The main model has finite lifetime. We distinguish the value immediately before liquidation from the zero value after the final distribution. Infinite lifetime and adjusted Q-transversality are reserved for an outlook. The derivation is directly in continuous time, not a limit of the discrete-time model.
 
@@ -31,7 +41,7 @@ The current sources contain proofs of the following conditional results:
 
 - ContinuousGains and ConditionalPayments: cutoff valuation from discounted gains, conditional Fubini, and the conditional mean differential equation under integrability and continuous-version hypotheses.
 - TCFFromGains: the adjusted risk-neutral cutoff from the gains equation, including real-time variants on a general filtered probability space.
-- FiniteLiquidation: termwise pricing equivalence under the two unlevered reinvested-wealth martingale assumptions, finite-life WACC valuation including liquidation, a deterministic value multiple, and `finite_liquidation_from_gains`, which derives the adjusted cutoff from the discounted-gains EMM and conditional-payment results.
+- FiniteLiquidation: the legacy real-indexed `finite_liquidation_from_gains` and termwise pricing theorem are verified. The new constant-coefficient nonnegative-time theorem states the common-Q EMM assumptions for both firms and derives the fixed-date multiple and explicit `τ*r*l` payout formula, but is not yet workflow-verified.
 - ConstantCoefficientP: the constant-coefficient P-side martingale and finite-horizon Q martingale on nonnegative times, constructed from the Brownian model.
 - ContinuousTCF and FiniteLiquidation: scalar TCF and WACC cost adjustments under the stated drift and payout hypotheses.
 - TCFUniqueness: the infinite-horizon uniqueness and transversality analysis.

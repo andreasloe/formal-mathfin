@@ -594,7 +594,8 @@ theorem finite_liquidation_from_gains_nnreal
     (hp : ∀ s ∈ Set.Icc (t : ℝ) (T : ℝ),
       p s =ᵐ[P] P[V s.toNNReal | F t])
     (hq : ∀ s ∈ Set.Icc (t : ℝ) (T : ℝ),
-      q s =ᵐ[Q] Q[V s.toNNReal | F t])
+      q s =ᵐ[Q] (uplift (-(fun _ : ℝ => r)) (t : ℝ) s) •
+        Q[V s.toNNReal | F t])
     (hc : ∀ᵐ ω ∂Q, Continuous (fun s => p s ω) ∧ Continuous (fun s => q s ω))
     (hterminal : L T =ᵐ[Q] V T)
     (hf : ∀ u ∈ Set.Icc (t : ℝ) (T : ℝ),
@@ -648,12 +649,11 @@ theorem finite_liquidation_from_gains_nnreal
     unleveredCost (fun _ : ℝ => μ) (fun _ : ℝ => d)
   let bfun : ℝ → ℝ := fun _ => τ * r * l
   let pdisc : ℝ → Ω → ℝ := fun s ω => uplift (-kfun) (t : ℝ) s * p s ω
-  let qdisc : ℝ → Ω → ℝ := fun s ω => uplift (-rfun) (t : ℝ) s * q s ω
   let x : ℝ → Ω → ℝ := fun s ω =>
     uplift (-rfun) 0 s * (d * V s.toNNReal ω)
   let v : ℝ≥0 → Ω → ℝ := fun s ω => uplift (-rfun) 0 (s : ℝ) * L s ω
   let qx : ℝ → Ω → ℝ := fun s ω =>
-    uplift (-rfun) 0 (t : ℝ) * (d * qdisc s ω)
+    uplift (-rfun) 0 (t : ℝ) * (d * q s ω)
   have hsplit (s : ℝ) :
       uplift (-rfun) 0 s =
         uplift (-rfun) 0 (t : ℝ) * uplift (-rfun) (t : ℝ) s := by
@@ -676,20 +676,17 @@ theorem finite_liquidation_from_gains_nnreal
       exact condExp_smul (μ := Q) (uplift (-rfun) 0 s * d)
         (V s.toNNReal) (F t)
     filter_upwards [hce, hq s hs] with ω hceω hqω
-    change uplift (-rfun) 0 (t : ℝ) * (d * qdisc s ω) =
+    change uplift (-rfun) 0 (t : ℝ) * (d * q s ω) =
       Q[x s | F t] ω
-    rw [hceω, qdisc, hqω, hsplit s]
+    rw [hceω, hqω, hsplit s]
     simp only [Pi.smul_apply, smul_eq_mul]
     ring
-  have huR : Continuous (uplift (-rfun) (t : ℝ)) :=
-    continuous_iff_continuousAt.mpr fun s =>
-      (uplift_deriv (continuous_const.neg : Continuous (-rfun)) (t : ℝ) s).continuousAt
   have huK : Continuous (uplift (-kfun) (t : ℝ)) :=
     continuous_iff_continuousAt.mpr fun s =>
       (uplift_deriv (continuous_const.neg : Continuous (-kfun)) (t : ℝ) s).continuousAt
   have hcontqx : ∀ᵐ ω ∂Q, Continuous (fun s => qx s ω) := by
     filter_upwards [hc] with ω hω
-    exact continuous_const.mul (continuous_const.mul (huR.mul hω.2))
+    exact continuous_const.mul (continuous_const.mul hω.2)
   have hcont : ∀ᵐ ω ∂Q,
       Continuous (fun s => qx s ω) ∧ Continuous (fun s => y s ω) :=
     hcontqx.and hcy
@@ -722,20 +719,20 @@ theorem finite_liquidation_from_gains_nnreal
       (condExp_smul (μ := Q) (uplift (-rfun) 0 (T : ℝ)) (V T) (F t))
   have hterminalQ :
       Q[v T | F t] =ᵐ[Q]
-        fun ω => uplift (-rfun) 0 (t : ℝ) * qdisc (T : ℝ) ω := by
+        fun ω => uplift (-rfun) 0 (t : ℝ) * q (T : ℝ) ω := by
     have hTto : (T : ℝ).toNNReal = T := by simp
     filter_upwards [hterminalCond, hq (T : ℝ)
       (Set.right_mem_Icc.mpr (show (t : ℝ) ≤ (T : ℝ) from ht))] with
       ω hce hqT
     rw [hTto] at hqT
-    rw [hce, qdisc, hqT, hsplit (T : ℝ)]
+    rw [hce, hqT, hsplit (T : ℝ)]
     simp only [Pi.smul_apply, smul_eq_mul]
     ring
   have hIntegral (ω : Ω) :
       (∫ s in (t : ℝ)..(T : ℝ), uplift bfun (t : ℝ) s * qx s ω) =
         uplift (-rfun) 0 (t : ℝ) *
           (∫ s in (t : ℝ)..(T : ℝ),
-            uplift bfun (t : ℝ) s * (d * qdisc s ω)) := by
+            uplift bfun (t : ℝ) s * (d * q s ω)) := by
     rw [← intervalIntegral.integral_const_mul]
     apply intervalIntegral.integral_congr
     intro s _
@@ -744,8 +741,8 @@ theorem finite_liquidation_from_gains_nnreal
   have hcut : ∀ᵐ ω ∂Q,
       L t ω =
         (∫ s in (t : ℝ)..(T : ℝ),
-          uplift bfun (t : ℝ) s * (d * qdisc s ω)) +
-          uplift bfun (t : ℝ) (T : ℝ) * qdisc (T : ℝ) ω := by
+          uplift bfun (t : ℝ) s * (d * q s ω)) +
+          uplift bfun (t : ℝ) (T : ℝ) * q (T : ℝ) ω := by
     have hDne : uplift (-rfun) 0 (t : ℝ) ≠ 0 := (Real.exp_pos _).ne'
     filter_upwards [hcut₀, hterminalQ] with ω hcutω htermω
     have hcutω' := hcutω
@@ -754,15 +751,15 @@ theorem finite_liquidation_from_gains_nnreal
         uplift (-rfun) 0 (t : ℝ) * L t ω =
           uplift (-rfun) 0 (t : ℝ) *
             ((∫ s in (t : ℝ)..(T : ℝ),
-              uplift bfun (t : ℝ) s * (d * qdisc s ω)) +
-              uplift bfun (t : ℝ) (T : ℝ) * qdisc (T : ℝ) ω) := by
+              uplift bfun (t : ℝ) s * (d * q s ω)) +
+              uplift bfun (t : ℝ) (T : ℝ) * q (T : ℝ) ω) := by
       calc
         uplift (-rfun) 0 (t : ℝ) * L t ω =
             uplift (-rfun) 0 (t : ℝ) *
               (∫ s in (t : ℝ)..(T : ℝ),
-                uplift bfun (t : ℝ) s * (d * qdisc s ω)) +
+                uplift bfun (t : ℝ) s * (d * q s ω)) +
               uplift bfun (t : ℝ) (T : ℝ) *
-                (uplift (-rfun) 0 (t : ℝ) * qdisc (T : ℝ) ω) := hcutω'
+                (uplift (-rfun) 0 (t : ℝ) * q (T : ℝ) ω) := hcutω'
         _ = _ := by ring
     exact mul_left_cancel₀ hDne hscaled
   have hpdisc : ∀ s ∈ Set.Icc (t : ℝ) (T : ℝ),
@@ -770,18 +767,13 @@ theorem finite_liquidation_from_gains_nnreal
     intro s hs
     filter_upwards [hp s hs] with ω hω
     simp only [pdisc, Pi.smul_apply, smul_eq_mul, hω]
-  have hqdisc : ∀ s ∈ Set.Icc (t : ℝ) (T : ℝ),
-      qdisc s =ᵐ[Q] (uplift (-rfun) (t : ℝ) s) • Q[V s.toNNReal | F t] := by
-    intro s hs
-    filter_upwards [hq s hs] with ω hω
-    simp only [qdisc, Pi.smul_apply, smul_eq_mul, hω]
   have hcdisc : ∀ᵐ ω ∂Q,
-      Continuous (fun s => pdisc s ω) ∧ Continuous (fun s => qdisc s ω) := by
+      Continuous (fun s => pdisc s ω) ∧ Continuous (fun s => q s ω) := by
     filter_upwards [hc] with ω hω
-    exact ⟨huK.mul hω.1, huR.mul hω.2⟩
+    exact ⟨huK.mul hω.1, hω.2⟩
   have hout := liquidation_from_cutoff_nnreal hQmarket.1.ac V (L t)
     dfun kfun rfun bfun ht continuous_const continuous_const hP hQwealth
-    pdisc qdisc hpdisc hqdisc hcdisc hcut
+    pdisc q hpdisc hq hcdisc hcut
   have hprod (s : ℝ) :
       uplift bfun (t : ℝ) s * uplift (-kfun) (t : ℝ) s =
         Real.exp (-((μ + d) - τ * r * l) * (s - (t : ℝ))) := by

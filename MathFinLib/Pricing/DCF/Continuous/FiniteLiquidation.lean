@@ -555,6 +555,7 @@ The remaining P/Q reinvested-wealth martingales are explicit hypotheses; in
 the constant-coefficient Brownian unlevered model, the P-side and Q-side
 results in `ConstantCoefficientP.lean` discharge the unlevered instances.
 Real-valued conditional versions and time integrals are retained. -/
+set_option maxHeartbeats 1000000
 theorem finite_liquidation_from_gains_nnreal
     {Ω : Type*} [m : MeasurableSpace Ω]
     {P Q : Measure Ω} [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
@@ -726,7 +727,14 @@ theorem finite_liquidation_from_gains_nnreal
     have hvs : Integrable (v s.toNNReal) Q := by
       simpa only [v, rfun, Real.coe_toNNReal _ hs0] using
         (hintegrable s hs).2
-    exact ⟨hxs, hvs, hqflow s hs, hy s hs⟩
+    have hys : y s =ᵐ[Q] Q[v s.toNNReal | F t] := by
+      have hv : v s.toNNReal = uplift (-rfun) 0 s • L s.toNNReal := by
+        funext ω
+        simp only [v, rfun, Pi.smul_apply, smul_eq_mul]
+        rw [Real.coe_toNNReal _ hs0]
+      rw [hv]
+      exact hy s hs
+    exact ⟨hxs, hvs, hqflow s hs, hys⟩
   have hcut₀ := MathFinLib.DCF.Continuous.tcf_from_gains
     (t := t) (T := T) ht hQmarket.2 ha hi x qx y bfun continuous_const
     hcont hA' hpath' hs hf
@@ -824,6 +832,8 @@ theorem finite_liquidation_from_gains_nnreal
           p (T : ℝ) ω := by
             rw [hprod (T : ℝ)]
             ring
+
+set_option maxHeartbeats 200000
 
 #print axioms MathFinLib.DCF.ContinuousTCF.finite_liquidation_from_gains
 #print axioms MathFinLib.DCF.ContinuousTCF.discounted_price_nnreal

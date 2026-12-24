@@ -291,7 +291,7 @@ theorem finite_liquidation_from_gains
       Integrable (fun ω => uplift (-r) 0 s * L s ω) Q)
     (y : ℝ → Ω → ℝ)
     (hy : ∀ s ∈ Set.Icc t T,
-      y s =ᵐ[Q] Q[uplift (-r) 0 s * L s | F t])
+      y s =ᵐ[Q] Q[uplift (-r) 0 s • L s | F t])
     (hcy : ∀ᵐ ω ∂Q, Continuous (fun s => y s ω))
     (p q : ℝ → Ω → ℝ)
     (hp : ∀ s ∈ Set.Icc t T,
@@ -346,16 +346,15 @@ theorem finite_liquidation_from_gains
       ring
     have hce :
         Q[x s | F t] =ᵐ[Q]
-          fun ω => (uplift (-r) 0 s * d s) * Q[V s | F t] ω := by
+          fun ω => (uplift (-r) 0 s * d s) • Q[V s | F t] ω := by
       rw [hx]
-      simpa only [Pi.smul_apply, smul_eq_mul] using
-        (condExp_smul (μ := Q) (uplift (-r) 0 s * d s) (V s) (F t)).symm
+      exact (condExp_smul (μ := Q) (uplift (-r) 0 s * d s) (V s) (F t)).symm
     filter_upwards [hce, hq s hs] with ω hceω hqω
-    have hqω' : q s ω = uplift (-r) t s * Q[V s | F t] ω := by
-      simpa only [Pi.smul_apply, smul_eq_mul] using hqω
+    have hqω' : q s ω = uplift (-r) t s • Q[V s | F t] ω := hqω
     change uplift (-r) 0 t * (d s * q s ω) =
       (uplift (-r) 0 s * d s) * Q[V s | F t] ω
     rw [hceω, hqω', hsplit s]
+    simp only [smul_eq_mul]
     ring
   have hcontqx : ∀ᵐ ω ∂Q, Continuous (fun s => qx s ω) := by
     filter_upwards [hc] with ω hω
@@ -380,17 +379,17 @@ theorem finite_liquidation_from_gains
     ha hi x qx y b hb hcont hA' hpath' hs hf
   have hterminalCond :
       Q[v T | F t] =ᵐ[Q]
-        fun ω => uplift (-r) 0 T * Q[V T | F t] ω := by
+        fun ω => uplift (-r) 0 T • Q[V T | F t] ω := by
     have hprice : v T =ᵐ[Q] fun ω => uplift (-r) 0 T * V T ω := by
       filter_upwards [hterminal] with ω hω
       simp only [v, hω]
-    simpa only [Pi.smul_apply, smul_eq_mul] using
-      (condExp_congr_ae (m := F t) hprice).trans
+    exact (condExp_congr_ae (m := F t) hprice).trans
       (condExp_smul (μ := Q) (uplift (-r) 0 T) (V T) (F t)).symm
   have hterminalQ :
       Q[v T | F t] =ᵐ[Q] fun ω => uplift (-r) 0 t * q T ω := by
     filter_upwards [hterminalCond, hq T ⟨ht, le_rfl⟩] with ω hce hqT
     rw [hce, hqT, hsplit T]
+    simp only [smul_eq_mul]
     ring
   have hIntegral (ω : Ω) :
       (∫ s in t..T, uplift b t s * qx s ω) =

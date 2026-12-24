@@ -160,7 +160,6 @@ theorem gbmValue_reinvested_martingale_Q_nonneg
             uplift (-(fun _ : ℝ ↦ d)) t (min (u : ℝ) T)) •
             gbmValue V₀ μ σ X (min (u : ℝ) T))
         𝓕 Q := by
-  dsimp only
   let ρ : ℝ := r - d
   let Q : Measure Ω := P.withDensity fun ω ↦ ENNReal.ofReal
     (Real.exp (-((μ - ρ) / σ) * X T ω - ((μ - ρ) / σ) ^ 2 * (T : ℝ) / 2))
@@ -170,38 +169,44 @@ theorem gbmValue_reinvested_martingale_Q_nonneg
       (fun u : ℝ≥0 ↦ fun ω ↦ V₀ * Real.exp
         ((μ - ρ - σ ^ 2 / 2) * (u : ℝ) + σ * X u ω))
       𝓕 Q := hEMM.martingale
-  refine ⟨hEMM, ?_⟩
-  have hscaled := hQ.smul (Real.exp (ρ * t))
-  convert hscaled using 1
-  funext u ω
-  rw [uplift_neg_const r t (min (u : ℝ) T),
-    uplift_neg_const d t (min (u : ℝ) T)]
-  simp only [Pi.smul_apply, smul_eq_mul]
-  rw [show min (u : ℝ) T = ((min u T : ℝ≥0) : ℝ) by simp, gbmValue_coe]
-  set v : ℝ := (min u T : ℝ)
-  have hratio : Real.exp (-r * (v - t)) / Real.exp (-d * (v - t)) =
-      Real.exp (-ρ * (v - t)) := by
-    rw [← Real.exp_sub]
-    congr 1
-    dsimp [ρ]
-    ring
-  rw [hratio]
-  calc
-    Real.exp (-ρ * (v - t)) *
-        (V₀ * Real.exp ((μ - σ ^ 2 / 2) * v + σ * X (min u T) ω))
-        = V₀ * Real.exp
-          (-ρ * (v - t) + ((μ - σ ^ 2 / 2) * v + σ * X (min u T) ω)) := by
-            rw [mul_left_comm, ← Real.exp_add]
-    _ = V₀ * Real.exp
-          (ρ * t + ((μ - ρ - σ ^ 2 / 2) * v + σ * X (min u T) ω)) := by
-            congr 2
-            dsimp [v]
-            ring
-    _ = Real.exp (ρ * t) *
-          (V₀ * Real.exp ((μ - ρ - σ ^ 2 / 2) * (min u T : ℝ) +
-            σ * X (min u T) ω)) := by
-            rw [← Real.exp_add]
-            ring
+  refine ⟨?_, ?_⟩
+  · change IsEMM 𝓕 P
+      (fun u : ℝ≥0 ↦ fun ω ↦ V₀ * Real.exp
+        ((μ - ρ - σ ^ 2 / 2) * (u : ℝ) + σ * X u ω))
+      T Q
+    exact hEMM
+  ·
+    have hscaled := hQ.smul (Real.exp (ρ * t))
+    convert hscaled using 1
+    funext u ω
+    rw [uplift_neg_const r t (min (u : ℝ) T),
+      uplift_neg_const d t (min (u : ℝ) T)]
+    simp only [Pi.smul_apply, smul_eq_mul]
+    rw [show min (u : ℝ) T = ((min u T : ℝ≥0) : ℝ) by simp, gbmValue_coe]
+    set v : ℝ := (min u T : ℝ)
+    have hratio : Real.exp (-r * (v - t)) / Real.exp (-d * (v - t)) =
+        Real.exp (-ρ * (v - t)) := by
+      rw [← Real.exp_sub]
+      congr 1
+      dsimp [ρ]
+      ring
+    rw [hratio]
+    calc
+      Real.exp (-ρ * (v - t)) *
+          (V₀ * Real.exp ((μ - σ ^ 2 / 2) * v + σ * X (min u T) ω))
+          = V₀ * Real.exp
+            (-ρ * (v - t) + ((μ - σ ^ 2 / 2) * v + σ * X (min u T) ω)) := by
+              rw [mul_left_comm, ← Real.exp_add]
+      _ = V₀ * Real.exp
+            (ρ * t + ((μ - ρ - σ ^ 2 / 2) * v + σ * X (min u T) ω)) := by
+              congr 2
+              dsimp [v]
+              ring
+      _ = Real.exp (ρ * t) *
+            (V₀ * Real.exp ((μ - ρ - σ ^ 2 / 2) * (min u T : ℝ) +
+              σ * X (min u T) ω)) := by
+              rw [← Real.exp_add]
+              ring
 
 /-- `μ` is the relative drift of `gbmValue`: by `ito_formula_gbm`,
 `dV = σ V dB + μ V dt` on `[0, T]`, with `V` the ex-dividend value. -/

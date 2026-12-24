@@ -98,20 +98,21 @@ theorem value_of_flow_real
     (h0 : ∀ ω, IntervalIntegrable (fun z => c z ω) volume 0 t)
     (h1 : ∀ ω, IntervalIntegrable (fun z => c z ω) volume t u) :
     Q[v u + (fun ω => ∫ z in t..u, c z ω) | F t] =ᵐ[Q] v t := by
-  have hmart := hQ.condExp_eq htu hu
+  have := hQ.isProb
   have hcut : Q[(v u + A u) - A t | F t] =ᵐ[Q] (v t + A t) - A t := by
     refine (condExp_sub (hQ.integrable hu) hi _).trans ?_
     rw [condExp_of_stronglyMeasurable (F.le t) ha hi]
-    exact hmart.sub .rfl
-  have hflow : A u - A t =ᵐ[Q] fun ω => ∫ z in t..u, c z ω := by
-    refine Filter.Eventually.of_forall fun ω => ?_
+    exact (hQ.condExp_eq htu hu).sub .rfl
+  have hflow : A u - A t = (fun ω => ∫ z in t..u, c z ω) := by
+    funext ω
     rw [Pi.sub_apply, hc, hc, ← intervalIntegral.integral_add_adjacent_intervals
       (h0 ω) (h1 ω), add_sub_cancel_left]
-  filter_upwards [hcut, hflow] with ω hcutω hflowω
-  have hcutω' : v u ω + (A u ω - A t ω) = v t ω := by
-    simpa [sub_eq_add_neg, add_assoc] using hcutω
-  rw [hflowω]
-  exact hcutω'
+  rw [← hflow]
+  have he : v u + (A u - A t) = (v u + A u) - A t := by
+    funext ω
+    simp only [Pi.add_apply, Pi.sub_apply, sub_eq_add_neg, add_assoc]
+  rw [he]
+  simpa only [sub_eq_add_neg, add_assoc, add_sub_cancel_right] using hcut
 
 /-- Real-time version of `tcf_from_gains`. Values and cumulative payments are
 already discounted to date zero. The terminal price is retained as a
@@ -142,6 +143,7 @@ theorem tcf_from_gains_real
           ((Q.restrict B).prod ν)) :
     ∀ᵐ ω ∂Q, v t ω =
       (∫ s in t..T, uplift b t s * q s ω) + uplift b t T * Q[v T | F t] ω := by
+  have := hQ.isProb
   have hcut (u : ℝ) (hu : u ∈ Set.Icc t T) :
       ∀ᵐ ω ∂Q, v t ω = y u ω + ∫ s in t..u, q s ω + b s * y s ω := by
     have hflow := value_of_flow_real (t := t) (u := u) (T := T)

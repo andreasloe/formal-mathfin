@@ -505,21 +505,30 @@ the fundamental theorem of calculus.
 
 **Status of `finite_liquidation_common_market`.** This is a one-line
 corollary of `liquidation_from_cutoff`, not a derivation of the adjusted
-Q-cutoff from a common market. Its model/economic inputs are the common
-pre-distribution value process, deterministic payout and tax-saving
-coefficients, and true reinvested-wealth martingales under P and Q. It also
-assumes Q ≪ P so P-a.e. pricing identities transfer to Q. The hypotheses
-`hp` and `hq` choose versions of conditional expectations, and `hc` is a
-technical continuity condition used to extend equalities from a countable
-dense set to every date. The proof needs only Q ≪ P to transfer P-a.e.
-identities; it does not establish equivalence P ≪ Q, as a full EMM normally
-requires. Most importantly, `hcut` is the adjusted Q-cutoff
-valuation identity for `L` itself; it must be derived from discounted gains
-and conditional integration, not treated as a technical regularity
-assumption. The proportionality `L = multiple d b T t * V t` and the
-corresponding P-side WACC formula are conclusions, not hypotheses. The
-theorem is pointwise at the fixed valuation date `t`; it does not establish
-a process-level proportionality.
+Q-cutoff from a common market.
+
+- **Economic/model assumptions:** `V` is the same pre-distribution
+  unlevered value process under P and Q; the payout yield `d` and tax-saving
+  coefficient `b` are deterministic; and `V T` supplies the common terminal
+  payment.
+- **Market assumptions:** the discounted reinvested-wealth processes are
+  true martingales under both P and Q. These are hypotheses here, not
+  consequences derived from primitive price dynamics. Q ≪ P is also
+  assumed; this one-way absolute continuity transfers P-a.e. identities to
+  Q, but does not establish P ≪ Q as a full EMM requires.
+- **Mathematical valuation premise:** `hcut` is the adjusted Q-cutoff
+  valuation identity for `L` itself. It must be derived from discounted
+  gains and conditional integration, not treated as a technical regularity
+  assumption.
+- **Technical proof conditions:** `d` and `b` are continuous; `hp` and
+  `hq` select versions of conditional expectations; and `hc` supplies
+  continuous versions so equalities on a countable dense set extend to all
+  dates.
+
+From these premises, the proportionality `L = multiple d b T t * V t` and
+the corresponding P-side WACC formula are conclusions, not hypotheses.
+The theorem is pointwise at the fixed valuation date `t`; it does not
+establish a process-level proportionality.
 
 **Verified proof status.** The continuous DCF workflow compiled all seven
 files at `dd706e8a`. The new theorem's axiom report is exactly

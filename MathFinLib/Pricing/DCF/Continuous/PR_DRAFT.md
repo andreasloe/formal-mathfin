@@ -129,8 +129,8 @@ The proposed proof sequence is:
   the `ℝ≥0` Brownian / `ℝ` DCF time-index boundary
   (`ConstantCoefficientP.lean`: `gbmValue_reinvested_martingale`,
   `gbmValue_discounted_price`; P-side only, constant coefficients;
-  checked locally with `lake env lean`, standard axioms only; CI result
-  pending until the dcf-continuous.yml run is confirmed).
+  checked locally with `lake env lean`, standard axioms only; dcf-continuous.yml
+  workflow_dispatch run 51625029482 succeeded on the pushed commit).
 - [ ] Next test whether the existing Itô product rule and
   `itoProcess_isMartingale` prove the time-varying case from an actual
   square-integrability condition on the discounted stochastic

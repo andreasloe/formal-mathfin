@@ -9,13 +9,9 @@ very price we want to determine?
 
 ## Approach
 
-We take the unlevered cash flows and the unlevered cost of capital as given. The TCF valuation
-formula uses the expected payments to all capital providers. The risk-neutral
-pricing equation then allows us to eliminate future debt balances. If the two
-valuation rules agree for each unlevered payment, this yields a WACC valuation
-using unlevered cash flows and the levered price.
+We start from the unlevered cash-flow rate, a deterministic unlevered payout yield and deterministic unlevered costs of capital. Under the assumed true reinvested-wealth martingales under P and Q, discounted conditional values of individual unlevered payments agree. The risk-neutral gains equation and an integrating factor eliminate future debt balances. With a common liquidation payment, the resulting WACC formula includes both running payments and the terminal payment. The ratio of levered to unlevered value is deterministic under these hypotheses.
 
-The main model has a finite lifetime and a separate liquidation payment. We distinguish the value immediately before liquidation from the zero value after the final distribution. Infinite lifetime and adjusted Q-transversality are reserved for an outlook. The derivation is directly in continuous time, not a limit of the discrete-time model.
+The main model has finite lifetime. We distinguish the value immediately before liquidation from the zero value after the final distribution. Infinite lifetime and adjusted Q-transversality are reserved for an outlook. The derivation is directly in continuous time, not a limit of the discrete-time model.
 
 ## Relation to the literature
 
@@ -31,17 +27,17 @@ with the short-period limit of the discrete Miles–Ezzell TCF adjustment.
 
 ## Scope of the Lean statements
 
-Starting from an equivalent martingale measure for discounted gains, we
-subtract past payments and retain the price at the chosen cutoff. A separate
-step writes the payment increment as a pathwise integral. Connecting this
-to differentiable conditional means remains work in progress.
+The current sources contain proofs of the following conditional results:
 
-The scalar calculus starts from derivative identities for discounted conditional
-means at a fixed valuation date and state. These are hypotheses, not a
-derivation from a continuous-time FTAP. The local rate comparison assumes
-the proportional model's drift and tax shield share identities. Termwise
-pricing is an input to the WACC valuation, not a consequence established
-here of martingale-like growth. The limit concerns rates, not processes.
+- ContinuousGains and ConditionalPayments: cutoff valuation from discounted gains, conditional Fubini, and the conditional mean differential equation under integrability and continuous-version hypotheses.
+- TCFFromGains: the adjusted risk-neutral cutoff from the gains equation.
+- FiniteLiquidation: termwise pricing equivalence under the two unlevered reinvested-wealth martingale assumptions, finite-life WACC valuation including liquidation, and a deterministic value multiple.
+- ContinuousTCF and FiniteLiquidation: scalar TCF and WACC cost adjustments under the stated drift and payout hypotheses.
+- TCFUniqueness: the infinite-horizon uniqueness and transversality analysis.
+
+The remaining task is to assemble these results in a common stochastic market, justify the martingale and regularity assumptions, connect pre-liquidation prices to terminal distributions, and derive the process-level drift relation. A levered P-side TCF valuation including liquidation and the corresponding APV and FTE results remain to be developed. The scalar zero-terminal-value theorem is a separate special case. The short-period limit concerns rates, not processes.
+
+See [README.md](README.md), especially Section 8, for the mathematical inventory. Presence of proofs in source does not certify a fresh successful build.
 
 ## Completion plan — internal, not part of the proposed PR text
 
@@ -66,7 +62,8 @@ Review the seven core modules in the current library directory:
 | FiniteLiquidation.lean | Finite lifetime and liquidation payment |
 | TCFUniqueness.lean | Uniqueness and infinite-lifetime counterexample |
 
-Prepare an English-language mathematical inventory of assumptions, statements and proofs, ordered by economic logic. Distinguish results already formalized in Lean from mathematical arguments not yet formalized and results still requiring justification.
+- [x] Prepare the English-language mathematical inventory in README.md, Section 8, ordered by economic logic and distinguishing Lean results, mathematical arguments and open steps.
+- [ ] Verify the inventory against the target toolchain and update it as the market-level proofs are completed.
 
 ### 3. Intended argument
 
@@ -88,7 +85,13 @@ D_t=l_t V_t^l.
 5. Derive valuation and capital-cost adjustment formulas directly in continuous time.
 6. Establish the conditions under which the valuation methods agree. Keep the scope of each equivalence explicit, including any terminal payment. Do not use a discrete-to-continuous limiting argument as a proof. Treat infinite lifetime only as an outlook.
 
-### 4. Mathematical review
+### 4. Remaining mathematical work and review
+
+- [ ] Specify a common finite-horizon market and a common equivalent martingale measure for both firms; use a direct Brownian model to justify the required true martingales and conditional regularity.
+- [ ] Connect the adjusted Q-cutoff to the finite-liquidation theorem with compatible discount conventions, time types and conditional versions.
+- [ ] Model the terminal distribution explicitly and justify the process-level deterministic value ratio and drift relation.
+- [ ] Establish levered P-side TCF valuation including liquidation, and develop APV and FTE valuation and their equivalence under explicit hypotheses.
+- [ ] Keep the deterministic unlevered payout yield as an explicit assumption of the main model; distinguish its motivation from a formal derivation.
 
 - [ ] Classify every hypothesis as an economic modeling assumption, a consequence of the market model, or a technical proof condition.
 - [ ] Trace the dependencies between discounted-gains martingales, conditional expectations, conditional integration, termwise pricing and the valuation formulas. Identify assumptions that can be discharged by existing lemmas.
@@ -102,7 +105,7 @@ The deliverable is the Lean formalization and its English-language library docum
 
 ## Before submission — internal checklist, not part of the proposed text
 
-- Check the Lean file and axiom output against the target toolchain.
+- Check all continuous-time Lean files and axiom output against the target toolchain.
 - Review whether the conditional-mean results should be submitted first
   or together with their stochastic foundations.
 - Integrate the reviewed module, documentation, references and tests into

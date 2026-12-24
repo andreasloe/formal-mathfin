@@ -110,9 +110,10 @@ theorem value_of_flow_real
   rw [← hflow]
   have he : v u + (A u - A t) = (v u + A u) - A t := by
     funext ω
-    simp only [Pi.add_apply, Pi.sub_apply, sub_eq_add_neg, add_assoc]
+    simp only [Pi.add_apply, Pi.sub_apply, Pi.neg_apply]
+    ring
   rw [he]
-  simpa only [sub_eq_add_neg, add_assoc, add_sub_cancel_right] using hcut
+  simpa [sub_eq_add_neg, add_assoc] using hcut
 
 /-- Real-time version of `tcf_from_gains`. Values and cumulative payments are
 already discounted to date zero. The terminal price is retained as a

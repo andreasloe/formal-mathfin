@@ -233,7 +233,9 @@ theorem liquidation_from_cutoff {Ω : Type*} [m : MeasurableSpace Ω]
     have h₁ := (hp s hu).trans (discounted_price V d k hu.1 hu.2 hP)
     have h₂ := (hq s hu).trans (discounted_price V d r hu.1 hu.2 hQ)
     filter_upwards [hQP.ae_le h₁, h₂] with ω h₃ h₄
-    exact ⟨h₃.trans h₄.symm, h₄⟩
+    have h₄' : q s ω = uplift (-d) (t : ℝ) s * V t ω := by
+      simpa only [Real.coe_toNNReal _ hs0, Pi.smul_apply, smul_eq_mul] using h₄
+    exact ⟨h₃.trans h₄.symm, h₄'⟩
   filter_upwards [hall, hc, hcut] with ω h hw hl
   have he : Set.EqOn (fun s => p s ω) (fun s => q s ω) D := fun s hs => (h s hs).1
   have he' := (he.closure hw.1 hw.2).mono hdense
@@ -702,10 +704,18 @@ theorem finite_liquidation_from_gains_nnreal
     apply intervalIntegral.integral_congr
     intro z hz
     simp only [x, v, bfun, rfun]
+    rw [Set.uIcc_of_le s.coe_nonneg] at hz
+    rw [Real.coe_toNNReal _ hz.1]
+    ring
   have hpath' : ∀ ω, IntervalIntegrable
       (fun z => x z ω + bfun z * v z.toNNReal ω) volume 0 (T : ℝ) := by
     intro ω
-    simpa only [x, v, bfun, rfun] using hpath ω
+    apply IntervalIntegrable.congr_ae (hpath ω)
+    filter_upwards [ae_restrict_mem measurableSet_uIoc] with z hz
+    rw [Set.uIoc_of_le T.coe_nonneg] at hz
+    simp only [x, v, bfun, rfun]
+    rw [Real.coe_toNNReal _ hz.1.le]
+    ring
   have hs : ∀ s ∈ Set.Icc (t : ℝ) (T : ℝ),
       Integrable (x s) Q ∧ Integrable (v s.toNNReal) Q ∧
         qx s =ᵐ[Q] Q[x s | F t] ∧

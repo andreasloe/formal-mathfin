@@ -31,6 +31,10 @@ namespace MathFinLib.DCF.ContinuousTCF
 /-- Expected capital gain plus total cash paid per unit of levered value. -/
 def tcf (μ x v τ r l : ℝ) : ℝ := μ + (x + τ * r * l * v) / v
 
+/-- Unlevered cost of capital: relative drift of the ex-dividend value plus
+the payout yield. -/
+def unleveredCost (μ d : ℝ → ℝ) : ℝ → ℝ := fun s => μ s + d s
+
 /-- Same levered price, but unlevered payment. -/
 def wacc (μ x v : ℝ) : ℝ := μ + x / v
 

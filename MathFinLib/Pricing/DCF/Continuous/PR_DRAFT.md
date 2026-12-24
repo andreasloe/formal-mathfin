@@ -145,8 +145,9 @@ The current proof sequence and status are:
   so no local build is attempted.
 - [ ] Connect the common-market gains theorem to a constant-coefficient
   economic specialization, including the fixed-date formula with explicit
-  `τ*r*l`, and classify which wealth-martingale hypotheses follow from the
-  Brownian P/Q results versus remain assumptions.
+  `τ*r*l`; the declaration has been added but remains unverified. Classify
+  which wealth-martingale hypotheses follow from the Brownian P/Q results
+  versus remain assumptions.
 - [ ] Next test whether the existing Itô product rule and
   `itoProcess_isMartingale` prove the time-varying case from an actual
   square-integrability condition on the discounted stochastic

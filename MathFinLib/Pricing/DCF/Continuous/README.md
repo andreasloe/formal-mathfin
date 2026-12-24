@@ -2,7 +2,7 @@
 
 We study discounted cash flow valuation in continuous time under market-value financing. The main model has finite lifetime, a common liquidation payment and deterministic unlevered payout yield. We distinguish assumptions about the market from conclusions of the valuation argument.
 
-**Current status.** The continuous stochastic interfaces are being migrated to nonnegative time while deterministic calculus and conditional versions remain real-indexed. `ConstantCoefficientP.lean` now defines the GBM value only on `ℝ≥0`, with P- and Q-side stopped-wealth martingales; `FiniteLiquidation.lean` adds corresponding nonnegative-time pricing and gains-to-liquidation interfaces. The new migration has not yet been compiled by the `dcf-continuous.yml` workflow, so these declarations are not yet verified. The general theorem assumes one Q is an EMM for both firms' discounted gains and retains explicit reinvested-wealth, conditional-version, integrability, measurability, path-integrability and common-terminal-value premises. It gives a fixed-date value multiple and payout formula; the single-exponential constant-tax expression still needs its explicit specialization. No market-completeness or uniqueness assumption is made. APV and FTE remain out of scope. See Section 8 for dependencies and open steps.
+**Current status.** The continuous stochastic interfaces are being migrated to nonnegative time while deterministic calculus and conditional versions remain real-indexed. `ConstantCoefficientP.lean` defines the GBM value only on `ℝ≥0`, with P- and Q-side stopped-wealth martingales; `FiniteLiquidation.lean` adds corresponding nonnegative-time pricing and gains-to-liquidation interfaces. A constant-coefficient result now states the fixed-date multiple and payout formula with the explicit interest-saving term `τ*r*l` and discount `exp(-(kᵁ-τ*r*l)(s-t))`. The migration and this specialization have not yet been compiled by the `dcf-continuous.yml` workflow, so they are not yet verified. The theorem assumes one Q is an EMM for both firms' discounted gains and retains explicit reinvested-wealth, conditional-version, integrability, measurability, path-integrability and common-terminal-value premises. No market-completeness or uniqueness assumption is made. APV and FTE remain out of scope. See Section 8 for dependencies and open steps.
 
 [Work plan](PR_DRAFT.md) · [Research notes](PaperNotes.md). This is a separate development from the merged discrete-time theory. The workflow checks the eight research files and their pricing imports, not a fresh build of the entire repository.
 
@@ -580,8 +580,9 @@ use `itoProcess_isMartingale`; no local-to-true criterion for the
 resulting stochastic exponential and a bridge from `ℝ≥0`-indexed
 Brownian martingales to the `ℝ`-indexed DCF statements are packaged for
 this use in general. **Constant-coefficient Brownian instance.**
-[ConstantCoefficientP.lean](ConstantCoefficientP.lean) defines
-`unleveredCost μ d = μ + d` for general real-valued coefficient functions.
+[ContinuousTCF.lean](ContinuousTCF.lean) defines
+`unleveredCost μ d = μ + d` for general real-valued coefficient functions;
+[ConstantCoefficientP.lean](ConstantCoefficientP.lean) uses that definition.
 For constant μ, σ, d, `gbmValue` is defined only on `ℝ≥0`;
 `gbmValue_reinvested_martingale` reuses
 `discountedGBM_isMartingale`, and
@@ -603,9 +604,10 @@ integrals remain real-indexed. These edits have not yet been compiled by
 the workflow; no new verification or axiom report is claimed. The
 finite-horizon P/Q GBM results do not by themselves discharge the general
 conditional-integration, measurability, integrability, and continuous-version
-conditions. A constant-tax specialization with the explicit economic term
-`τ*r*l` remains to be stated. Do not infer a levered EMM from the
-unlevered Girsanov construction or claim a simultaneous process identity.
+conditions. The new constant-coefficient theorem states the payout formula
+with the explicit economic term `τ*r*l`; its proof and axiom report remain
+unverified. Do not infer a levered EMM from the unlevered Girsanov
+construction or claim a simultaneous process identity.
 The time-varying model remains out of scope.
 
 ### 8.3. Finite lifetime and liquidation

@@ -30,10 +30,6 @@ noncomputable section
 
 namespace MathFinLib.DCF.ContinuousTCF
 
-/-- Unlevered cost of capital: relative drift `μ` of the ex-dividend value
-plus payout yield `d`. -/
-def unleveredCost (μ d : ℝ → ℝ) : ℝ → ℝ := fun s => μ s + d s
-
 /-- Reinvested wealth normalized by the payout discount equals discounting at
 the relative drift. -/
 theorem uplift_neg_cost_div {μ d : ℝ → ℝ} {t s : ℝ}

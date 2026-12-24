@@ -271,6 +271,7 @@ theorem liquidation_from_cutoff {Ω : Type*} [m : MeasurableSpace Ω]
 /-- Nonnegative-time counterpart of `liquidation_from_cutoff`. The value
 process and filtration use `ℝ≥0`; conditional-price versions and interval
 integrals retain their natural real-time arguments. -/
+set_option maxHeartbeats 1000000 in
 theorem liquidation_from_cutoff_nnreal {Ω : Type*} [m : MeasurableSpace Ω]
     {P Q : Measure Ω} [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
     {F : Filtration ℝ≥0 m} (hQP : Q ≪ P)
@@ -547,6 +548,7 @@ The remaining P/Q reinvested-wealth martingales are explicit hypotheses; in
 the constant-coefficient Brownian unlevered model, the P-side and Q-side
 results in `ConstantCoefficientP.lean` discharge the unlevered instances.
 Real-valued conditional versions and time integrals are retained. -/
+set_option maxHeartbeats 1000000 in
 theorem finite_liquidation_from_gains_nnreal
     {Ω : Type*} [m : MeasurableSpace Ω]
     {P Q : Measure Ω} [IsProbabilityMeasure P] [IsProbabilityMeasure Q]

@@ -1,13 +1,10 @@
 # DCF in continuous time
 
-We study discounted cash flow valuation in continuous time, starting from unlevered cash flows and the unlevered cost of capital. We derive the total cash flow (TCF) and WACC valuation formulas under market-value financing.
+We study discounted cash flow valuation in continuous time under market-value financing. The main model has finite lifetime, a common liquidation payment and deterministic unlevered payout yield. We distinguish assumptions about the market from conclusions of the valuation argument.
 
-**Working draft for review.** [Lean source](ContinuousTCF.lean) · [Proposed pull request](PR_DRAFT.md).
-This is a separate development, not a change to the discrete-time pull request.
-The nine scalar results were checked locally with Lean on the author's machine.
-The only subsequent change to that file renamed the unused parameter hr to _hr.
-The [new stochastic draft](ContinuousGains.lean) and [migrated paper calculation](ContinuousMilesEzzell.lean)
-still need to be compiled against MathFinLib. See also the [original research notes](PaperNotes.md).
+**Current status.** The Lean sources establish the conditional gains equation, conditional integration, the adjusted risk-neutral cutoff and, under additional hypotheses, finite-life WACC valuation and the deterministic ratio of levered to unlevered value. The local TCF and WACC cost adjustments are established at the scalar level. A unified stochastic model and the corresponding APV and FTE results remain to be developed. See Section 8 for the exact dependencies and open steps.
+
+[Work plan](PR_DRAFT.md) · [Research notes](PaperNotes.md). This is a separate development from the merged discrete-time theory. The original scalar results were checked locally; a fresh build of the entire continuous development has not been verified here.
 
 ## Market prices before costs of capital
 
@@ -23,7 +20,7 @@ subtracting them from both sides of the martingale equation yields
 v_t=E_t^Q[v_u+(A_u-A_t)].
 ```
 
-At the end of life the ex-payment price is zero. For a discounted payment
+After liquidation the ex-payment price is zero. If the cutoff is immediately before liquidation, its price instead represents the terminal payment. For a discounted running payment
 rate $c$, the increment is the integral of $c$ from $t$ to $u$. This leaves
 the time integral **inside** the conditional expectation.
 
@@ -123,7 +120,7 @@ A separate terminal liquidation payment also requires an additional
 condition on its conditional value to obtain proportionality. This
 motivation is not yet a formal Lean result in the continuous-time draft.
 
-## 2. Valuing the firm by TCF
+## 2. Valuing the firm by TCF: the running-payment case
 
 Fix a date $t$. Suppose the TCF cost of capital is deterministic but may
 vary over time. Discount the expected future price at this cost of capital:
@@ -184,8 +181,7 @@ V_t^L=\int_t^T e^{\int_t^s\tau r_{f,u}l_u\,du}q(s)\,ds
 +e^{\int_t^T\tau r_{f,u}l_u\,du}y(T).
 ```
 
-At the end of life the last term is zero. At an intermediate date it is
-the adjusted discounted expected price. For an infinite life the relevant
+For a model without a separate liquidation payment the last term is zero at the end of life. For a pre-liquidation cutoff it represents the adjusted discounted expected liquidation payment. At an intermediate date it is the adjusted discounted expected price. For an infinite life the relevant
 condition is adjusted Q-transversality:
 
 ```math
@@ -195,7 +191,7 @@ condition is adjusted Q-transversality:
 Ordinary Q-transversality only requires $y(T)\to0$. For constant positive
 $\tau r_f l$, adding $e^{-\tau r_f l(s-t)}$ to $y(s)$ preserves the
 differential equation and ordinary Q-transversality but increases the
-adjusted terminal term by one. This illustration is not a Lean theorem here.
+adjusted terminal term by one. The corresponding nonuniqueness phenomenon is formalized in `TCFUniqueness.lean`; see Section 8.7.
 
 ## 4. From the unlevered cost of capital to the levered firm value
 
@@ -218,11 +214,29 @@ local return from this representation we need the relation at all dates
 and suitable regularity. Section 5 establishes the return identities
 separately under proportionality assumptions.
 
-Termwise equivalence is an explicit hypothesis here. A further task is to
-derive it from conditions on the unlevered cash flow. The martingale-like growth assumption introduced in Section 1 motivates
+Termwise equivalence is an explicit hypothesis of the scalar theorem. The finite-liquidation theorem derives it under deterministic unlevered payout yield and true reinvested-wealth martingales under both measures (Section 8.2 and 8.5). Justifying these martingale assumptions in a common market remains open. The martingale-like growth assumption introduced in Section 1 motivates
 a deterministic unlevered payout yield. It is not imposed on levered
 payments and alone does not justify dropping the terminal term at an
 infinite horizon.
+
+### Finite lifetime with liquidation
+
+The main finite-life model retains a common terminal payment $H$ and assumes a deterministic unlevered payout yield $d$, so that $X_s=d_sV_s^U$. Write $b_s=\tau r_{f,s}l_s$. Under the martingale and conditional cutoff hypotheses described in Section 8, [FiniteLiquidation.lean](FiniteLiquidation.lean) establishes
+
+```math
+V_t^L=F(t)V_t^U
+=\int_t^T e^{-\int_t^s(k_u^U-b_u)\,du}E_t^P[X_s]\,ds
++e^{-\int_t^T(k_u^U-b_u)\,du}E_t^P[H].
+```
+
+The deterministic multiple is
+
+```math
+F(t)=\int_t^T e^{\int_t^s(b_u-d_u)\,du}d_s\,ds
++e^{\int_t^T(b_u-d_u)\,du}.
+```
+
+In particular, $F(T)=1$. Proportionality of the two firm values is a conclusion under these hypotheses. The remaining step is to connect the gains-to-cutoff theorem directly to this result in a common stochastic market. The scalar cost adjustment follows given the corresponding drift relation.
 
 ## 5. Relation to Löffler (2004), Section C, Theorem 2
 
@@ -293,7 +307,7 @@ This checks the rate formula; it does not prove convergence of stochastic
 price processes. See the discrete theorem **milesEzzell_tcf_adjustment** in
 [AdjustmentFormulas.lean](../AdjustmentFormulas.lean#L289).
 
-## 7. What the Lean draft checks
+## 7. Scalar results in the Lean draft
 
 | Declaration | Inputs and conclusion |
 |---|---|
@@ -308,9 +322,7 @@ price processes. See the discrete theorem **milesEzzell_tcf_adjustment** in
 The calculus uses continuous real functions where specified and two-sided
 derivatives at the endpoints, hence requires suitable extensions there.
 For the financial interpretation take $t\le T$. The scalar file ContinuousTCF.lean has no probability
-space. It does not derive the mean equations from FTAP, formalize conditional
-Fubini, derive the tax shield integral from an SDE, or derive termwise pricing
-from growth. The local adjustment and the integral results have separate
+space. It does not itself derive the mean equations from gains or formalize conditional Fubini; those steps are addressed in the other modules described in Section 8. The scalar file does not derive the tax shield integral from an SDE or termwise pricing from growth. The local adjustment and the integral results have separate
 hypotheses. The rates in the limit calculation are scalar inputs, not instances
 of the discrete stochastic theorem.
 

@@ -9,7 +9,7 @@ very price we want to determine?
 
 ## Approach
 
-We start from the unlevered cash-flow rate, a deterministic unlevered payout yield and deterministic unlevered costs of capital. Under the assumed true reinvested-wealth martingales under P and Q, discounted conditional values of individual unlevered payments agree. The risk-neutral gains equation and an integrating factor eliminate future debt balances. With a common liquidation payment, the resulting WACC formula includes both running payments and the terminal payment. The ratio of levered to unlevered value is deterministic under these hypotheses.
+We start from the unlevered cash-flow rate, a deterministic unlevered payout yield and deterministic unlevered costs of capital. Under the assumed true reinvested-wealth martingales under P and Q, discounted conditional values of individual unlevered payments agree. The risk-neutral gains equation and an integrating factor eliminate future debt balances. With a common liquidation payment, the resulting WACC formula includes both running payments and the terminal payment. At each fixed valuation date, levered value is a deterministic multiple of unlevered value under these hypotheses.
 
 The main model has finite lifetime. We distinguish the value immediately before liquidation from the zero value after the final distribution. Infinite lifetime and adjusted Q-transversality are reserved for an outlook. The derivation is directly in continuous time, not a limit of the discrete-time model.
 
@@ -31,11 +31,11 @@ The current sources contain proofs of the following conditional results:
 
 - ContinuousGains and ConditionalPayments: cutoff valuation from discounted gains, conditional Fubini, and the conditional mean differential equation under integrability and continuous-version hypotheses.
 - TCFFromGains: the adjusted risk-neutral cutoff from the gains equation.
-- FiniteLiquidation: termwise pricing equivalence under the two unlevered reinvested-wealth martingale assumptions, finite-life WACC valuation including liquidation, and a deterministic value multiple.
+- FiniteLiquidation: `finite_liquidation_from_gains` derives the adjusted Q-cutoff from levered discounted gains and connects it to finite-life WACC valuation including liquidation and a deterministic value multiple, at a fixed date, under the stated assumptions.
 - ContinuousTCF and FiniteLiquidation: scalar TCF and WACC cost adjustments under the stated drift and payout hypotheses.
 - TCFUniqueness: the infinite-horizon uniqueness and transversality analysis.
 
-The remaining task is to assemble these results in a common stochastic market, justify the martingale and regularity assumptions, connect pre-liquidation prices to terminal distributions, and derive the process-level drift relation. A levered P-side TCF valuation including liquidation and the corresponding APV and FTE results remain to be developed. The scalar zero-terminal-value theorem is a separate special case. The short-period limit concerns rates, not processes.
+The remaining task is to justify the theorem's market, martingale and regularity assumptions in a common stochastic model, connect pre-liquidation prices to terminal distributions, and derive the process-level drift relation. A levered P-side TCF valuation including liquidation and the corresponding APV and FTE results remain to be developed. The scalar zero-terminal-value theorem is a separate special case. The short-period limit concerns rates, not processes.
 
 See [README.md](README.md), especially Section 8, for the mathematical inventory. Presence of proofs in source does not certify a fresh successful build.
 
@@ -87,15 +87,20 @@ D_t=l_t V_t^l.
 
 ### 4. Remaining mathematical work and review
 
-- [ ] Specify a common finite-horizon market and a common equivalent martingale measure for both firms; use a direct Brownian model to justify the required true martingales and conditional regularity.
-- [ ] Derive the adjusted Q-cutoff from discounted gains and conditional integration, then connect it to finite liquidation with compatible discount conventions, time types and conditional versions. `finite_liquidation_common_market` currently assumes this cutoff rather than deriving it.
+- [ ] Specify a common finite-horizon market and a common equivalent martingale measure for both firms. Connect a true Q-martingale for unlevered discounted gains to `hQwealth` under compatible payout and terminal conventions, including the Lean time-domain extension.
+- [ ] Specify deterministic unlevered costs of capital under P independently of the desired levered valuation. Determine and justify conditions upgrading the resulting local reinvested-wealth martingale to a true martingale; do not infer it from Q-equivalence or instantaneous drift alone.
+- [ ] Justify conditional integration and continuous versions in the chosen general model. A Brownian example is optional, not a prerequisite.
+- [ ] Check whether the explicit continuous unlevered conditional versions supplied by `discounted_price` can discharge `hp`, `hq` and their part of `hc`, while retaining the separate Fubini and levered-version conditions.
+- [ ] For the conventional single-exponential WACC expression, establish interval integrability of k and b or retain the separate factors in the formal statement.
+- [x] Derive the adjusted Q-cutoff from discounted gains and conditional integration, and connect it to finite liquidation with compatible discount conventions, time types and conditional versions: `finite_liquidation_from_gains`. The older `finite_liquidation_common_market` still assumes the cutoff.
 - [ ] Model the terminal distribution explicitly and justify the process-level deterministic value ratio and drift relation.
 - [ ] Establish levered P-side TCF valuation including liquidation, and develop APV and FTE valuation and their equivalence under explicit hypotheses.
 - [ ] Keep the deterministic unlevered payout yield as an explicit assumption of the main model; distinguish its motivation from a formal derivation.
 
 - [ ] Classify every hypothesis as an economic modeling assumption, a consequence of the market model, or a technical proof condition.
-- [x] Verify `finite_liquidation_common_market` on the target Lean toolchain and inspect its axiom report. CI compiled all seven continuous DCF files at `dd706e8a`; this theorem uses only `propext`, `Classical.choice` and `Quot.sound`. The result is conditional on `hcut`.
+- [x] Verify `finite_liquidation_from_gains` on the target Lean toolchain and inspect its axiom report. CI compiled all seven continuous DCF files at `adcc5670`; this theorem uses only `propext`, `Classical.choice` and `Quot.sound`. The result remains conditional on its market and regularity hypotheses.
 - [ ] Trace the dependencies between discounted-gains martingales, conditional expectations, conditional integration, termwise pricing and the valuation formulas. Identify assumptions that can be discharged by existing lemmas.
+- [x] Document the general-space martingale analysis, local-versus-true distinction, potential circularity and discount-factor integrability in README.md Section 8.2 and 8.5; these mathematical arguments are not yet Lean theorems.
 - [ ] Check whether the Miles–Ezzell adjustment, deterministic unlevered payout yield and finite liquidation form a complete argument, including the terminal conditions.
 - [ ] Distinguish deterministic capital costs from deterministic payout yields and avoid assuming the desired valuation equivalence in its proof.
 - [ ] Verify which results are formally proved and which remain conditional. Successful compilation alone does not establish that the economic argument is complete.

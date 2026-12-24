@@ -47,7 +47,8 @@ here of martingale-like growth. The limit concerns rates, not processes.
 
 ### 1. Close the discrete-time work
 
-- [ ] Following [PR #861](https://github.com/formal-applied-math/mathfinlib/pull/861), verify links to the DCF documentation from the upstream main page and other indexes.
+- [x] [PR #861](https://github.com/formal-applied-math/mathfinlib/pull/861) has been merged upstream.
+- [ ] Verify links to the DCF documentation from the upstream main page and other indexes.
 - [ ] Synchronize the fork with upstream, verify that the merged documentation is retained, and remove the obsolete `docs/dcf-theory` branch if still present.
 - [ ] Check the links on the lecture website.
 

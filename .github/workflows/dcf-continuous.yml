@@ -3,7 +3,7 @@ on:
   push:
     branches: [feat/dcf-continuous]
     paths:
-      - 'research/dcf/continuous/*.lean'
+      - 'MathFinLib/Pricing/DCF/Continuous/*.lean'
       - '.github/workflows/dcf-continuous.yml'
   workflow_dispatch:
 
@@ -30,7 +30,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          dir=research/dcf/continuous
+          dir=MathFinLib/Pricing/DCF/Continuous
           export LEAN_PATH="$RUNNER_TEMP${LEAN_PATH:+:$LEAN_PATH}"
           failed=0
           for name in ContinuousTCF ContinuousGains ContinuousMilesEzzell ConditionalPayments TCFFromGains TCFUniqueness FiniteLiquidation; do

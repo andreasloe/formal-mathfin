@@ -15,7 +15,7 @@ What does a buyer at date $t$ acquire? At a later date $u$ the buyer has
 received the intervening payments and still owns the firm. Write $v_s$ for
 its ex-payment price discounted to date zero and $A_s$ for payments through
 $s$ discounted to the same date. Use the existing MathFinLib definition of
-[an equivalent martingale measure](../../../MathFinLib/Pricing/EquivMartingaleMeasure.lean)
+[an equivalent martingale measure](../../EquivMartingaleMeasure.lean)
 for the **sum** $v+A$. Since the payments through $t$ are already known,
 subtracting them from both sides of the martingale equation yields
 
@@ -29,10 +29,10 @@ the time integral **inside** the conditional expectation.
 
 [ContinuousGains.lean](ContinuousGains.lean) treats each pair of dates separately,
 assuming integrability and observability of the past payments. It also applies
-[the forward no-arbitrage theorem](../../../MathFinLib/Pricing/ContinuousMarket.lean)
+[the forward no-arbitrage theorem](../../ContinuousMarket.lean)
 to gains traded by simple strategies. It does not infer a pricing measure
-from no arbitrage. The [Brownian example](../../../MathFinLib/Pricing/FTAP/ContinuousFTAP.lean)
-and [Girsanov results](../../../MathFinLib/Pricing/Girsanov.lean) supply measures for
+from no arbitrage. The [Brownian example](../../FTAP/ContinuousFTAP.lean)
+and [Girsanov results](../../Girsanov.lean) supply measures for
 specific models, not automatically for this firm's gains.
 
 [ConditionalPayments.lean](ConditionalPayments.lean) addresses the next step.
@@ -245,7 +245,7 @@ $$
 As $\Delta t$ decreases to zero, the TCF cost of capital tends to $k^U$.
 This checks the rate formula; it does not prove convergence of stochastic
 price processes. See the discrete theorem **milesEzzell_tcf_adjustment** in
-[AdjustmentFormulas.lean](../../../MathFinLib/Pricing/DCF/AdjustmentFormulas.lean#L289).
+[AdjustmentFormulas.lean](../AdjustmentFormulas.lean#L289).
 
 ## 7. What the Lean draft checks
 

@@ -66,7 +66,7 @@ Review the seven core modules in the current library directory:
 | FiniteLiquidation.lean | Finite lifetime and liquidation payment |
 | TCFUniqueness.lean | Uniqueness and infinite-lifetime counterexample |
 
-Prepare a German-language mathematical inventory of assumptions, statements and proofs, ordered by economic logic. Distinguish results already formalized from missing mathematical justifications.
+Prepare an English-language mathematical inventory of assumptions, statements and proofs, ordered by economic logic. Distinguish results already formalized in Lean from mathematical arguments not yet formalized and results still requiring justification.
 
 ### 3. Intended argument
 

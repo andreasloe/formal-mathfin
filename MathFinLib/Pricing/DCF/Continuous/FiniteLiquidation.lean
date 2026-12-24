@@ -348,11 +348,14 @@ theorem finite_liquidation_from_gains
         Q[x s | F t] =ᵐ[Q]
           fun ω => (uplift (-r) 0 s * d s) * Q[V s | F t] ω := by
       rw [hx]
-      exact (condExp_smul (μ := Q) (uplift (-r) 0 s * d s) (V s) (F t)).symm
+      simpa only [smul_eq_mul] using
+        (condExp_smul (μ := Q) (uplift (-r) 0 s * d s) (V s) (F t)).symm
     filter_upwards [hce, hq s hs] with ω hceω hqω
+    have hqω' : q s ω = uplift (-r) t s * Q[V s | F t] ω := by
+      simpa only [smul_eq_mul] using hqω
     change uplift (-r) 0 t * (d s * q s ω) =
       (uplift (-r) 0 s * d s) * Q[V s | F t] ω
-    rw [hceω, hqω, hsplit s]
+    rw [hceω, hqω', hsplit s]
     ring
   have hcontqx : ∀ᵐ ω ∂Q, Continuous (fun s => qx s ω) := by
     filter_upwards [hc] with ω hω
@@ -380,7 +383,7 @@ theorem finite_liquidation_from_gains
     have hprice : v T =ᵐ[Q] fun ω => uplift (-r) 0 T * V T ω := by
       filter_upwards [hterminal] with ω hω
       simp only [v, hω]
-    exact (condExp_congr_ae (m := F t) hprice).trans
+    simpa only [smul_eq_mul] using (condExp_congr_ae (m := F t) hprice).trans
       (condExp_smul (μ := Q) (uplift (-r) 0 T) (V T) (F t)).symm
   have hterminalQ :
       Q[v T | F t] =ᵐ[Q] fun ω => uplift (-r) 0 t * q T ω := by

@@ -233,9 +233,7 @@ theorem liquidation_from_cutoff {Ω : Type*} [m : MeasurableSpace Ω]
     have h₁ := (hp s hu).trans (discounted_price V d k hu.1 hu.2 hP)
     have h₂ := (hq s hu).trans (discounted_price V d r hu.1 hu.2 hQ)
     filter_upwards [hQP.ae_le h₁, h₂] with ω h₃ h₄
-    have h₄' : q s ω = uplift (-d) (t : ℝ) s * V t ω := by
-      simpa only [Real.coe_toNNReal _ hs0, Pi.smul_apply, smul_eq_mul] using h₄
-    exact ⟨h₃.trans h₄.symm, h₄'⟩
+    exact ⟨h₃.trans h₄.symm, h₄⟩
   filter_upwards [hall, hc, hcut] with ω h hw hl
   have he : Set.EqOn (fun s => p s ω) (fun s => q s ω) D := fun s hs => (h s hs).1
   have he' := (he.closure hw.1 hw.2).mono hdense
@@ -324,7 +322,9 @@ theorem liquidation_from_cutoff_nnreal {Ω : Type*} [m : MeasurableSpace Ω]
     have h₂ := hq'.trans
       (discounted_price_nnreal (M := Q) (F := F) V d r hts hsT hQ)
     filter_upwards [hQP.ae_le h₁, h₂] with ω h₃ h₄
-    exact ⟨h₃.trans h₄.symm, h₄⟩
+    have h₄' : q s ω = uplift (-d) (t : ℝ) s * V t ω := by
+      simpa only [Pi.smul_apply, smul_eq_mul, Real.coe_toNNReal _ hs0] using h₄
+    exact ⟨h₃.trans h₄.symm, h₄'⟩
   filter_upwards [hall, hc, hcut] with ω h hw hl
   have he : Set.EqOn (fun s => p s ω) (fun s => q s ω) D :=
     fun s hs => (h s hs).1
@@ -706,7 +706,6 @@ theorem finite_liquidation_from_gains_nnreal
     simp only [x, v, bfun, rfun]
     rw [Set.uIcc_of_le s.coe_nonneg] at hz
     rw [Real.coe_toNNReal _ hz.1]
-    ring
   have hpath' : ∀ ω, IntervalIntegrable
       (fun z => x z ω + bfun z * v z.toNNReal ω) volume 0 (T : ℝ) := by
     intro ω
@@ -715,14 +714,19 @@ theorem finite_liquidation_from_gains_nnreal
     rw [Set.uIoc_of_le T.coe_nonneg] at hz
     simp only [x, v, bfun, rfun]
     rw [Real.coe_toNNReal _ hz.1.le]
-    ring
   have hs : ∀ s ∈ Set.Icc (t : ℝ) (T : ℝ),
       Integrable (x s) Q ∧ Integrable (v s.toNNReal) Q ∧
         qx s =ᵐ[Q] Q[x s | F t] ∧
         y s =ᵐ[Q] Q[v s.toNNReal | F t] := by
     intro s hs
-    exact ⟨(hintegrable s hs).1, (hintegrable s hs).2,
-      hqflow s hs, hy s hs⟩
+    have hs0 : 0 ≤ s := t.coe_nonneg.trans hs.1
+    have hxs : Integrable (x s) Q := by
+      simpa only [x, rfun, Real.coe_toNNReal _ hs0] using
+        (hintegrable s hs).1
+    have hvs : Integrable (v s.toNNReal) Q := by
+      simpa only [v, rfun, Real.coe_toNNReal _ hs0] using
+        (hintegrable s hs).2
+    exact ⟨hxs, hvs, hqflow s hs, hy s hs⟩
   have hcut₀ := MathFinLib.DCF.Continuous.tcf_from_gains
     (t := t) (T := T) ht hQmarket.2 ha hi x qx y bfun continuous_const
     hcont hA' hpath' hs hf

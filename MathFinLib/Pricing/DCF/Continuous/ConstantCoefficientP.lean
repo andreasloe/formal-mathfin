@@ -206,9 +206,9 @@ theorem gbmValue_reinvested_martingale_Q_nonneg
               congr 2
               ring
       _ = Real.exp (ρ * t) *
-            (V₀ * Real.exp ((μ - ρ - σ ^ 2 / 2) * (min u T : ℝ) +
+            (V₀ * Real.exp ((μ - ρ - σ ^ 2 / 2) * ((min u T : ℝ≥0) : ℝ) +
               σ * X (min u T) ω)) := by
-              rw [← Real.exp_add]
+              rw [Real.exp_add]
               ring
 
 /-- `μ` is the relative drift of `gbmValue`: by `ito_formula_gbm`,

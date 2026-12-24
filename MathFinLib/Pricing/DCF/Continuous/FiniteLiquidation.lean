@@ -311,9 +311,15 @@ theorem liquidation_from_cutoff_nnreal {Ω : Type*} [m : MeasurableSpace Ω]
       exact hu.1
     have hsT : s.toNNReal ≤ T :=
       Real.toNNReal_le_iff_le_coe.mpr hu.2
-    have h₁ := (hp s hu).trans
+    have hp' : p s =ᵐ[P]
+        (uplift (-k) (t : ℝ) (s.toNNReal : ℝ)) • P[V s.toNNReal | F t] := by
+      simpa only [Real.coe_toNNReal _ hs0] using hp s hu
+    have hq' : q s =ᵐ[Q]
+        (uplift (-r) (t : ℝ) (s.toNNReal : ℝ)) • Q[V s.toNNReal | F t] := by
+      simpa only [Real.coe_toNNReal _ hs0] using hq s hu
+    have h₁ := hp'.trans
       (discounted_price_nnreal (M := P) (F := F) V d k hts hsT hP)
-    have h₂ := (hq s hu).trans
+    have h₂ := hq'.trans
       (discounted_price_nnreal (M := Q) (F := F) V d r hts hsT hQ)
     filter_upwards [hQP.ae_le h₁, h₂] with ω h₃ h₄
     exact ⟨h₃.trans h₄.symm, h₄⟩
@@ -692,7 +698,10 @@ theorem finite_liquidation_from_gains_nnreal
       A_L s ω = ∫ z in (0 : ℝ)..(s : ℝ),
         x z ω + bfun z * v z.toNNReal ω := by
     intro s ω
-    simpa only [x, v, bfun, rfun] using hA s ω
+    rw [hA s ω]
+    apply intervalIntegral.integral_congr
+    intro z hz
+    simp only [x, v, bfun, rfun]
   have hpath' : ∀ ω, IntervalIntegrable
       (fun z => x z ω + bfun z * v z.toNNReal ω) volume 0 (T : ℝ) := by
     intro ω

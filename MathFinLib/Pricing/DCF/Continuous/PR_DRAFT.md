@@ -131,12 +131,13 @@ The proposed proof sequence is:
   `gbmValue_discounted_price`; P-side only, constant coefficients;
   checked locally with `lake env lean`, standard axioms only; dcf-continuous.yml
   workflow_dispatch run 51625029482 succeeded on the pushed commit).
-- [ ] Construct and verify the constant-coefficient finite-horizon Girsanov EMM and
+- [x] Construct and verify the constant-coefficient finite-horizon Girsanov EMM and
   derive the Q reinvested-wealth martingale on nonnegative times in
   `gbmValue_reinvested_martingale_Q_nonneg`. This uses the same underlying
   space, filtration, and value process as the P-side result; the measure
-  is constructed from the P Brownian model, not assumed. The updated CI
-  run is required to verify this increment. Local compilation is blocked
+  is constructed from the P Brownian model, not assumed. CI run
+  51633885755 passed on commit `7e9fd33c2`; its axiom report contains only
+  `propext`, `Classical.choice` and `Quot.sound`. Local compilation is blocked
   because the restored verification image lacks
   `MathFinLib.Pricing.Girsanov.olean`; only about 274 MB is free, so the
   dependency is being checked in GitHub Actions instead.
@@ -177,7 +178,7 @@ Do not begin APV or FTE development as part of this stage.
 - [ ] For the conventional single-exponential WACC expression, establish interval integrability of k and b or retain the separate factors in the formal statement.
 
 - [ ] Classify every hypothesis as an economic modeling assumption, a consequence of the market model, or a technical proof condition.
-- [x] Verify `finite_liquidation_from_gains` on the target Lean toolchain and inspect its axiom report. Earlier CI compiled the continuous DCF files; the theorem uses only `propext`, `Classical.choice` and `Quot.sound`. The new Q-side result's compile and axiom audit remain pending the updated workflow. Results remain conditional on their market and regularity hypotheses.
+- [x] Verify `finite_liquidation_from_gains` on the target Lean toolchain and inspect its axiom report. CI run 51633885755 compiled the eight continuous DCF files, including the new Q result; both it and `finite_liquidation_from_gains` use only `propext`, `Classical.choice` and `Quot.sound`. Results remain conditional on their market and regularity hypotheses.
 - [ ] Trace the dependencies between discounted-gains martingales, conditional expectations, conditional integration, termwise pricing and the valuation formulas. Identify assumptions that can be discharged by existing lemmas.
 - [x] Document the drift-defined cost of capital, general-space Q-side argument, local-versus-true distinction, potential circularity, existing stochastic-analysis infrastructure and discount-factor integrability in README.md Section 8.2 and 8.5; these mathematical arguments are not yet Lean theorems.
 - [ ] Check whether the Miles–Ezzell adjustment, deterministic unlevered payout yield and finite liquidation form a complete argument, including the terminal conditions.

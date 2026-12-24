@@ -2,7 +2,7 @@
 
 We study discounted cash flow valuation in continuous time under market-value financing. The main model has finite lifetime, a common liquidation payment and deterministic unlevered payout yield. We distinguish assumptions about the market from conclusions of the valuation argument.
 
-**Current status.** `finite_liquidation_from_gains` derives the adjusted risk-neutral cutoff from discounted levered gains and connects it to finite-life WACC valuation and a deterministic value multiple at a fixed date, under explicit market and regularity hypotheses. `ConstantCoefficientP.lean` derives the constant-coefficient P-side martingale and a finite-horizon Q-side martingale on nonnegative times. The exact ℝ-indexed Q premise required by `finite_liquidation_from_gains` remains open because the shared negative-time extension uses the P drift. The Q result and its axiom report are pending CI verification. Earlier GitHub Actions runs compiled the DCF files at preceding commits; those runs do not verify this increment. APV and FTE remain out of scope. See Section 8 for dependencies and open steps.
+**Current status.** `finite_liquidation_from_gains` derives the adjusted risk-neutral cutoff from discounted levered gains and connects it to finite-life WACC valuation and a deterministic value multiple at a fixed date, under explicit market and regularity hypotheses. `ConstantCoefficientP.lean` derives the constant-coefficient P-side martingale and a finite-horizon Q-side martingale on nonnegative times. GitHub Actions run 51633885755 passed on commit `7e9fd33c2`; the new Q theorem uses only `propext`, `Classical.choice` and `Quot.sound`. The exact ℝ-indexed Q premise required by `finite_liquidation_from_gains` remains open because the shared negative-time extension uses the P drift. APV and FTE remain out of scope. See Section 8 for dependencies and open steps.
 
 [Work plan](PR_DRAFT.md) · [Research notes](PaperNotes.md). This is a separate development from the merged discrete-time theory. The workflow checks the eight research files and their pricing imports, not a fresh build of the entire repository.
 
@@ -605,9 +605,9 @@ assumed. It does **not** yet supply the all-ℝ `hQwealth` required by
 P drift μ; for nonzero V₀ the Q-discounted wealth then varies before time
 zero when `μ ≠ r-d`, while `realFiltration` is constant there. Thus the current
 shared extension cannot satisfy both global martingale premises in the
-general case. The finite-horizon Q theorem and axiom report are pending
-the updated workflow run. Conditional-integration inputs and the
-time-varying case remain open. The next step is to decide whether a generic
+general case. CI run 51633885755 compiled the new result, whose axiom
+report is `[propext, Classical.choice, Quot.sound]`. Conditional-integration
+inputs and the time-varying case remain open. The next step is to decide whether a generic
 square-integrable stochastic-integral route discharges the finite-horizon
 true-martingale condition. Only if that route does not fit should general
 stochastic-analysis infrastructure be proposed, with its interface
@@ -759,11 +759,10 @@ reinvested-wealth martingales and the conditional-integration and
 continuous-version hypotheses remain inputs. The conclusion is at one
 fixed date, Q-almost surely.
 
-**Verified proof status.** Earlier workflow runs compiled the DCF files at
-preceding commits. The updated workflow, which also builds the Girsanov
-module imported by `ConstantCoefficientP.lean`, must pass before this new
-Q theorem and its axiom report can be called verified. The axiom report
-for `finite_liquidation_from_gains` is
+**Verified proof status.** CI run 51633885755 passed after building the
+Girsanov module imported by `ConstantCoefficientP.lean` and compiling all
+eight DCF research files. The new Q theorem and
+`finite_liquidation_from_gains` both use only
 `[propext, Classical.choice, Quot.sound]`. Compilation checks proofs under
 their stated hypotheses, not their economic validity.
 

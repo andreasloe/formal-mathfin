@@ -50,7 +50,7 @@ See [README.md](README.md), especially Section 8, for the mathematical inventory
 
 ### 2. Continuous-time mathematical inventory
 
-Review the seven core modules in the current library directory:
+Review the eight core modules in the current library directory:
 
 | Module | Subject |
 | --- | --- |
@@ -60,7 +60,7 @@ Review the seven core modules in the current library directory:
 | ContinuousTCF.lean | Continuous-time TCF and WACC valuation |
 | ContinuousMilesEzzell.lean | Continuous-time capital-cost adjustments |
 | FiniteLiquidation.lean | Finite lifetime and liquidation payment |
-| ConstantCoefficientP.lean | Constant-coefficient Brownian P-martingale and bridge to `discounted_price` |
+| ConstantCoefficientP.lean | Constant-coefficient P-martingale and finite-horizon Q result |
 | TCFUniqueness.lean | Uniqueness and infinite-lifetime counterexample |
 
 - [x] Prepare the English-language mathematical inventory in README.md, Section 8, ordered by economic logic and distinguishing Lean results, mathematical arguments and open steps.
@@ -131,12 +131,29 @@ The proposed proof sequence is:
   `gbmValue_discounted_price`; P-side only, constant coefficients;
   checked locally with `lake env lean`, standard axioms only; dcf-continuous.yml
   workflow_dispatch run 51625029482 succeeded on the pushed commit).
+- [ ] Construct and verify the constant-coefficient finite-horizon Girsanov EMM and
+  derive the Q reinvested-wealth martingale on nonnegative times in
+  `gbmValue_reinvested_martingale_Q_nonneg`. This uses the same underlying
+  space, filtration, and value process as the P-side result; the measure
+  is constructed from the P Brownian model, not assumed. The updated CI
+  run is required to verify this increment. Local compilation is blocked
+  because the restored verification image lacks
+  `MathFinLib.Pricing.Girsanov.olean`; only about 274 MB is free, so the
+  dependency is being checked in GitHub Actions instead.
+- [ ] Bridge that Q martingale to the exact all-ℝ premise of
+  `finite_liquidation_from_gains`. The current shared value process extends
+  to negative times with P drift μ, but the Q-discounted process requires
+  drift `r-d`; for nonzero `V₀` and `μ ≠ r-d`, the filtration is fixed at
+  time zero there and this extension cannot be a martingale under both
+  measures. This is a time-index/model-extension obstruction, not a missing finite-horizon
+  Girsanov theorem. Do not claim the existing valuation premise is
+  discharged.
 - [ ] Next test whether the existing Itô product rule and
   `itoProcess_isMartingale` prove the time-varying case from an actual
   square-integrability condition on the discounted stochastic
   integrand. Keep the drift-defined `kᵁ = μᵁ + d` separate from those
   technical conditions; do not assume the target true martingale.
-- [ ] For Q, use an existing EMM for unlevered discounted gains and prove
+- [ ] For the general gains-based Q route, use an existing EMM for unlevered discounted gains and prove
   the deterministic finite-variation reinvestment transform is a true
   martingale, with the required conditional integration and terminal
   conventions. `hQgain` for levered gains alone is insufficient. This
@@ -160,7 +177,7 @@ Do not begin APV or FTE development as part of this stage.
 - [ ] For the conventional single-exponential WACC expression, establish interval integrability of k and b or retain the separate factors in the formal statement.
 
 - [ ] Classify every hypothesis as an economic modeling assumption, a consequence of the market model, or a technical proof condition.
-- [x] Verify `finite_liquidation_from_gains` on the target Lean toolchain and inspect its axiom report. CI compiled all seven continuous DCF files at `adcc5670`; this theorem uses only `propext`, `Classical.choice` and `Quot.sound`. The result remains conditional on its market and regularity hypotheses.
+- [x] Verify `finite_liquidation_from_gains` on the target Lean toolchain and inspect its axiom report. Earlier CI compiled the continuous DCF files; the theorem uses only `propext`, `Classical.choice` and `Quot.sound`. The new Q-side result's compile and axiom audit remain pending the updated workflow. Results remain conditional on their market and regularity hypotheses.
 - [ ] Trace the dependencies between discounted-gains martingales, conditional expectations, conditional integration, termwise pricing and the valuation formulas. Identify assumptions that can be discharged by existing lemmas.
 - [x] Document the drift-defined cost of capital, general-space Q-side argument, local-versus-true distinction, potential circularity, existing stochastic-analysis infrastructure and discount-factor integrability in README.md Section 8.2 and 8.5; these mathematical arguments are not yet Lean theorems.
 - [ ] Check whether the Miles–Ezzell adjustment, deterministic unlevered payout yield and finite liquidation form a complete argument, including the terminal conditions.

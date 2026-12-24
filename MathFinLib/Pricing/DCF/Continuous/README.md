@@ -2,9 +2,9 @@
 
 We study discounted cash flow valuation in continuous time under market-value financing. The main model has finite lifetime, a common liquidation payment and deterministic unlevered payout yield. We distinguish assumptions about the market from conclusions of the valuation argument.
 
-**Current status.** `finite_liquidation_from_gains` derives the adjusted risk-neutral cutoff from discounted levered gains and connects it to finite-life WACC valuation and a deterministic value multiple at a fixed date, under explicit market and regularity hypotheses. The local TCF and WACC cost adjustments are established at the scalar level. GitHub Actions compiled all seven continuous DCF files at commit `adcc5670`; the new theorem's axiom report lists only `propext`, `Classical.choice` and `Quot.sound`. This verifies the proof under its hypotheses, not their economic justification. The corresponding APV and FTE results remain to be developed. See Section 8 for the exact dependencies and open steps.
+**Current status.** `finite_liquidation_from_gains` derives the adjusted risk-neutral cutoff from discounted levered gains and connects it to finite-life WACC valuation and a deterministic value multiple at a fixed date, under explicit market and regularity hypotheses. `ConstantCoefficientP.lean` derives the constant-coefficient P-side martingale and a finite-horizon Q-side martingale on nonnegative times. The exact ℝ-indexed Q premise required by `finite_liquidation_from_gains` remains open because the shared negative-time extension uses the P drift. The Q result and its axiom report are pending CI verification. Earlier GitHub Actions runs compiled the DCF files at preceding commits; those runs do not verify this increment. APV and FTE remain out of scope. See Section 8 for dependencies and open steps.
 
-[Work plan](PR_DRAFT.md) · [Research notes](PaperNotes.md). This is a separate development from the merged discrete-time theory. The workflow checks the seven research files and their pricing imports, not a fresh build of the entire repository.
+[Work plan](PR_DRAFT.md) · [Research notes](PaperNotes.md). This is a separate development from the merged discrete-time theory. The workflow checks the eight research files and their pricing imports, not a fresh build of the entire repository.
 
 ## Market prices before costs of capital
 
@@ -501,6 +501,8 @@ consequence to establish from the model, not a definition of k.
   to reconciling its `ℝ≥0` time filtration with the continuous DCF
   theorems' `ℝ`-indexed filtration.
 - [Pricing/Girsanov.lean](../../Pricing/Girsanov.lean):
+  `bs_discounted_isEMM` constructs the constant-coefficient finite-horizon
+  Girsanov measure and proves the discounted price is an EMM.
   `discounted_isEMM_of_novikov` builds a finite-horizon EMM from a
   predictable market price of risk under its Novikov condition.
   [NovikovGirsanov.lean](../../Probability/Brownian/Girsanov/NovikovGirsanov.lean)
@@ -592,10 +594,20 @@ deterministically (rate μ) to u<0. It is derived from
 `ito_formula_gbm` to show μ is the relative drift (needs measurability
 and path continuity of X), and `gbmValue_discounted_price` bridges to
 the unchanged `discounted_price`. Assumptions: constant coefficients,
-Brownian filtration, the u<0 extension convention. Not covered: the
-Q-side premises, conditional-integration inputs, time-varying case.
-Verified locally with `lake env lean` (standard axioms only); full CI
-status is recorded in PR_DRAFT.md. The next step is to decide whether a generic
+Brownian filtration, the u<0 extension convention. The new
+`gbmValue_reinvested_martingale_Q_nonneg` constructs a finite-horizon
+Girsanov measure from P using market price of risk `(μ - (r-d))/σ`,
+uses `bs_discounted_isEMM`, and derives the reinvested-wealth martingale
+on `ℝ≥0`. It uses the same Ω, measurable space, filtration, and value
+process as the P-side result; the equivalent measure is constructed, not
+assumed. It does **not** yet supply the all-ℝ `hQwealth` required by
+`finite_liquidation_from_gains`. For negative times `gbmValue` uses the
+P drift μ; for nonzero V₀ the Q-discounted wealth then varies before time
+zero when `μ ≠ r-d`, while `realFiltration` is constant there. Thus the current
+shared extension cannot satisfy both global martingale premises in the
+general case. The finite-horizon Q theorem and axiom report are pending
+the updated workflow run. Conditional-integration inputs and the
+time-varying case remain open. The next step is to decide whether a generic
 square-integrable stochastic-integral route discharges the finite-horizon
 true-martingale condition. Only if that route does not fit should general
 stochastic-analysis infrastructure be proposed, with its interface
@@ -747,18 +759,24 @@ reinvested-wealth martingales and the conditional-integration and
 continuous-version hypotheses remain inputs. The conclusion is at one
 fixed date, Q-almost surely.
 
-**Verified proof status.** The continuous DCF workflow compiled all seven
-files at `adcc5670`. The axiom report for `finite_liquidation_from_gains`
-is `[propext, Classical.choice, Quot.sound]`. This checks the proof under
-its stated hypotheses, not their economic validity.
+**Verified proof status.** Earlier workflow runs compiled the DCF files at
+preceding commits. The updated workflow, which also builds the Girsanov
+module imported by `ConstantCoefficientP.lean`, must pass before this new
+Q theorem and its axiom report can be called verified. The axiom report
+for `finite_liquidation_from_gains` is
+`[propext, Classical.choice, Quot.sound]`. Compilation checks proofs under
+their stated hypotheses, not their economic validity.
 
-**Open.** Derive the P-side true reinvested-wealth martingale from the
-drift-defined cost of capital, with an explicit local-to-true argument.
-Establish the corresponding unlevered-gains EMM or equivalent Q-side
-argument in the common market; the theorem's levered-gains EMM alone is
-not enough. Resolve the `ℝ≥0`/`ℝ` time-index connection and justify the
-conditional-integrability and continuous-version inputs. A simultaneous
-process identity requires an additional common-version argument.
+**Open.** The P-side constant-coefficient result is proved. The
+finite-horizon Q EMM and reinvested-wealth martingale are formalized on
+`ℝ≥0`, using the explicit Girsanov density. The exact missing bridge is a
+common-value extension to an ℝ-indexed martingale: the current negative
+time extension would need to grow at rate μ for the P premise and at rate
+`r-d` for the Q premise. For nonzero V₀ and unequal rates, it cannot meet both.
+This is a time-index/model-extension issue, not a missing finite-horizon
+change-of-measure theorem. The conditional-integrability and
+continuous-version inputs also remain open. A simultaneous process
+identity requires an additional common-version argument.
 Positivity for signed payout rates is not established by the existing
 nonnegative-yield theorem.
 
@@ -800,7 +818,7 @@ the common Q, with consistent terminal payments. Derive equity cash
 flows including net debt issuance and interest, equity value V^L-D,
 and the corresponding FTE cost and valuation under suitable
 nondegeneracy and martingale conditions. A full APV/FTE/TCF/WACC
-equivalence theorem is not present in these seven modules.
+equivalence theorem is not present in these modules.
 
 ### 8.7. Outlook: infinite lifetime and the discrete comparison
 
@@ -835,9 +853,12 @@ No discrete-to-continuous limit proof is required for the finite model.
    rule plus `itoProcess_isMartingale` and a proved L² bound give the
    required P-side wealth martingale. If not, propose the smallest generic
    stochastic-analysis interface before implementing it.
-4. Derive the Q-side reinvested-wealth martingale from an EMM for the
-   unlevered discounted gains and the deterministic payout factor; verify
-   terminal-payment and time-extension conventions.
+4. Done on nonnegative times for constant coefficients:
+   `gbmValue_reinvested_martingale_Q_nonneg` constructs a finite-horizon
+   Girsanov EMM and derives the Q reinvested-wealth martingale on the same
+   filtered space and value process. Still open: reconcile the P-drift
+   negative-time extension with the Q drift so the result has the exact
+   ℝ-indexed type required by `finite_liquidation_from_gains`.
 5. Establish the conditional-integration and continuous-version inputs,
    then apply the completed fixed-date gains-to-liquidation theorem;
    pursue a process-level result only with a common-version argument.
@@ -845,7 +866,7 @@ No discrete-to-continuous limit proof is required for the finite model.
    establish P-side TCF valuation including liquidation.
 
 APV and FTE are explicitly out of scope for this next phase. Recheck the
-seven modules and axiom reports when the model or proofs change.
+eight modules and axiom reports when the model or proofs change.
 
 The principal gap is therefore not the integrating-factor calculation.
 It is the assembly of existing conditional and scalar results into a

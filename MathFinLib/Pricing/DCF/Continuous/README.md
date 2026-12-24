@@ -405,117 +405,185 @@ choice still leaves the separate conditions on the levered conditional
 version and on conditional integration to be checked; the reduction of
 the theorem's hypotheses is not yet a Lean result.
 
-#### Mathematical analysis of the martingale hypotheses
+#### Drift-defined unlevered cost of capital
 
-The following arguments are not yet formalized in these modules. They
-separate economic assumptions from possible sufficient analytic conditions;
-they are not proposed as additional hypotheses of the existing theorem.
-Write, for a valuation date t and a deterministic rate a,
-
-```math
-D_a(t,s)=e^{-\int_t^s a_u\,du},\qquad
-Z_s^a=\frac{D_a(t,s)}{D_d(t,s)}V_s,\quad t\le s\le T.
-```
-
-The theorem assumes that the stopped processes `Z^k` and `Z^r` are true
-martingales under P and Q, respectively. Their economic interpretation
-as reinvested wealth uses the separate payout assumption X = d V.
-
-**Q: what an EMM provides.** `IsEMM` is relative to a specified gains
-process. In this library it already requires a **true** Q-martingale, not
-just a local one, and P and Q are equivalent. The theorem's `hQgain`
-applies to the *levered* firm's gains; it does not assert that Q prices
-the unlevered firm's gains. Equivalence of measures alone does not supply
-either firm's martingale property.
-
-If the same Q is additionally an EMM for the unlevered firm's
-r-discounted gains, with running payments X = d V and the compatible
-pre-liquidation convention, its Q-side reinvested-wealth assumption can
-be derived in the following general setting. On [t,T], let d and r be
-deterministic and integrable, let the relevant processes have measurable
-paths, and suppose the true Q-martingale
+The proposed continuous-time definition is through the ex-payment price
+drift, not through a martingale identity. Under P, model the unlevered
+price and payout by
 
 ```math
-G_s=D_r(t,s)V_s+\int_t^s D_r(t,u)d_uV_u\,du
+dV_s^U=\mu_s^U V_s^U\,ds+\sigma_s^U V_s^U\,dW_s^P,\qquad
+X_s=d_sV_s^U,\qquad k_s^U:=\mu_s^U+d_s.
 ```
 
-uses the pre-distribution terminal value at T. Put
-`B_s = exp(integral_t^s d_u du)`. Integration by parts gives
+Here `d` is the deterministic payout yield, and k's determinism is a
+separate model assumption. If d is deterministic and k is deterministic,
+the equation k = μ + d entails deterministic μ; neither follows just
+from an EMM. On a finite interval assume the deterministic rates are
+integrable so the factors below are defined. For a valuation date t, the
+process required by `discounted_price` is exactly
 
 ```math
-Z_s^r=V_t+\int_t^s B_u\,dG_u.
+Z_s^k=\frac{\operatorname{uplift}(-k,t,s)}
+            {\operatorname{uplift}(-d,t,s)}V_s^U
+     =e^{-\int_t^s\mu_u^U\,du}V_s^U.
 ```
 
-Here B is deterministic, continuous, bounded and of finite variation on
-the finite interval. For example, with a cadlag version of G, integration
-by parts and conditional Fubini show that this transform is a true
-martingale: `E_Q|G_u| <= E_Q|G_T|`, and the total variation of B is finite.
-Thus no extra moment bound is needed for this transform beyond the true
-gains-martingale and the stated rate and measurability conditions. This
-does not follow from `hQgain` alone, and it does not derive the payment
-model or a terminal-payment jump. The Lean hypothesis is indexed by all
-real times and stopped only above at T; a proof from a market specified
-only on [0,T] must also handle its time-domain extension.
+The Itô product rule cancels the drift and gives
+`dZ_s^k = e^{-integral_t^s μ} σ_s^U V_s^U dW_s^P`.
+Thus the price-drift definition proves a **local** martingale, subject
+to the usual predictability and local square-integrability of the
+diffusion. Mathematically, locally integrable deterministic rates suffice
+for the finite-variation discount factor; the current Brownian Itô
+framework uses continuous adapted coefficients, so formalizing only
+locally integrable rates may require a product rule for an absolutely
+continuous finite-variation factor. Do not strengthen the model rates to
+continuous merely to fit the current API. The drift identity does not, by
+itself, prove the true martingale assumed by
+`discounted_price` and `finite_liquidation_from_gains`. This is a
+consequence to establish from the model, not a definition of k.
 
-**P: a continuous-time cost-of-capital definition.** The library's
-`DeterministicCostOfCapital` in [CostOfCapital.lean](../CostOfCapital.lean)
-is a discrete-time conditional-return definition; it does not establish
-the continuous-time P assumption. One possible continuous-time analogue,
-for an adapted semimartingale with X = d V, is the drift specification
+**Existing infrastructure and scope.**
+
+- [EquivMartingaleMeasure.lean](../../EquivMartingaleMeasure.lean):
+  `MathFinLib.IsEMM` packages equivalence of P and Q and a true martingale
+  for the particular process given to it. `IsEMM.integrable` and
+  `IsEMM.condExp_eq` expose integrability and conditional pricing before
+  the horizon. This does not assert a martingale for another asset or
+  transfer a martingale between equivalent measures.
+- [ContinuousGains.lean](ContinuousGains.lean):
+  `MathFinLib.DCF.Continuous.gains`,
+  `value_at_cutoff`, and `value_of_flow` use that EMM in general
+  probability spaces for the specified discounted price plus cumulative
+  payments. They do not construct the EMM.
+- [ItoFormulaAdaptedUnbounded.lean](../../Probability/Brownian/Ito/ItoFormulaAdaptedUnbounded.lean):
+  `MathFinLib.ItoFormulaAdapted.localItoProcess` is a finite-horizon
+  Brownian Itô process with continuous adapted drift and diffusion
+  coefficients. It is not a general semimartingale definition.
+- [ItoFormulaAdaptedProcess.lean](../../Probability/Brownian/Ito/ItoFormulaAdaptedProcess.lean):
+  `ito_formula_adapted_unbounded_process` gives Itô's formula for
+  continuous adapted coefficients; `exists_localMartingale_ito_formula`
+  supplies a continuous local-martingale version of the stochastic term
+  after subtracting the drift integral.
+- [ItoProcessLocalMartingale.lean](../../Probability/Brownian/Ito/ItoProcessLocalMartingale.lean):
+  `isLocalMartingale_localItoProcess_iff_drift_eq_zero` and
+  `isLocalMartingale_localItoProcess_iff_ae_prod` characterize when this
+  library's Itô process is a local martingale. They require a continuous
+  version adapted to its null-augmented Brownian filtration, frozen at
+  the finite horizon.
+- [ItoProductRule.lean](../../Probability/Brownian/Ito/ItoProductRule.lean):
+  `ito_product_rule_process` and `_split` prove the product rule for two
+  processes built with the library's Brownian Itô construction. This can
+  support the deterministic discount-factor calculation; it is not a
+  semimartingale product API for arbitrary filtered spaces.
+- [ItoIntegralProcessGeneral.lean](../../Probability/Brownian/Ito/ItoIntegralProcessGeneral.lean):
+  `itoIntegralProcessGen_isMartingale` and `itoProcess_isMartingale`
+  give a true L² martingale for an integrand already in the Brownian
+  `Lp ℝ 2` time-space. To apply this to Z, one must prove that
+  `e^{-integral μ} σ^U V^U` is predictable and square-integrable and
+  identify the resulting integral with the local integral in the Itô
+  decomposition.
+- [BoundedLocalMartingale.lean](../../Probability/Martingales/BoundedLocalMartingale.lean):
+  `locally_bounded_localMartingale_is_martingale` promotes an adapted
+  local martingale if it has a deterministic uniform bound on each finite
+  time interval; `bounded_localMartingale_is_martingale` is its global
+  bounded special case. A stochastic exponential is generally not
+  deterministically bounded, so these results do not alone settle the
+  present model. No class-D promotion theorem for this wealth process was
+  found in the relevant library.
+- [BrownianMartingale.lean](../../Probability/Brownian/BrownianMartingale.lean)
+  and [ContinuousFTAP.lean](../../Pricing/FTAP/ContinuousFTAP.lean):
+  `IsFilteredPreBrownian.waldExponential_isMartingale` and
+  `discountedGBM_isMartingale` directly prove the true martingale in the
+  constant-coefficient GBM case. `ItoFormulaGBM.lean`'s
+  `ito_formula_gbm` separately identifies its drift and diffusion. This
+  is the immediate no-new-infrastructure model to instantiate, subject
+  to reconciling its `ℝ≥0` time filtration with the continuous DCF
+  theorems' `ℝ`-indexed filtration.
+- [Pricing/Girsanov.lean](../../Pricing/Girsanov.lean):
+  `discounted_isEMM_of_novikov` builds a finite-horizon EMM from a
+  predictable market price of risk under its Novikov condition.
+  [NovikovGirsanov.lean](../../Probability/Brownian/Girsanov/NovikovGirsanov.lean)
+  provides `isExpQMartingale_of_novikov` and
+  `girsanov_of_novikov`. These results establish a density measure and
+  risk-neutral Brownian structure in their specified model; they are not
+  a direct theorem promoting the P-side reinvested wealth above.
+
+The local/true distinction is substantive. An instantaneous drift
+identity gives zero finite-variation drift after discounting, hence a
+local martingale. To obtain the `Martingale` required by the DCF theorem,
+one can instead prove the discounted stochastic integrand is L² and use
+`itoProcess_isMartingale`, or establish an applicable uniform
+integrability / true-stochastic-exponential result. The constant
+coefficient GBM theorem is a proved instance. Fixed-time integrability
+alone is insufficient in general: strict local martingales exist. The
+bounded-local-martingale theorem has a deterministic pathwise bound
+requirement and should not be substituted for an unstated moment
+argument. There would be circularity if k were defined by requiring this
+discounted wealth to be a true martingale, or if the payout/price
+relationship were derived by assuming the same termwise pricing identity
+that the WACC proof later uses. Defining k from the ex-payment drift
+avoids that circularity: drift cancellation yields only a local
+martingale, and a separate integrability or uniform-integrability
+argument must establish the true martingale.
+
+**Q-side derivation from an EMM.** Use the same P,Q,F, and the existing
+`IsEMM` for the *unlevered* discounted gains, not just
+`finite_liquidation_from_gains`'s `hQgain` for levered gains. Write the
+valuation-date normalized gain martingale as
 
 ```math
-dV_s=(k_s-d_s)V_{s-}\,ds+dM_s^P,
+G_s=e^{-\int_t^s r_u\,du}V_s^U+
+      \int_t^s e^{-\int_t^u r_v\,dv}d_uV_u^U\,du.
 ```
 
-where `M^P` is a P-local martingale and k and d are deterministic and
-locally integrable. With the usual local integrability and path
-conditions, the product rule makes `Z^k` a **local** P-martingale. This
-formulation excludes or separately accounts for any additional singular
-finite-variation drift; interpreting the drift divided by value as a
-relative expected return also requires a nonzero price and sufficient
-integrability to justify the conditional-return interpretation. Neither
-condition is a consequence of determinism alone.
+Set `B_s=e^{integral_t^s d}`. Deterministic finite-variation
+integration by parts gives
+`B_s G_s = V_t^U + integral_t^s B_u dG_u`, while
+`B_s e^{-integral_t^s r}=e^{-integral_t^s(r-d)}`.
+Consequently the reinvested wealth required on the Q side is a true
+martingale whenever the unlevered gains process is a true Q-martingale
+and the product / conditional-Fubini argument is justified. With
+deterministic integrable rates on a finite horizon, B and its variation
+are bounded; the martingale's integrability bounds the time-integrated
+terms. This general argument does not need Brownian motion or a new
+stochastic integral against G. It still requires a distinct EMM for the
+unlevered gains (or a market EMM that explicitly includes that asset),
+and compatible payment, terminal-value and time-extension conventions.
+`hQgain` for the levered gains alone does not imply it.
 
-To obtain the true martingale required by Lean, an additional condition
-is needed. For a cadlag local martingale on a finite horizon, class D
-(uniform integrability over bounded stopping times) is one criterion,
-and for a nonnegative local martingale equality of terminal and initial
-expectations is another. These are alternatives, not requirements that
-the model be positive or satisfy a particular volatility bound. A strict
-local martingale can have integrable values at every fixed time while
-failing the true-martingale property; for example, the reciprocal of a
-three-dimensional Bessel process started above zero. Thus an
-instantaneous drift identity or fixed-time integrability alone is not
-enough. This example illustrates the local/true distinction, not an EMM
-for its own gains under the library's stronger definition.
+For a Brownian Q model with ex-payment drift `r-d`, the local Itô
+calculation gives the same zero drift for the reinvested price; true
+martingality can then be obtained from the unlevered-gains EMM or a
+separate true-martingale criterion. `IsEMM` is already a true, not local,
+martingale notion. Equivalence P≈Q transfers null sets but neither
+integrability nor the martingale property; density-weighted
+integrability/conditional identities are needed for change-of-measure
+arguments.
 
-Equivalently, one could **define** a deterministic cost of capital by
-the all-dates conditional identity
-`E_t^P[V_s] = exp(integral_t^s (k-d)) V_t`. With the needed
-integrability and adaptedness, this directly states the true-martingale
-property of `Z^k`; it is stronger than merely specifying instantaneous
-drift. It is an assumption about the independently specified unlevered
-price and is not, by itself, the levered WACC conclusion.
-
-**Measure change and circularity.** Q-equivalence transfers almost-sure
-equalities, not integrability or martingales between measures. If
-`H = dP/dQ`, P-integrability of Y means `E_Q[H |Y|] < infinity`;
-Q-integrability alone need not give it. A change-of-measure argument
-must establish the appropriate density-weighted conditional identities
-and integrability. Defining k from a price already derived by assuming
-the desired levered WACC formula would be circular; one must instead
-specify the unlevered market price, its payouts and a P-return condition
-independently, then check whether the required true martingale follows.
-The existing theorem assumes rather than proves this P condition and
-both measures' compatibility with the same unlevered value.
-
-**Model choice.** None of the preceding conditional-expectation or
-finite-variation arguments requires Brownian motion. General filtered
-spaces and, for the drift formulation, suitable semimartingales suffice.
-A Brownian model can provide an example and sufficient true-martingale
-criteria, but its existence, a Girsanov density and a local drift
-calculation alone do not prove all required true-martingale and
-conditional-version hypotheses.
+**Formalization boundary and proposed implementation.** The constant
+GBM specialization can reuse `discountedGBM_isMartingale`; the Brownian
+local-drift route can reuse the Itô and product-rule declarations above;
+the Q gains route can use `IsEMM`, `value_of_flow`, and conditional
+Fubini. A Brownian market is not needed for the gains-based valuation or
+the Q-side finite-variation argument on a general filtered probability
+space. It is part of the stated diffusion model and the current direct
+P-side Itô formalization; replacing it with general semimartingale price
+dynamics would require infrastructure not currently identified. The
+general time-varying multiplicative SDE is not yet covered end-to-end:
+the current Itô framework uses Brownian motion, continuous
+adapted coefficients and null-augmented natural filtration. A
+square-integrability proof for the discounted stochastic integrand could
+use `itoProcess_isMartingale`; no local-to-true criterion for the
+resulting stochastic exponential and a bridge from `ℝ≥0`-indexed
+Brownian martingales to the `ℝ`-indexed DCF statements are packaged for
+this use. The next proposed implementation is to prove the
+constant-coefficient instance first, then decide whether a generic
+square-integrable stochastic-integral route discharges the finite-horizon
+true-martingale condition. Only if that route does not fit should general
+stochastic-analysis infrastructure be proposed, with its interface
+reviewed before adding it. Do not encode the desired true-martingale
+conclusion as the definition of cost of capital.
 
 ### 8.3. Finite lifetime and liquidation
 
@@ -638,10 +706,10 @@ Q-cutoff from a common market.
   consequences derived from primitive price dynamics. Q ≪ P is also
   assumed; this one-way absolute continuity transfers P-a.e. identities to
   Q, but does not establish P ≪ Q as a full EMM requires.
-- **Mathematical valuation premise:** `hcut` is the adjusted Q-cutoff
-  valuation identity for `L` itself. It must be derived from discounted
-  gains and conditional integration, not treated as a technical regularity
-  assumption.
+- **Mathematical valuation premise:** For `finite_liquidation_common_market`
+  alone, `hcut` is an input. The combined `finite_liquidation_from_gains`
+  derives it from the levered discounted-gains EMM, payment-integral
+  representation and conditional-integration hypotheses (Section 8.4).
 - **Technical proof conditions:** `d` and `b` are continuous; `hp` and
   `hq` select versions of conditional expectations; and `hc` supplies
   continuous versions so equalities on a countable dense set extend to all
@@ -667,10 +735,15 @@ files at `adcc5670`. The axiom report for `finite_liquidation_from_gains`
 is `[propext, Classical.choice, Quot.sound]`. This checks the proof under
 its stated hypotheses, not their economic validity.
 
-**Open.** Justify the reinvested-wealth martingales and other assumptions
-in a common finite-horizon market. A simultaneous process identity requires
-an additional common-version argument. Positivity for signed payout rates
-is not established by the existing nonnegative-yield theorem.
+**Open.** Derive the P-side true reinvested-wealth martingale from the
+drift-defined cost of capital, with an explicit local-to-true argument.
+Establish the corresponding unlevered-gains EMM or equivalent Q-side
+argument in the common market; the theorem's levered-gains EMM alone is
+not enough. Resolve the `ℝ≥0`/`ℝ` time-index connection and justify the
+conditional-integrability and continuous-version inputs. A simultaneous
+process identity requires an additional common-version argument.
+Positivity for signed payout rates is not established by the existing
+nonnegative-yield theorem.
 
 ### 8.6. Capital costs and valuation methods
 
@@ -735,20 +808,27 @@ No discrete-to-continuous limit proof is required for the finite model.
 
 ### 8.8. Dependency order for completion
 
-1. Specify the common continuous market, finite liquidation convention,
-   deterministic coefficients and primitive unlevered model.
-2. Justify true martingales under P and Q and the deterministic unlevered
-   yield (or declare the yield as a model assumption with the motivation
-   above). Verify regularity and conditional versions.
-3. Use the completed gains-to-liquidation theorem at fixed dates; justify
-   its hypotheses in the intended market and obtain a simultaneous
-   process identity under appropriate regularity.
-4. Lift the scalar drift and cost adjustment to the stochastic model;
-   establish the P-side TCF valuation including liquidation.
-5. Derive APV and FTE and state the exact hypotheses for agreement of
-   all four methods.
-6. Recheck the seven modules, axioms and imports against the intended
-   MathFinLib revision when the model or proofs change.
+1. Specify the common continuous market and liquidation convention; take
+   the deterministic payout yield as a model assumption and define
+   k^U=μ^U+d from the ex-payment price drift.
+2. Prove the constant-coefficient Brownian instance by reusing
+   `discountedGBM_isMartingale`, including a time-index bridge to the
+   continuous DCF theorem.
+3. For time-varying coefficients, test whether the existing Itô product
+   rule plus `itoProcess_isMartingale` and a proved L² bound give the
+   required P-side wealth martingale. If not, propose the smallest generic
+   stochastic-analysis interface before implementing it.
+4. Derive the Q-side reinvested-wealth martingale from an EMM for the
+   unlevered discounted gains and the deterministic payout factor; verify
+   terminal-payment and time-extension conventions.
+5. Establish the conditional-integration and continuous-version inputs,
+   then apply the completed fixed-date gains-to-liquidation theorem;
+   pursue a process-level result only with a common-version argument.
+6. Lift the scalar drift and cost adjustment to the stochastic model and
+   establish P-side TCF valuation including liquidation.
+
+APV and FTE are explicitly out of scope for this next phase. Recheck the
+seven modules and axiom reports when the model or proofs change.
 
 The principal gap is therefore not the integrating-factor calculation.
 It is the assembly of existing conditional and scalar results into a

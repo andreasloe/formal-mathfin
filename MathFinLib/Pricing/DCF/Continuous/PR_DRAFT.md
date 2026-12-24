@@ -9,7 +9,7 @@ very price we want to determine?
 
 ## Approach
 
-We start from the unlevered cash-flow rate, a deterministic unlevered payout yield and deterministic unlevered costs of capital. Under the assumed true reinvested-wealth martingales under P and Q, discounted conditional values of individual unlevered payments agree. The risk-neutral gains equation and an integrating factor eliminate future debt balances. With a common liquidation payment, the resulting WACC formula includes both running payments and the terminal payment. At each fixed valuation date, levered value is a deterministic multiple of unlevered value under these hypotheses.
+We start from the unlevered cash-flow rate and a deterministic payout yield. The unlevered cost of capital is defined by the ex-payment price drift plus the payout yield, `kᵁ = μᵁ + d`; determinism of `kᵁ` is a separate model assumption, not a martingale definition. Under additional conditions establishing true reinvested-wealth martingales under P and Q, discounted conditional values of individual unlevered payments agree. The risk-neutral gains equation and an integrating factor eliminate future debt balances. With a common liquidation payment, the resulting WACC formula includes both running payments and the terminal payment. At each fixed valuation date, levered value is a deterministic multiple of unlevered value under these hypotheses.
 
 The main model has finite lifetime. We distinguish the value immediately before liquidation from the zero value after the final distribution. Infinite lifetime and adjusted Q-transversality are reserved for an outlook. The derivation is directly in continuous time, not a limit of the discrete-time model.
 
@@ -68,13 +68,19 @@ Review the seven core modules in the current library directory:
 ### 3. Intended argument
 
 1. Start with a continuous-time capital market and an equivalent martingale measure $Q$ for discounted gains.
-2. Introduce the unlevered cash-flow rate $C_t^u$ and the deterministic payout yield:
+2. Introduce the P-side unlevered price dynamics, payout flow and
+   deterministic payout yield:
 
 ```math
-C_t^u=\delta_t V_t^u.
+dV_t^U=\mu_t^U V_t^U\,dt+\sigma_t^U V_t^U\,dW_t^P,\qquad
+X_t=d_tV_t^U,\qquad k_t^U:=\mu_t^U+d_t.
 ```
 
-   Motivate this assumption in a dedicated section using the discrete-time Gordon–Shapiro result and its direct continuous-time analogue with deterministic unlevered costs of capital and martingale-like cash-flow growth under $P$. Distinguish motivation from proof; check the additional conditions required when there is a separate liquidation payment.
+   Determinism of `kᵁ` is a separate model assumption. Motivate the
+   deterministic payout yield using the discrete-time Gordon–Shapiro
+   result and its continuous-time analogue; distinguish that motivation
+   from proof and check additional conditions when there is a separate
+   liquidation payment.
 3. Specify finite lifetime $T$, including liquidation and the distinction between pre- and post-distribution values.
 4. Introduce corporate taxation and a deterministic market-value debt ratio:
 
@@ -85,27 +91,78 @@ D_t=l_t V_t^l.
 5. Derive valuation and capital-cost adjustment formulas directly in continuous time.
 6. Establish the conditions under which the valuation methods agree. Keep the scope of each equivalence explicit, including any terminal payment. Do not use a discrete-to-continuous limiting argument as a proof. Treat infinite lifetime only as an outlook.
 
-### 4. Remaining mathematical work and review
+### 4. Mathematical and technical inventory; proposed implementation
 
-- [ ] Specify a common finite-horizon market and a common equivalent martingale measure for both firms. Connect a true Q-martingale for unlevered discounted gains to `hQwealth` under compatible payout and terminal conventions, including the Lean time-domain extension.
-- [ ] Specify deterministic unlevered costs of capital under P independently of the desired levered valuation. Determine and justify conditions upgrading the resulting local reinvested-wealth martingale to a true martingale; do not infer it from Q-equivalence or instantaneous drift alone.
-- [ ] Justify conditional integration and continuous versions in the chosen general model. A Brownian example is optional, not a prerequisite.
+The exact existing declarations and their scope are catalogued in
+README.md, Section 8.2. Relevant sources include:
+
+- `MathFinLib.IsEMM`, `IsEMM.integrable`, and `IsEMM.condExp_eq`
+  (`MathFinLib/Pricing/EquivMartingaleMeasure.lean`): equivalence and a
+  true martingale for the specified process; equivalence alone does not
+  transfer martingale status or integrability.
+- `MathFinLib.DCF.Continuous.gains`, `value_at_cutoff`, and `value_of_flow`
+  (`MathFinLib/Pricing/DCF/Continuous/ContinuousGains.lean`), plus
+  `discounted_price`, `payment_version`, and
+  `finite_liquidation_from_gains`
+  (`MathFinLib/Pricing/DCF/Continuous/FiniteLiquidation.lean`): existing
+  gains and valuation interfaces; the true reinvested-wealth martingales
+  remain explicit premises.
+- `MathFinLib.ItoFormulaAdapted.localItoProcess`,
+  `ito_formula_adapted_unbounded_process`,
+  `exists_localMartingale_ito_formula`,
+  `isLocalMartingale_localItoProcess_iff_drift_eq_zero`,
+  `ito_product_rule_process`, and `itoProcess_isMartingale`
+  (`MathFinLib/Probability/Brownian/Ito/`): Brownian Itô calculus and an
+  L² true-martingale result, not generic semimartingale calculus.
+- `locally_bounded_localMartingale_is_martingale`
+  (`MathFinLib/Probability/Martingales/BoundedLocalMartingale.lean`):
+  promotion requires deterministic pathwise boundedness.
+- `discountedGBM_isMartingale`
+  (`MathFinLib/Pricing/FTAP/ContinuousFTAP.lean`): a reusable
+  constant-coefficient GBM true-martingale result.
+
+The proposed proof sequence is:
+
+- [ ] First formalize the constant-coefficient Brownian instance by
+  reusing `ito_formula_gbm` and `discountedGBM_isMartingale`, and resolve
+  the `ℝ≥0` Brownian / `ℝ` DCF time-index boundary.
+- [ ] Next test whether the existing Itô product rule and
+  `itoProcess_isMartingale` prove the time-varying case from an actual
+  square-integrability condition on the discounted stochastic
+  integrand. Keep the drift-defined `kᵁ = μᵁ + d` separate from those
+  technical conditions; do not assume the target true martingale.
+- [ ] For Q, use an existing EMM for unlevered discounted gains and prove
+  the deterministic finite-variation reinvestment transform is a true
+  martingale, with the required conditional integration and terminal
+  conventions. `hQgain` for levered gains alone is insufficient. This
+  general gains argument does not require Brownian motion.
+- [ ] Preserve the mathematically sufficient locally integrable-rate
+  assumptions. If the current continuous-coefficient Itô API cannot
+  express the absolutely continuous discount factor, present that
+  formalization gap and a proposed interface before adding infrastructure;
+  do not strengthen the model just to fit the API.
+- [ ] Justify conditional integration and continuous versions in the
+  chosen general model.
+
+Do not begin APV or FTE development as part of this stage.
+
+### 5. Remaining mathematical work and review
+
 - [ ] Check whether the explicit continuous unlevered conditional versions supplied by `discounted_price` can discharge `hp`, `hq` and their part of `hc`, while retaining the separate Fubini and levered-version conditions.
-- [ ] For the conventional single-exponential WACC expression, establish interval integrability of k and b or retain the separate factors in the formal statement.
 - [x] Derive the adjusted Q-cutoff from discounted gains and conditional integration, and connect it to finite liquidation with compatible discount conventions, time types and conditional versions: `finite_liquidation_from_gains`. The older `finite_liquidation_common_market` still assumes the cutoff.
 - [ ] Model the terminal distribution explicitly and justify the process-level deterministic value ratio and drift relation.
-- [ ] Establish levered P-side TCF valuation including liquidation, and develop APV and FTE valuation and their equivalence under explicit hypotheses.
 - [ ] Keep the deterministic unlevered payout yield as an explicit assumption of the main model; distinguish its motivation from a formal derivation.
+- [ ] For the conventional single-exponential WACC expression, establish interval integrability of k and b or retain the separate factors in the formal statement.
 
 - [ ] Classify every hypothesis as an economic modeling assumption, a consequence of the market model, or a technical proof condition.
 - [x] Verify `finite_liquidation_from_gains` on the target Lean toolchain and inspect its axiom report. CI compiled all seven continuous DCF files at `adcc5670`; this theorem uses only `propext`, `Classical.choice` and `Quot.sound`. The result remains conditional on its market and regularity hypotheses.
 - [ ] Trace the dependencies between discounted-gains martingales, conditional expectations, conditional integration, termwise pricing and the valuation formulas. Identify assumptions that can be discharged by existing lemmas.
-- [x] Document the general-space martingale analysis, local-versus-true distinction, potential circularity and discount-factor integrability in README.md Section 8.2 and 8.5; these mathematical arguments are not yet Lean theorems.
+- [x] Document the drift-defined cost of capital, general-space Q-side argument, local-versus-true distinction, potential circularity, existing stochastic-analysis infrastructure and discount-factor integrability in README.md Section 8.2 and 8.5; these mathematical arguments are not yet Lean theorems.
 - [ ] Check whether the Miles–Ezzell adjustment, deterministic unlevered payout yield and finite liquidation form a complete argument, including the terminal conditions.
 - [ ] Distinguish deterministic capital costs from deterministic payout yields and avoid assuming the desired valuation equivalence in its proof.
 - [ ] Verify which results are formally proved and which remain conditional. Successful compilation alone does not establish that the economic argument is complete.
 
-### 5. Upstream preparation
+### 6. Upstream preparation
 
 The deliverable is the Lean formalization and its English-language library documentation. Review the existing placement in MathFinLib against the current upstream structure, check the axioms and dependencies, integrate the blueprint and documentation, and prepare the final PR text only after the mathematical review.
 

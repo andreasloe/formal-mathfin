@@ -47,7 +47,8 @@ E_t^Q\left[\int_t^u c_s\,ds\right]=\int_t^u E_t^Q[c_s]\,ds.
 The draft compares the two sides on each event observable at $t$ and
 applies Fubini there. It assumes compatible versions of the conditional
 means, including measurability of their time integral. The connection to
-the derivative in Section 3 still needs proof. For Section 2 the analogous argument uses $P$ and TCF discounting.
+the derivative in Section 3 is addressed by `conditional_tcf_paths` and
+`TCFFromGains.lean` under continuous-version hypotheses; see Section 8. For Section 2 the analogous argument uses $P$ and TCF discounting.
 The risk-neutral result alone does not give the P-valuation.
 
 ## 1. What do the investors receive?
@@ -312,6 +313,274 @@ Fubini, derive the tax shield integral from an SDE, or derive termwise pricing
 from growth. The local adjustment and the integral results have separate
 hypotheses. The rates in the limit calculation are scalar inputs, not instances
 of the discrete stochastic theorem.
+
+## 8. Mathematical inventory and proof dependencies
+
+This inventory follows the economic argument rather than the import order.
+The main model has finite lifetime and a separate liquidation payment.
+**Lean result** below means that a declaration with a proof is present in
+the source; it does not certify a fresh successful build. **Mathematical
+argument** means a derivation outside Lean. **Open** identifies a missing
+connection or justification, not necessarily a false statement.
+
+### 8.1. Market and valuation measure
+
+**Assumptions.** A filtered probability space, physical measure P, and an
+equivalent martingale measure Q for discounted cumulative gains. Past
+discounted payments are measurable at the valuation date and integrable.
+For the running-payment representation, assume pathwise interval
+integrability. No Brownian representation or completeness is needed for
+these conditional results.
+
+**Lean results.** [ContinuousGains.lean](ContinuousGains.lean):
+`value_at_cutoff`, `value_at_end_of_life`, `value_of_flow` and `gains_no_arbitrage`.
+Subtract past payments from the conditional martingale equation; split the
+pathwise integral at the valuation date. The last theorem applies the
+existing forward no-arbitrage result to gains and simple strategies.
+
+**Open.** Construct a common market for both firms, debt and the money
+market account, or explicitly assume a common Q. No converse FTAP for
+this particular model is proved. Specify a Brownian model and conditions
+ensuring true rather than merely local martingales if a diffusion-based
+derivation is desired.
+
+### 8.2. Unlevered firm and deterministic payout yield
+
+**Assumptions.** Write X for the unlevered after-tax operating cash-flow
+rate, V for the unlevered pre-liquidation value, d for its deterministic
+payout yield, k for its deterministic physical cost of capital and r for
+the deterministic risk-free rate. The main proportional model assumes
+X = d V before liquidation. Deterministic costs of capital and
+deterministic payout yields are distinct assumptions.
+
+**Mathematical argument.** Section 1 derives proportionality in the
+alternative model without a separate terminal payment, conditional on
+valid P-valuation and true martingale-like growth of X. With a liquidation
+payment H, the same calculation has an additional term:
+
+```math
+V_t=X_t\int_t^T e^{-\int_t^s(k_u-g_u)\,du}\,ds
+       +e^{-\int_t^T k_u\,du}E_t^P[H].
+```
+
+For example, H = h X_T with deterministic h > 0 and the same growth
+assumption makes the coefficient deterministic, including the terminal
+contribution. This is a sufficient additional model assumption, not a
+necessary condition or a Lean theorem. The no-terminal-payment coefficient
+vanishes at T, so its reciprocal generally cannot be assumed continuous
+on the closed lifetime interval.
+
+**Lean results.** [FiniteLiquidation.lean](FiniteLiquidation.lean):
+`discounted_price`, `payment_version`, `payout_split`.
+For M equal to P or Q, let a equal k or r respectively. Assume the
+stopped reinvested-payout wealth, discounted at a, is a true M-martingale.
+Pull the deterministic factors out of conditional expectation to obtain
+
+```math
+e^{-\int_t^s a_u\,du}E_t^M[V_s]
+=e^{-\int_t^s d_u\,du}V_t,\qquad t\le s\le T.
+```
+
+Multiplication by d(s) prices the running payment; multiplication by one
+prices the pre-distribution terminal value. The scalar payout split follows
+by integrating the derivative of the survival factor.
+
+**Open.** Derive the assumed reinvested-wealth martingales from primitive
+price dynamics and the economic definitions of k and r. In a Brownian
+model, the candidate dynamics are dV = (a-d)V dt + sigma V dW under the
+respective measure; the discounted reinvested wealth is then a local
+martingale by the product rule. A true-martingale condition (for example
+suitable bounded deterministic volatility on a finite horizon) is still
+needed. This argument is not formalized here. Do not infer the P-martingale
+from the Q-martingale alone.
+
+### 8.3. Finite lifetime and liquidation
+
+**Assumptions.** At T both firms distribute the same pre-liquidation
+value H, and their post-distribution values are zero. No additional tax
+shield or financing payoff at T is included in this model. Debt settlement
+is internal to the combined payment to all capital providers.
+
+**Lean results.** The cutoff theorem retains the terminal value;
+`value_at_end_of_life` instead uses a zero final value. The finite
+liquidation module uses the former convention and a common terminal
+payment. Its multiple satisfies
+`multiple_end` (the multiple equals one at T).
+
+**Open.** Explicitly connect the pre-distribution cutoff to a market
+process with a terminal payment jump and zero post-distribution value.
+The common terminal payment is an economic assumption, not a consequence
+of no arbitrage or finite lifetime. Do not combine a zero terminal price
+with an omitted liquidation payment.
+
+### 8.4. Financing, taxation and the conditional gains equation
+
+**Assumptions.** Deterministic continuous tax-saving coefficient
+b = tau r l, debt D = l V^L, risk-free interest and full deductibility.
+The levered total payment rate is X + b V^L. The code takes b as a
+coefficient; it does not construct a debt contract or a tax system.
+Use discounted quantities at a fixed valuation date and write q and y
+for the Q-conditional means of the discounted operating rate and levered
+price, respectively.
+
+**Lean results.** [ConditionalPayments.lean](ConditionalPayments.lean):
+`conditional_payment_integral`, `conditional_tcf_cutoff`, `conditional_tcf_paths`.
+Assume integrable time sections, integrable path integrals, measurability
+of the integrated conditional version, and product integrability on each
+observable event. Conditional Fubini follows by testing on those events
+and swapping the integrals. Linearity gives the conditional cutoff.
+With continuous versions of q and y almost surely and continuous b,
+a countable dense subset of the time interval supplies a common
+full-measure event; continuity extends the cutoff identity to all dates.
+The fundamental theorem of calculus then supplies a differentiable
+extension of y satisfying y' = -q - b y on the interval.
+
+[TCFFromGains.lean](TCFFromGains.lean):
+`tcf_from_gains` combines these steps with the EMM assumption,
+the pathwise cumulative payment representation and the scalar integrating
+factor. It establishes the adjusted Q-cutoff, including the terminal
+conditional price. Thus the Q-side bridge from gains to the scalar
+calculus is already present in source, subject to the stated regularity
+hypotheses.
+
+**Open.** Verify the measurability, integrability and continuous-version
+hypotheses in the intended Brownian model. Relate the date-zero discounting
+used in this theorem to valuation-date normalization. Establish the
+economic financing and tax assumptions explicitly; a deterministic debt
+ratio alone does not establish risk-free debt.
+
+### 8.5. Eliminating future debt and obtaining WACC
+
+**Lean results.** [ContinuousTCF.lean](ContinuousTCF.lean):
+`uplift_deriv`, `tcf_cutoff`, `wacc_valuation`.
+For continuous b and q and a differentiable solution of the conditional
+mean equation, differentiate the product of y with the integrating factor
+exp(integral b) and integrate. The zero-terminal-value WACC theorem
+additionally assumes termwise P/Q pricing equivalence.
+
+[FiniteLiquidation.lean](FiniteLiquidation.lean):
+`finite_unique`, `finite_wacc`, `liquidation_from_cutoff`.
+The first proves uniqueness for a fixed terminal value by comparing
+cutoff identities. The second assumes matching discounted unlevered
+means, the levered mean ODE and the common terminal value. It constructs
+a candidate solution from the deterministic multiple and uses uniqueness.
+The third assumes the two unlevered reinvested-wealth martingales,
+Q absolutely continuous with respect to P, continuous versions of the
+discounted means and the adjusted Q-cutoff. A countable dense set and
+continuity transfer the termwise equality to a common full-measure
+event, after which substitution yields
+
+```math
+V_t^L=F(t)V_t^U
+=\int_t^T e^{-\int_t^s(k_u-b_u)\,du}E_t^P[X_s]\,ds
+ +e^{-\int_t^T(k_u-b_u)\,du}E_t^P[H],
+```
+
+where
+
+```math
+F(t)=\int_t^T e^{\int_t^s(b_u-d_u)\,du}d_s\,ds
+      +e^{\int_t^T(b_u-d_u)\,du}.
+```
+
+The supporting declarations
+`multiple_formula`, `multiple_deriv`, `multiple_pos`, `multiple_shield`
+give the integral representation, ODE F' = (d-b)F-d, positivity
+when d is nonnegative, and the identity F-1 = integral of b against
+the same exponential factor. Their proofs use scalar calculus and
+the fundamental theorem of calculus.
+
+**Open.** Assemble the adjusted Q-cutoff and liquidation theorem in one
+market-level statement with compatible time types, discount conventions
+and conditional versions. The current liquidation theorem takes the
+cutoff as an input. Its equality is at a fixed valuation date; a
+simultaneous process identity requires additional regularity or a
+common-version argument. Positivity for signed payout rates is not
+established by the existing nonnegative-yield theorem.
+
+### 8.6. Capital costs and valuation methods
+
+**Lean results.** `tcf_gap` is algebraic for nonzero price.
+`finite_adjustment` assumes continuous d and b, nonnegative d,
+nonzero unlevered value and the scalar drift relation
+mu^L = mu^U + F'/F. It substitutes the multiple ODE and obtains
+
+```math
+k^{TCF}=k^U,\qquad k^{WACC}=k^U-b.
+```
+
+The stochastic interpretation of the drift relation follows formally
+from the product rule for V^L = F V^U with deterministic differentiable F,
+but that process-level proof is not part of this scalar theorem.
+
+**TCF valuation.** `tcf_valuation` integrates the assumed
+derivative of the P-discounted expected price with zero terminal value.
+A separate terminal payment must instead be retained using a cutoff
+identity. A full P-side gains-to-valuation theorem for the levered firm,
+including liquidation, remains open. Deterministic local expected
+returns alone do not ensure true discounted-gains martingales.
+
+**APV and literature route.** [ContinuousMilesEzzell.lean](ContinuousMilesEzzell.lean):
+`continuousTaxShield_integral` substitutes an assumed
+exponential conditional mean; `continuousTaxShield_value` and
+`continuousMilesEzzell_perpetual` rearrange assumed APV and
+shield identities. `continuousMilesEzzell_totalReturn` and
+`tcf_adjustment` prove cancellation of the drift and payout
+yield differences given the shield-share derivative. They do not derive
+that derivative or the APV identity from the market. The finite multiple
+provides a separate route to the adjustment without assuming a
+deterministic levered payout yield at the outset.
+
+**Open.** Establish APV by pricing the incremental tax savings under
+the common Q, with consistent terminal payments. Derive equity cash
+flows including net debt issuance and interest, equity value V^L-D,
+and the corresponding FTE cost and valuation under suitable
+nondegeneracy and martingale conditions. A full APV/FTE/TCF/WACC
+equivalence theorem is not present in these seven modules.
+
+### 8.7. Outlook: infinite lifetime and the discrete comparison
+
+**Lean results.** [TCFUniqueness.lean](TCFUniqueness.lean):
+`solution_gap`, `solution_shift`, `adjusted_unique` use the
+integrating-factor cutoff to characterize homogeneous differences and
+uniqueness under adjusted transversality. `tcf_perpetual`
+proves convergence of the adjusted integrals under that condition.
+The example uses q(s)=exp(-2s), b=1 and y(s)=q(s)+c exp(-s).
+Its declarations prove the ODE, positivity for c >= 0, ordinary and
+adjusted limits, financing identity, constant gains, total-payment
+valuation, an EMM and simple-strategy no-arbitrage for each separate
+market, and nonuniqueness under ordinary transversality. This is not a
+claim of two prices for the same traded asset in a single market.
+`annualize` and `tcf_limit` in ContinuousTCF establish only
+the scalar short-period comparison, not stochastic convergence.
+
+**Open/out of scope.** General infinite-horizon existence, minimality
+and economic selection of the adjusted boundary condition are reserved
+for later work. See [perpetual research notes](PERPETUAL_RESEARCH_NOTES.md).
+No discrete-to-continuous limit proof is required for the finite model.
+
+### 8.8. Dependency order for completion
+
+1. Specify the common continuous market, finite liquidation convention,
+   deterministic coefficients and primitive unlevered model.
+2. Justify true martingales under P and Q and the deterministic unlevered
+   yield (or declare the yield as a model assumption with the motivation
+   above). Verify regularity and conditional versions.
+3. Connect the existing gains-to-cutoff theorem to the finite liquidation
+   theorem. Obtain termwise equivalence, the deterministic levered
+   multiple and finite WACC valuation including liquidation.
+4. Lift the scalar drift and cost adjustment to the stochastic model;
+   establish the P-side TCF valuation including liquidation.
+5. Derive APV and FTE and state the exact hypotheses for agreement of
+   all four methods.
+6. Compile the seven modules against the intended MathFinLib revision,
+   audit axioms and imports, and reconcile the earlier sections of this
+   README with the final finite-liquidation theorem.
+
+The principal gap is therefore not the integrating-factor calculation.
+It is the assembly of existing conditional and scalar results into a
+single economically specified stochastic model. The inventory does not
+assert that the missing connections have already been formalized.
 
 ## References
 

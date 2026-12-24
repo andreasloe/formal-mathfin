@@ -657,14 +657,17 @@ extension of y satisfying y' = -q - b y on the interval.
 `tcf_from_gains` combines these steps with the EMM assumption,
 the pathwise cumulative payment representation and the scalar integrating
 factor. It establishes the adjusted Q-cutoff, including the terminal
-conditional price. Thus the Q-side bridge from gains to the scalar
-calculus is already present in source, subject to the stated regularity
-hypotheses.
+conditional price. The real-time variants `value_of_flow_real` and
+`tcf_from_gains_real` provide the same bridge on an `ℝ` time domain, with
+date-zero-discounted values and payments and without imposing zero terminal
+value. These fixed-date identities use the supplied conditional versions,
+integrability and conditional-Fubini hypotheses.
 
 **Open.** Verify the measurability, integrability and continuous-version
 hypotheses in a specified market. `finite_liquidation_from_gains_nnreal` is the new nonnegative-time bridge;
 its proof is not yet workflow-verified. The older
 `finite_liquidation_from_gains` retains the real-indexed interface.
+The older real-time conditional argument does not require Brownian motion.
 Establish the economic financing and tax assumptions explicitly; a
 deterministic debt ratio alone does not establish risk-free debt.
 
@@ -731,8 +734,9 @@ not yet workflow-verified.
 
 - **Economic/model assumptions:** `V` is the same pre-distribution
   unlevered value process under P and Q; the payout yield `d` is
-  deterministic; and `V T` supplies the common terminal
-  payment.
+  deterministic; constant debt ratio `l`, risk-free rate `r`, and tax rate
+  `τ` give the explicit interest saving `τ*r*l*V^L`; and `V T` supplies the
+  common pre-distribution terminal payment.
 - **Market assumptions:** a common Q is an EMM for both firms' discounted
   gains in `finite_liquidation_from_gains_nnreal`. The P/Q
   reinvested-wealth martingales are separate explicit hypotheses in that
@@ -743,6 +747,8 @@ not yet workflow-verified.
   alone, `hcut` is an input. The combined `finite_liquidation_from_gains`
   derives it from the levered discounted-gains EMM, payment-integral
   representation and conditional-integration hypotheses (Section 8.4).
+  The new theorem derives its cutoff through `tcf_from_gains`; its abstract
+  helper parameter `b` is instantiated by `τ*r*l` in the economic model.
 - **Technical proof conditions:** `d` and the general helper coefficient
   `b` are continuous; `hp` and
   `hq` select versions of conditional expectations; and `hc` supplies
@@ -762,7 +768,7 @@ both firms' date-zero discounted gains. It identifies levered
 cumulative payments with the discounted operating flow plus tax saving,
 and assumes a common pre-distribution terminal value. It applies
 `tcf_from_gains`, converts to valuation-date discounting, derives
-`hcut`, and invokes `finite_liquidation_common_market`. The two
+`hcut`, and invokes `liquidation_from_cutoff_nnreal`. The two
 reinvested-wealth martingales and the conditional-integration and
 continuous-version hypotheses remain inputs. The conclusion is at one
 fixed date, Q-almost surely.
@@ -775,8 +781,6 @@ measurability, continuous-version and true-martingale hypotheses. A
 simultaneous process identity requires an additional common-version
 argument. Positivity for signed payout rates is not established by the
 existing nonnegative-yield theorem.
-Positivity for signed payout rates is not established by the existing
-nonnegative-yield theorem.
 
 ### 8.6. Capital costs and valuation methods
 

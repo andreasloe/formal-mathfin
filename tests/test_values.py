@@ -568,13 +568,23 @@ ESCAPED_2026_09_25 = (
 # (entry id, identifier) pairs the resolver cannot resolve, each checked by hand
 # not to be a MathFinLib citation.
 UNRESOLVED_ALLOWLIST: dict[tuple[str, str], str] = {
+    ("mf-one-factor-heterogeneous-thresholds", "IndepFun.comp"): "Mathlib's `IndepFun.comp`",
     ("mf-asian-avgstrike-conditioning-lower-bound", "Fin.castSucc"):
         "Lean's Fin embedding for the fixing indices, distinct from IsSeparated.castSucc",
     ("mf-asian-avgstrike-bs-conditioning-bound", "Fin.castSucc"):
         "Lean's Fin embedding for the fixing indices, distinct from IsSeparated.castSucc",
     ("pp-thm-3.3.10", ".sub"): "Mathlib's `Measurable.sub`, by dot notation on a term",
+    ("sc-ito-formula-local-c12", "Continuous.continuousOn"): "Mathlib's `Continuous.continuousOn`",
     ("mart-thm-2.6.7", "MeasureTheory.Martingale.integrable"): "Mathlib's `Martingale.integrable`, cited by full name",
     ("dist-exp-memoryless", "congr"): "the `congr 1` tactic, not `IsFilteredPreBrownian.congr`",
+    ("mf-bs-funded-call-strip", "Finset.range"): "Mathlib's `Finset.range`, in a `let` of the statement",
+    ("mf-heston-characteristic-function", "μ.map"):
+        "Mathlib's `Measure.map` on the law of the log-spot, not `IsPurelyAtomic.map`",
+    ("mf-sortino-translation", "shift"):
+        "a real variable of the statement, not `IsBrownianFamily.shift` or `IsLipschitzCoeff.shift`",
+    ("sc-feynman-kac-variable-coefficient", ".measurable"): "Mathlib's `Continuous.measurable`, by dot notation on a term",
+    ("sc-feynman-kac-variable-coefficient", "hu.mono"): "Mathlib's `ContinuousOn.mono`",
+    ("sc-feynman-kac-variable-coefficient", "isOpen_Iio.prod"): "Mathlib's `IsOpen.prod`",
 }
 
 
@@ -669,3 +679,14 @@ def test_remaining_reduced_cores_match_the_corpus() -> None:
     expected = [entry["id"] for _, entry in iter_entries()
                 if entry["metadata"]["formalization_status"] == "reduced_core"]
     assert sorted(names) == sorted(expected)
+
+
+def test_package_version_is_the_cited_release() -> None:
+    # Reservoir reads the version from the lakefile and readers cite the one in CITATION.cff
+    lakefile = Path("lakefile.lean").read_text(encoding="utf-8")
+    citation = Path("CITATION.cff").read_text(encoding="utf-8")
+    package = re.search(r'^  version := v!"([^"]+)"', lakefile, re.M)
+    cited = re.search(r'^version: "([^"]+)"', citation, re.M)
+    assert package and cited and package[1] == cited[1], (
+        "lakefile.lean `version` and CITATION.cff `version` differ: a release changes both"
+    )

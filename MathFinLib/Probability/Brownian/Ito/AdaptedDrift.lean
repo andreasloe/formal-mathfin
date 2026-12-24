@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho, Yang Ye
+Authors: Raphael Coelho, Yang Ye, axknxla
 -/
 module
 
@@ -35,15 +35,17 @@ surely `driftContinuousMod T hBmeas g t ω = driftPath (fun s ω ↦ ⇑g (s, ω
 
 ## Main results
 
-The rate `b` is bounded and continuous in time throughout, and adapted to the Brownian
-filtration for the measurability results.
+The rate `b` is bounded and continuous in time where nothing else is said, and adapted to the
+Brownian filtration for the measurability results.
 
 * `driftPath_sub`: the increment of the drift path over `(s, t]` is the integral of the rate
   over `(s, t]`.
 * `abs_driftPath_sub_le`: the drift path is Lipschitz in time, with the bound of the rate as
   constant.
 * `continuous_driftPath`: the drift path is continuous.
-* `stronglyAdapted_driftPath`: the pathwise integral is adapted to the rate's filtration.
+* `stronglyAdapted_driftPath`: the pathwise integral of a bounded rate is adapted.
+* `stronglyAdapted_driftPath_of_isStronglyPredictable`: adaptedness for any predictable rate.
+* `stronglyAdapted_driftPath_of_continuous`: adaptedness for any continuous adapted rate.
 * `stronglyMeasurable_driftPath`, `driftPath_isStronglyPredictable`: `A_t` is measurable for the
   Brownian filtration at time `t`, and the drift path is predictable.
 * `tendsto_sum_mul_driftPath_sub`: at each path with a continuous bounded rate and for each `g`
@@ -78,6 +80,21 @@ theorem stronglyAdapted_driftPath {Ω : Type*} {mΩ : MeasurableSpace Ω}
   let : MeasurableSpace Ω := 𝓕 t
   exact stronglyMeasurable_of_tendsto atTop hmeas (tendsto_pi_nhds.2 fun ω ↦
     tendsto_riemannSum_setIntegral (hb_cont ω) (fun s ↦ hb_bdd s ω) t)
+
+/-- **The pathwise integral of a predictable rate is adapted.** Nothing is asked of the paths of the
+rate: where the rate is not integrable the integral is zero. -/
+theorem stronglyAdapted_driftPath_of_isStronglyPredictable {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    {ℱ : Filtration ℝ≥0 mΩ} {b : ℝ≥0 → Ω → ℝ} (hb : IsStronglyPredictable ℱ b) :
+    StronglyAdapted ℱ (driftPath b) :=
+  stronglyAdapted_driftPath_of_isStronglyProgressive hb.isStronglyProgressive
+
+/-- The pathwise integral of a continuous adapted rate is adapted. -/
+theorem stronglyAdapted_driftPath_of_continuous {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    {ℱ : Filtration ℝ≥0 mΩ} {b : ℝ≥0 → Ω → ℝ} (hb : StronglyAdapted ℱ b)
+    (hbc : ∀ ω, Continuous fun s ↦ b s ω) : StronglyAdapted ℱ (driftPath b) :=
+  stronglyAdapted_driftPath_of_isStronglyPredictable
+    (StronglyAdapted.isStronglyPredictable_of_leftContinuous hb
+      fun ω _ ↦ (hbc ω).continuousWithinAt)
 
 variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {B : ℝ≥0 → Ω → ℝ} (hBmeas : ∀ t, Measurable (B t))
   {b : ℝ≥0 → Ω → ℝ}

@@ -914,7 +914,7 @@ sorry`.
   `↑(min p t)`, not `min ↑p ↑t` — a coe-inward statement fails to unify downstream,
   and a co-occurring "stuck metavariable" is a *symptom* of the cast mismatch, not a
   separate problem. Fix the cast, not the instance.
-- **Name derived measures/σ-algebras** (`trimMeasure`, a predictable σ-algebra) as
+- **Name derived measures/σ-algebras** (`trimMeasureT`, a predictable σ-algebra) as
   defs; never inline `(P.trim …)` in a statement — the inlined form carries a
   σ-algebra-instance mismatch the named def avoids.
 - **State Lp-class facts in `=ᵐ`/`condExp` form, not pointwise.** For a process whose
@@ -991,7 +991,7 @@ Itô integrand by a merely `𝓕_a`-measurable `Z` is *not* predictable. Predict
 band `(0,a]`, not just `{0}`, so no a.e.-equal predictable representative exists either. The statement
 is false, not just hard. The repair multiplies by `afterFactor a Z (t,ω) = 𝟙_{a<t}·Z ω` instead, which
 *is* predictable (`Ioi a ×ˢ F` for `F ∈ 𝓕_a` is a generating predictable rectangle) and stays a total
-CLM on the whole of `Lp ℝ 2 (trimMeasure …)`. Totality matters mechanically: `DenseRange.equalizer`
+CLM on the whole of `Lp ℝ 2 (trimMeasureT …)`. Totality matters mechanically: `DenseRange.equalizer`
 equalizes on the whole space, so the operator can't be defined only on a supported-after-`a` subspace —
 the support hypothesis has to live on the *characterizing* lemma (`coeFn_smulAdapted`, which takes
 `hφ : ∀ᵐ p, p.1 ≤ a → φ p = 0` and is then invisible against the naive `Z p.2 * φ p`) rather than on
@@ -1014,7 +1014,7 @@ anywhere.
 
 ### Orthogonality to a vanishing conditional expectation, via MGF comparison
 
-`Probability/Brownian/WienerExponentialTotality.lean` (Task 4) proves an `F ∈ L²(𝓕ᴮ_T)` orthogonal to every
+`Probability/Brownian/VectorExponentialTotality.lean` proves an `F ∈ L²(𝓕ᴮ_T)` orthogonal to every
 step-Doléans exponential is `0`. Split `F = F⁺ − F⁻`, push both parts forward by
 `ν± = μ.withDensity (ENNReal.ofReal ∘ (±f))` into two *finite* measures on `ι → ℝ`. The domain where
 the complex MGF argument is licensed, `integrableExpSet`, is the whole space: `F ∈ L²` against an
@@ -1032,7 +1032,7 @@ Record the distinction that made a shared root with `ExpMartingaleQBrownian.lean
 though both files import `ComplexMGF`. That file's three internal call sites compare a genuine
 *probability* measure against `gaussianReal` on `ℝ`, using the *unprimed* `eqOn_complexMGF_of_mgf` and
 the one-dimensional `ext_of_complexMGF_eq` (a real, pre-existing triplication, since 2026-09-25 one
-private lemma, `map_eq_gaussianReal_of_mgf`). `WienerExponentialTotality`
+private lemma, `map_eq_gaussianReal_of_mgf`). `VectorExponentialTotality`
 compares two finite Jordan pieces on `ℝ^ι` and needs `charFunDual` for the vector finish; its
 `integrableExpSet = univ` comes from Cauchy–Schwarz, not a Gaussian-law transfer. The literal overlap
 between the two is one line: `interior univ = univ`, so the `EqOn` holds everywhere. A root lemma for
@@ -1065,7 +1065,8 @@ adopted it unprompted).
 
 Second: `lake lint` is a CI gate `lake build` does not run, and its `unusedArguments` check turns an
 unused hypothesis kept for signature fidelity into a build-failing error, not a warning.
-`Probability/Brownian/Ito/DoleansStepRepresentation.lean`'s `stepDoleans_sub_one_mem_range` kept `hs0 : s 0 = 0`
+A lemma of `Probability/Brownian/Ito/DoleansStepRepresentation.lean` (since replaced by
+`exists_sum_itoIntegral_eq_prod_stepDoleans_sub_one`) kept `hs0 : s 0 = 0`
 because the specified signature carried it (the hypothesis was later dropped outright — see the
 used-vs-needed entry below — but the lint lesson stands), and the daemon reported only a plain
 `linter.unusedVariables` warning, which `lake lint` then failed the build on. The repair that preserves
@@ -1076,8 +1077,8 @@ authoring time, not as noise to clear later.
 
 ### A `sorry`-typecheck verifies elaboration, not intent
 
-`Probability/Brownian/WienerExponentialTotality.lean`'s `eq_zero_of_orthogonal_stepDoleans` and
-`integral_mul_exp_linear_eq_zero` were both drafted under a `variable` block carrying
+The one-driver totality theorem `eq_zero_of_orthogonal_stepDoleans` (now the case of one driver of
+`eq_zero_of_orthogonal_prod_stepDoleans`) and a companion lemma on linear exponentials were both drafted under a `variable` block carrying
 `(hB : IsPreBrownianReal B μ)`, but neither statement's body mentioned `hB`. Lean only
 auto-includes an explicit `variable` binder a statement names, so both theorems shipped without
 it, and both were false as stated: a time-constant but random `B t ω = Z ω` is continuous,
@@ -1128,7 +1129,7 @@ The 2026-07-31 entry above (under "Statement design") already covers a hypothesi
 from the moment it's drafted — a division guard nothing downstream needs. This program produced a
 different-shaped instance of the same failure mode, worth recording rather than folding silently into
 the same bullet: a hypothesis a proof *consumes* can still be unnecessary to the *theorem*, discovered
-only after the fact. `eq_zero_of_orthogonal_stepDoleans` (`Probability/Brownian/WienerExponentialTotality.lean`)
+only after the fact. `eq_zero_of_orthogonal_stepDoleans` (now `eq_zero_of_orthogonal_prod_stepDoleans`)
 carried a centering hypothesis `hF1 : ∫ F ∂μ = 0` in its public signature, as specified. The
 orthogonality hypothesis `hFperp` already implies it at one instantiation (`h ≡ 0, N = 1`: the
 step-Doléans exponential of the zero integrand is identically `1`, independent of `B`, so `hFperp`
@@ -1198,7 +1199,7 @@ same erasure applies to any time-localized construction whose statement lives on
 
 ### The forgetful wrapper is a defect generator
 
-`ito_formula_td_L2_bddDeriv_explicit` had carried the naming conjunct since it was written.
+`ito_formula_td_L2_bddDeriv` had carried the naming conjunct since it was written.
 `ito_formula_td_L2_bddDeriv` was a wrapper whose only job was to drop it, kept for "consumers that only
 need the integrated identity". Every consumer then used the short name, the conjunct was never
 propagated, and #183 is the result: a four-theorem chain of bare existentials sitting directly on top
@@ -1335,12 +1336,12 @@ occurrence of the pattern`):
 
 ### Instance search does not unfold a `def` either
 
-`bracketMeasure T hBmeas φ` is `sqWeight (trimMeasure …) ⇑φ` by `rfl`, and an
+`bracketMeasure T hBmeas φ` is `sqWeight (trimMeasureT …) ⇑φ` by `rfl`, and an
 `IsFiniteMeasure (sqWeight …)` instance is *not* found for the `bracketMeasure` form. Supply it with a
 local `haveI` at the one call site rather than duplicating the instance. Relatedly, pin the σ-algebra
 by giving the `def` an explicit return type: `sqWeight` applied to a trimmed measure will otherwise
 resolve its `MeasurableSpace` by instance search to `Prod.instMeasurableSpace` and mismatch — the same
-trap `trimMeasure`'s own docstring warns about.
+trap `trimMeasureT`'s own docstring warns about.
 
 ### De-privatising is a free audit
 
@@ -1648,7 +1649,7 @@ refinement for free, and the density argument that built `T` never has to be re-
 
 ### Tonelli through a trim: keep each a.e. argument on its native side
 
-`trimMeasure` is `(ρ ⊗ μ).trim` onto the predictable σ-algebra, and its `Lp` classes carry an
+`trimMeasureT` is `(ρ ⊗ μ).trim` onto the predictable σ-algebra, and its `Lp` classes carry an
 honest `StronglyMeasurable[predictable]` representative (`Lp.stronglyMeasurable`), so
 `integral_trim` crosses to the product measure for free and `integral_prod` +
 `integral_integral_swap` finish. That much is mechanical; the trap is ω-**sections**.

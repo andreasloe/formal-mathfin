@@ -38,9 +38,8 @@ the Gaussian tail lemmas are in no Mathlib `Gaussian/Real.lean`), so both remain
 **What it is.** `namespace ProbabilityTheory`, `BrownianMotion/StochasticIntegral/StochasticInterval.lean`
 + its import line. Five interval defs over a general `[Preorder ι]` (`stochasticIcc/Ico/Ioc/Ioo`,
 `stochasticGraph`) and, on `ℕ`: `stochasticIoc.measurableSet_predictable` (any stopping times)
-and `stochasticIoc.exists_elementaryPredictableSet` (bounded `τ`). The math lives in our repo at
-`MathFinLib/Foundations/StochasticInterval.lean` (dc17e84); the ported draft at
-`upstream/brownian-motion/StochasticInterval.lean` (283b8ce).
+and `stochasticIoc.exists_elementaryPredictableSet` (bounded `τ`). The math was first written in our
+repo (dc17e84) and then ported (283b8ce); neither file is in the tree now.
 
 **Porting deltas (our repo → upstream).** `namespace MathFinLib` → `ProbabilityTheory`;
 `import Mathlib` → specific `public import Mathlib.Probability.Process.Stopping`; def typeclass
@@ -81,7 +80,7 @@ statements is a stale Dec-2025 branch (it predates them), not an active rework.
 
 ## Reusable workflow
 
-**Setup.** Fork checkout: `/mnt/c/Users/rapha/Documents/Code/brownian-motion`. Remotes:
+**Setup.** Work in a checkout of the fork. Remotes:
 `origin` = upstream (RemyDegenne), `fork` = ours (raphaelrrcoelho). The local
 `upstreaming-dashboard` branch is stale — always `git fetch origin` and branch off `origin/master`.
 

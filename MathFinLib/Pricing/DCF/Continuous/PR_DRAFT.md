@@ -30,14 +30,15 @@ with the short-period limit of the discrete Miles–Ezzell TCF adjustment.
 The current sources contain proofs of the following conditional results:
 
 - ContinuousGains and ConditionalPayments: cutoff valuation from discounted gains, conditional Fubini, and the conditional mean differential equation under integrability and continuous-version hypotheses.
-- TCFFromGains: the adjusted risk-neutral cutoff from the gains equation.
-- FiniteLiquidation: `finite_liquidation_from_gains` derives the adjusted Q-cutoff from levered discounted gains and connects it to finite-life WACC valuation including liquidation and a deterministic value multiple, at a fixed date, under the stated assumptions.
+- TCFFromGains: the adjusted risk-neutral cutoff from the gains equation, including real-time variants on a general filtered probability space.
+- FiniteLiquidation: termwise pricing equivalence under the two unlevered reinvested-wealth martingale assumptions, finite-life WACC valuation including liquidation, a deterministic value multiple, and `finite_liquidation_from_gains`, which derives the adjusted cutoff from the discounted-gains EMM and conditional-payment results.
+- ConstantCoefficientP: the constant-coefficient P-side martingale and finite-horizon Q martingale on nonnegative times, constructed from the Brownian model.
 - ContinuousTCF and FiniteLiquidation: scalar TCF and WACC cost adjustments under the stated drift and payout hypotheses.
 - TCFUniqueness: the infinite-horizon uniqueness and transversality analysis.
 
-The remaining task is to justify the theorem's market, martingale and regularity assumptions in a common stochastic model, connect pre-liquidation prices to terminal distributions, and derive the process-level drift relation. A levered P-side TCF valuation including liquidation and the corresponding APV and FTE results remain to be developed. The scalar zero-terminal-value theorem is a separate special case. The short-period limit concerns rates, not processes.
+`finite_liquidation_from_gains` derives the adjusted Q-cutoff and combines it with finite liquidation. Its EMM, P- and Q-reinvested-wealth martingales, common terminal payment and regularity conditions remain hypotheses. The finite-horizon Q martingale has been proved only on nonnegative times; bridging it to the exact real-indexed premise and deriving the assumptions from a common market remain open. Process-level drift relations, levered P-side TCF valuation including liquidation, APV and FTE are future work. The scalar zero-terminal-value theorem is a separate special case. The short-period limit concerns rates, not processes.
 
-See [README.md](README.md), especially Section 8, for the mathematical inventory. Presence of proofs in source does not certify a fresh successful build.
+See [README.md](README.md), especially Section 8, for the mathematical inventory. CI run `51633885755` compiled the eight continuous DCF research files at commit `7e9fd33c2`; this does not certify the full library build or the derivation of the theorem's market assumptions.
 
 ## Completion plan — internal, not part of the proposed PR text
 
@@ -64,7 +65,7 @@ Review the eight core modules in the current library directory:
 | TCFUniqueness.lean | Uniqueness and infinite-lifetime counterexample |
 
 - [x] Prepare the English-language mathematical inventory in README.md, Section 8, ordered by economic logic and distinguishing Lean results, mathematical arguments and open steps.
-- [ ] Verify the inventory against the target toolchain and update it as the market-level proofs are completed.
+- [x] Verify the inventory and eight continuous DCF research files against the target toolchain; update it as market-level proofs are completed. CI run `51633885755` passed at commit `7e9fd33c2`.
 
 ### 3. Intended argument
 
@@ -175,14 +176,14 @@ Do not begin APV or FTE development as part of this stage.
 - [ ] Keep the deterministic unlevered payout yield as an explicit assumption of the main model; distinguish its motivation from a formal derivation.
 - [ ] For the conventional single-exponential WACC expression, establish interval integrability of k and b or retain the separate factors in the formal statement.
 
-- [ ] Classify every hypothesis as an economic modeling assumption, a consequence of the market model, or a technical proof condition.
+- [x] Classify the legacy theorem hypotheses and document the assumptions of the new common-Q statement in README.md, Section 8.5.
 - [x] Verify the legacy `finite_liquidation_from_gains` and constant-coefficient Q-side result; CI run 51633885755 compiled all eight continuous DCF files and reported only `propext`, `Classical.choice` and `Quot.sound`.
 - [ ] Compile and inspect axioms for all new nonnegative-time declarations through `dcf-continuous.yml`.
-- [ ] Trace the dependencies between discounted-gains martingales, conditional expectations, conditional integration, termwise pricing and the valuation formulas. Identify assumptions that can be discharged by existing lemmas.
+- [x] Trace dependencies for the legacy gains-to-valuation proof; complete the equivalent review for the new nonnegative-time theorem after it compiles.
 - [x] Document the drift-defined cost of capital, general-space Q-side argument, local-versus-true distinction, potential circularity, existing stochastic-analysis infrastructure and discount-factor integrability in README.md Section 8.2 and 8.5; these mathematical arguments are not yet Lean theorems.
 - [ ] Check whether the Miles–Ezzell adjustment, deterministic unlevered payout yield and finite liquidation form a complete argument, including the terminal conditions.
 - [ ] Distinguish deterministic capital costs from deterministic payout yields and avoid assuming the desired valuation equivalence in its proof.
-- [ ] Verify which results are formally proved and which remain conditional. Successful compilation alone does not establish that the economic argument is complete.
+- [x] Distinguish the verified formal results from the remaining economic and market foundations in README.md, Section 8. Successful compilation does not establish that the economic assumptions follow from a primitive market.
 
 ### 6. Upstream preparation
 

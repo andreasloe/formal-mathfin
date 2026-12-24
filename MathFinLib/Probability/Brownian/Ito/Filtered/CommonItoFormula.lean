@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Granville Gu. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Granville Gu, Anoop R. Menon
+Authors: Granville Gu, Anoop R. Menon, axknxla
 -/
 module
 
@@ -14,12 +14,12 @@ public import MathFinLib.Probability.Brownian.Ito.Filtered.CommonCovariationL2
 For an `ι`-indexed continuous Itô process driven by a finite Brownian family `B : J → …` on a
 common filtration `ℱ` (`IsBrownianFamily`),
 
-  `Yⁱ_t = yⁱ + ∫₀ᵗ aⁱ ds + ∑ⱼ ∫₀ᵗ bⁱʲ dBⱼ`,
+  `Yⁱ_t = yⁱ(ω) + ∫₀ᵗ aⁱ ds + ∑ⱼ ∫₀ᵗ bⁱʲ dBⱼ`,
 
 and a `C²` function `f` with bounded first and second derivatives and uniformly continuous
 second derivative,
 
-  `f(Y_T) = f(y) + ∫₀ᵀ (∑ᵢ ∂ᵢf(Y) aⁱ + ½ ∑ᵢₖ ∂ᵢₖf(Y) ∑ⱼ bⁱʲbᵏʲ) ds
+  `f(Y_T) = f(y(ω)) + ∫₀ᵀ (∑ᵢ ∂ᵢf(Y) aⁱ + ½ ∑ᵢₖ ∂ᵢₖf(Y) ∑ⱼ bⁱʲbᵏʲ) ds
       + ∑ᵢ ∑ⱼ ∫₀ᵀ ∂ᵢf(Y) bⁱʲ dBⱼ`   a.s.
 
 The proof is by uniform partitions: telescoping, second-order Taylor expansion with a
@@ -33,15 +33,16 @@ cross-variation (`tendsto_covariation_same_L2`, `tendsto_covariation_cross_L2`).
 ## Main definitions
 
 * `pd2`
+* `generator`: the generator `L f(z)` for the coefficients `a`, `A = (∑ⱼ bⁱʲ bᵏʲ)`.
 * `ItoTest`
 * `itoFamilyMod`
-* `ItoProc`
+* `ItoProc`: a finite-dimensional state with a possibly random starting point.
 
 ## Main results
 
 * `tendsto_rs_family`
 * `tendsto_cov_family`
-* `ito_formula`
+* `ito_formula`: Itô's formula at the terminal time, from a random start.
 
 ## Source
 
@@ -421,6 +422,41 @@ lemma fderiv2_apply_eq_sum {ι : Type*} [Fintype ι] [DecidableEq ι] (f : (ι �
   simp only [smul_eq_mul]
   ring
 
+/-- Operator norm of a bilinear form on `ι → ℝ` (sup norm) is at most the sum of the absolute
+values of its entries. -/
+lemma opNorm_bilinear_le_sum {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (A : (ι → ℝ) →L[ℝ] (ι → ℝ) →L[ℝ] ℝ) :
+    ‖A‖ ≤ ∑ i, ∑ k, |A (Pi.single i 1) (Pi.single k 1)| := by
+  have hM : 0 ≤ ∑ i, ∑ k, |A (Pi.single i 1) (Pi.single k 1)| :=
+    Finset.sum_nonneg fun i _ => Finset.sum_nonneg fun k _ => abs_nonneg _
+  refine ContinuousLinearMap.opNorm_le_bound _ hM fun v => ?_
+  refine ContinuousLinearMap.opNorm_le_bound _ (mul_nonneg hM (norm_nonneg v)) fun w => ?_
+  have hexp : A v w = ∑ i, ∑ k, v i * w k * A (Pi.single i 1) (Pi.single k 1) := by
+    rw [clm_apply_eq_sum A v, _root_.sum_apply]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [_root_.smul_apply, clm_apply_eq_sum (A (Pi.single i 1)) w, Finset.smul_sum]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    simp only [smul_eq_mul]
+    ring
+  rw [hexp, Real.norm_eq_abs]
+  calc |∑ i, ∑ k, v i * w k * A (Pi.single i 1) (Pi.single k 1)|
+      ≤ ∑ i, ∑ k, |v i * w k * A (Pi.single i 1) (Pi.single k 1)| :=
+        (Finset.abs_sum_le_sum_abs _ _).trans
+          (Finset.sum_le_sum fun i _ => Finset.abs_sum_le_sum_abs _ _)
+    _ ≤ ∑ i, ∑ k, ‖v‖ * ‖w‖ * |A (Pi.single i 1) (Pi.single k 1)| := by
+        refine Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun k _ => ?_
+        rw [abs_mul, abs_mul]
+        have hv : |v i| ≤ ‖v‖ := by rw [← Real.norm_eq_abs]; exact norm_le_pi_norm v i
+        have hw : |w k| ≤ ‖w‖ := by rw [← Real.norm_eq_abs]; exact norm_le_pi_norm w k
+        exact mul_le_mul_of_nonneg_right
+          (mul_le_mul hv hw (abs_nonneg _) (norm_nonneg _)) (abs_nonneg _)
+    _ = (∑ i, ∑ k, |A (Pi.single i 1) (Pi.single k 1)|) * ‖v‖ * ‖w‖ := by
+        rw [Finset.sum_mul, Finset.sum_mul]
+        refine Finset.sum_congr rfl fun i _ => ?_
+        rw [Finset.sum_mul, Finset.sum_mul]
+        refine Finset.sum_congr rfl fun k _ => ?_
+        ring
+
 lemma norm_sq_le_sum_sq {ι : Type*} [Fintype ι] (h : ι → ℝ) : ‖h‖ ^ 2 ≤ ∑ i, h i ^ 2 := by
   have hs : ‖h‖ ≤ Real.sqrt (∑ i, h i ^ 2) := by
     refine (pi_norm_le_iff_of_nonneg (Real.sqrt_nonneg _)).mpr fun i => ?_
@@ -442,6 +478,12 @@ def pd {ι : Type*} [DecidableEq ι] (f : (ι → ℝ) → ℝ) (i : ι) (y : ι
 /-- The second partial derivative `∂ᵢ∂ₖ f(y)`. -/
 def pd2 {ι : Type*} [DecidableEq ι] (f : (ι → ℝ) → ℝ) (i k : ι) (y : ι → ℝ) : ℝ :=
   fderiv ℝ (fderiv ℝ f) y (Pi.single i 1) (Pi.single k 1)
+
+/-- The generator `∑ᵢ aⁱ ∂ᵢf + ½ ∑ᵢₖ Aⁱᵏ ∂ᵢₖf` of a diffusion with drift `a` and diffusion
+matrix `A = (∑ⱼ bⁱʲ bᵏʲ)`, at the point `z`. -/
+def generator {ι : Type*} [Fintype ι] [DecidableEq ι] (a : ι → ℝ) (A : ι → ι → ℝ)
+    (f : (ι → ℝ) → ℝ) (z : ι → ℝ) : ℝ :=
+  ∑ i, pd f i z * a i + (1 / 2) * ∑ i, ∑ k, pd2 f i k z * A i k
 
 /-- Test functions for Itô's formula: `C²`, bounded first and second derivatives, uniformly
 continuous second derivative. -/
@@ -761,7 +803,7 @@ lemma itoContinuousMod_zero_ae (hW : IsFilteredPreBrownian W ℱ μ) (T : ℝ≥
     (hWc : ∀ ω, Continuous fun u : ℝ≥0 ↦ W u ω) (φ : Lp ℝ 2 (trimMeasureT (μ := μ) T ℱ)) :
     ∀ᵐ ω ∂μ, itoContinuousMod T hW.measurable_eval φ 0 ω = 0 := by
   have h1 := itoContinuousMod_modification hW T hW.measurable_eval hWc φ (zero_le : (0 : ℝ≥0) ≤ T)
-  rw [CommonProcessGeneral.itoProcessCLM_zero_time hW T hW.measurable_eval φ] at h1
+  rw [CommonProcessGeneral.itoProcessCLM_zero_time hW T φ] at h1
   filter_upwards [h1, Lp.coeFn_zero (E := ℝ) (p := 2) (μ := μ)] with ω e1 e2
   rw [e1, e2, Pi.zero_apply]
 
@@ -813,13 +855,6 @@ def itoFamilyMod (hB : IsBrownianFamily B ℱ μ) (T : ℝ≥0)
     (φ : J → Lp ℝ 2 (trimMeasureT (μ := μ) T ℱ)) (t : ℝ≥0) (ω : Ω) : ℝ :=
   ∑ j, itoContinuousMod T (hB.filtered j).measurable_eval (φ j) t ω
 
-/-- On two members the martingale part is the sum of the two continuous Itô integrals. -/
-lemma itoFamilyMod_pair {B Z : ℝ≥0 → Ω → ℝ} (hP : IsBrownianFamily ![B, Z] ℱ μ) (T : ℝ≥0)
-    (φ : Fin 2 → Lp ℝ 2 (trimMeasureT (μ := μ) T ℱ)) (t : ℝ≥0) (ω : Ω) :
-    itoFamilyMod hP T φ t ω = itoContinuousMod T hP.left.measurable_eval (φ 0) t ω
-      + itoContinuousMod T hP.right.measurable_eval (φ 1) t ω :=
-  Fin.sum_univ_two _
-
 lemma gridIncr_itoFamilyMod (hB : IsBrownianFamily B ℱ μ) (T : ℝ≥0) (n j : ℕ)
     (φ : J → Lp ℝ 2 (trimMeasureT (μ := μ) T ℱ)) (ω : Ω) :
     gridIncr T n j (fun t ↦ itoFamilyMod hB T φ t ω) =
@@ -843,18 +878,29 @@ lemma itoFamilyMod_zero_ae (hB : IsBrownianFamily B ℱ μ)
     (φ m)] with ω h
   exact Finset.sum_eq_zero fun m _ ↦ h m
 
-/-- An `ι`-indexed continuous Itô process driven by the Brownian family `B`:
-`Yⁱ_t = yⁱ + ∫₀ᵗ aⁱ ds + ∑ⱼ ∫₀ᵗ bⁱʲ dBⱼ` for all `t ≤ T`, almost surely, the integrals being
-those of the `L²` kernels `φⁱʲ` represented by the continuous adapted processes `bⁱʲ`. -/
+/-- A continuous Itô process started from `y i ω` on the supplied filtration. The process
+starts at `y` almost surely when the drivers have continuous paths, so `y` has a time-zero
+measurable version (`ItoProc.initial_ae`). Each diffusion coefficient represents its
+corresponding predictable `L²` kernel. -/
 structure ItoProc {ι : Type*} (hB : IsBrownianFamily B ℱ μ) (T : ℝ≥0)
-    (Y : ι → ℝ≥0 → Ω → ℝ) (y : ι → ℝ) (a : ι → ℝ≥0 → Ω → ℝ) (b : ι → J → ℝ≥0 → Ω → ℝ)
-    (φ : ι → J → Lp ℝ 2 (trimMeasureT (μ := μ) T ℱ)) : Prop where
+    (Y : ι → ℝ≥0 → Ω → ℝ) (y : ι → Ω → ℝ) (a : ι → ℝ≥0 → Ω → ℝ)
+    (b : ι → J → ℝ≥0 → Ω → ℝ) (φ : ι → J → Lp ℝ 2 (trimMeasureT (μ := μ) T ℱ)) : Prop where
   proc : ∀ i, ContProcess ℱ μ T (Y i)
   drift : ∀ᵐ ω ∂μ, ∀ i, ContinuousOn (fun t ↦ a i t ω) (Set.Icc 0 T)
   diff : ∀ i j, ContProcess ℱ μ T (b i j)
   ker : ∀ i j, ⇑(φ i j) =ᵐ[trimMeasureT (μ := μ) T ℱ] fun p ↦ b i j p.1 p.2
-  eq : ∀ᵐ ω ∂μ, ∀ i, ∀ t ≤ T, Y i t ω = y i + ∫ s in Set.Ioc 0 t, a i s ω ∂leb
+  eq : ∀ᵐ ω ∂μ, ∀ i, ∀ t ≤ T, Y i t ω = y i ω + ∫ s in Set.Ioc 0 t, a i s ω ∂leb
     + itoFamilyMod hB T (φ i) t ω
+
+/-- The starting point has the adapted time-zero value of the state as a version. -/
+theorem ItoProc.initial_ae {ι : Type*} {hB : IsBrownianFamily B ℱ μ} {T : ℝ≥0}
+    {Y : ι → ℝ≥0 → Ω → ℝ} {y : ι → Ω → ℝ} {a : ι → ℝ≥0 → Ω → ℝ}
+    {b : ι → J → ℝ≥0 → Ω → ℝ} {φ : ι → J → Lp ℝ 2 (trimMeasureT (μ := μ) T ℱ)}
+    (hY : ItoProc hB T Y y a b φ) (hBc : ∀ j ω, Continuous fun u : ℝ≥0 ↦ B j u ω)
+    (i : ι) : Y i 0 =ᵐ[μ] y i := by
+  filter_upwards [hY.eq, itoFamilyMod_zero_ae hB hBc T (φ i)] with ω hEq hZero
+  rw [hEq i 0 zero_le, Set.Ioc_self, Measure.restrict_empty, integral_zero_measure, hZero, add_zero,
+    add_zero]
 
 /-- Time integrals of `w h₁ h₂` are integrable. -/
 lemma integrable_timeIntegral_mul (T : ℝ≥0) {w h₁ h₂ : ℝ≥0 → Ω → ℝ} {C₀ : ℝ}
@@ -1063,23 +1109,25 @@ section Main
 variable [IsProbabilityMeasure μ] {ℱ : Filtration ℝ≥0 mΩ}
   {J : Type*} [Fintype J] {B : J → ℝ≥0 → Ω → ℝ}
 
-/-- **Itô's formula for a finite state driven by a Brownian family** (terminal time `T`). For an
+/-- **Itô's formula for a finite-dimensional state driven by a Brownian family** (terminal time `T`,
+with a possibly random start). For an
 `ι`-indexed continuous Itô process `Y` driven by the Brownian family `B` and a test function `f`,
 almost surely
 
-  `f(Y_T) = f(y) + ∫₀ᵀ (∑ᵢ ∂ᵢf(Y) aⁱ + ½ ∑ᵢₖ ∂ᵢₖf(Y) ∑ⱼ bⁱʲ bᵏʲ) ds
+  `f(Y_T) = f(y(ω)) + ∫₀ᵀ (∑ᵢ ∂ᵢf(Y) aⁱ + ½ ∑ᵢₖ ∂ᵢₖf(Y) ∑ⱼ bⁱʲ bᵏʲ) ds
       + ∑ᵢ ∑ⱼ ∫₀ᵀ ∂ᵢf(Y) bⁱʲ dBⱼ`. -/
-theorem ito_formula {ι : Type*} [Fintype ι] [DecidableEq ι] [DecidableEq J]
+theorem ito_formula {ι : Type*} [Fintype ι] [DecidableEq ι]
     (hB : IsBrownianFamily B ℱ μ) (hBc : ∀ j ω, Continuous fun u : ℝ≥0 ↦ B j u ω)
-    {T : ℝ≥0} {Y : ι → ℝ≥0 → Ω → ℝ} {y : ι → ℝ} {a : ι → ℝ≥0 → Ω → ℝ}
+    {T : ℝ≥0} {Y : ι → ℝ≥0 → Ω → ℝ} {y : ι → Ω → ℝ} {a : ι → ℝ≥0 → Ω → ℝ}
     {b : ι → J → ℝ≥0 → Ω → ℝ} {φ : ι → J → Lp ℝ 2 (trimMeasureT (μ := μ) T ℱ)}
     (hY : ItoProc hB T Y y a b φ) {f : (ι → ℝ) → ℝ} {C₁ C₂ : ℝ} (hf : ItoTest f C₁ C₂) :
-    ∀ᵐ ω ∂μ, f (fun i ↦ Y i T ω) = f y
+    ∀ᵐ ω ∂μ, f (fun i ↦ Y i T ω) = f (fun i ↦ y i ω)
       + ∫ s in Set.Ioc 0 T, (∑ i, pd f i (fun l ↦ Y l s ω) * a i s ω
           + (1 / 2) * ∑ i, ∑ k, pd2 f i k (fun l ↦ Y l s ω)
               * ∑ m, b i m s ω * b k m s ω) ∂leb
       + ∑ i, ∑ m, itoIntegralCLMT (hB.filtered m) T (mulKernel T (goodProcess_pd hY.proc hf i).pred
           (goodProcess_pd hY.proc hf i).bdd (φ i m)) ω := by
+  classical
   obtain ⟨ns, hns, hae⟩ := exists_subseq_ae_of_integral_abs_fintype (μ := μ)
     (κ := ι ⊕ (ι × ι) ⊕ ι)
     (F := Sum.elim (fun i n ω ↦ ∑ j ∈ Finset.range n, pd f i (fun l ↦ Y l (unifPart T n j) ω)
@@ -1140,7 +1188,7 @@ theorem ito_formula {ι : Type*} [Fintype ι] [DecidableEq ι] [DecidableEq J]
     intro i
     refine (tendsto_sub_nhds_zero_iff.mp (hωF (Sum.inr (Sum.inr i)))).congr fun m ↦ ?_
     exact Finset.sum_congr rfl fun j _ ↦ by rw [one_mul]
-  have key := ito_assembly (T := T) hf (y := y) (Y := fun t l ↦ Y l t ω)
+  have key := ito_assembly (T := T) hf (y := fun i ↦ y i ω) (Y := fun t l ↦ Y l t ω)
     (M := fun i t ↦ itoFamilyMod hB T (φ i) t ω) (a := fun i s ↦ a i s ω)
     hωeq hωa hωM hωY hω0M hns hRS hQ hQ1
   have hYv : ContinuousOn (fun t l ↦ Y l t ω) (Set.Icc 0 T) := continuousOn_pi.mpr hωY

@@ -5,7 +5,7 @@
     {
       "id": "mf-survival-at-zero",
       "name": "Survival Probability at Maturity",
-      "description": "Under constant hazard rate h, the survival probability at T = t equals 1: S(T, T) = 1.",
+      "description": "By definition of the constant-hazard survival probability exp(−h(T−t)), its value at T = t is 1.",
       "domain": "mathematical_finance",
       "code": {
         "lean": "import MathFinLib.Models.Credit.Credit\n\nopen MathFinLib\n\ntheorem survival_at_zero_thm (h T : ℝ) :\n    MathFinLib.survivalProbability h T T = 1 :=\n  MathFinLib.survival_at_zero h T\n"
@@ -29,7 +29,7 @@
     {
       "id": "mf-survival-pos",
       "name": "Survival Probability Positivity",
-      "description": "Survival probability is strictly positive: 0 < exp(-h(T-t)) for all h, t, T.",
+      "description": "The constant-hazard survival probability, defined as exp(−h(T−t)), is strictly positive for all h, t, T.",
       "domain": "mathematical_finance",
       "code": {
         "lean": "import MathFinLib.Models.Credit.Credit\n\nopen MathFinLib\n\ntheorem survival_pos_thm (h t T : ℝ) :\n    0 < MathFinLib.survivalProbability h t T :=\n  MathFinLib.survival_pos h t T\n"
@@ -50,7 +50,7 @@
     {
       "id": "mf-credit-spread-eq-hazard",
       "name": "Credit Spread Equals Hazard Under Constant Hazard",
-      "description": "Under constant hazard rate h, the credit spread -log(S)/(T-t) equals h. Structurally identical to ZCB yield equality under flat rate.",
+      "description": "Under constant hazard rate h and for t < T, the credit spread -log(S)/(T-t) of the survival probability S = exp(-h(T-t)) equals h. Structurally identical to ZCB yield equality under a flat rate.",
       "domain": "mathematical_finance",
       "code": {
         "lean": "import MathFinLib.Models.Credit.Credit\n\nopen MathFinLib\n\ntheorem credit_spread_eq_hazard_thm {h t T : ℝ} (htT : t < T) :\n    -Real.log (MathFinLib.survivalProbability h t T) / (T - t) = h :=\n  MathFinLib.creditSpread_eq_hazard htT\n"
@@ -160,7 +160,7 @@
     {
       "id": "mf-kmv-merton-pd",
       "name": "KMV-Merton risk-neutral probability of default = Q(V_T ≤ F)",
-      "description": "Under the Merton structural model with the firm value's risk-neutral law (BSCallHyp), the KMV default probability kmvPD equals the actual risk-neutral default probability 1 − Q({V_T > F}) — the genuine probabilistic content (via the BS risk-neutral exercise probability), not the algebraic Φ-symmetry identity.",
+      "description": "Under the Merton structural model with the firm value's risk-neutral lognormal law (BSCallHyp, with positive V0, F, volatility and maturity), the KMV default probability kmvPD equals the risk-neutral default probability 1 − Q({V_T > F}).",
       "domain": "mathematical_finance",
       "code": {
         "lean": "import MathFinLib.Models.Credit.KMVMertonStructural\n\nopen MeasureTheory ProbabilityTheory Real\nopen MathFinLib\n\ntheorem kmv_pd_eq_risk_neutral_default_thm\n    {Ω : Type*} {mΩ : MeasurableSpace Ω} {Q : MeasureTheory.Measure Ω}\n    [MeasureTheory.IsProbabilityMeasure Q] {V_0 F r σ_V T : ℝ} {Z : Ω → ℝ}\n    (hV : 0 < V_0) (hF : 0 < F) (h : MathFinLib.BSCallHyp Q V_0 F r σ_V T Z) :\n    MathFinLib.kmvPD V_0 F r σ_V T =\n      1 - (Q {ω | MathFinLib.bsTerminal V_0 r σ_V T (Z ω) > F}).toReal :=\n  MathFinLib.kmvPD_eq_one_sub_survival_probability hV hF h\n"
@@ -175,7 +175,7 @@
         ],
         "difficulty": "advanced",
         "formalization_status": "full",
-        "formalization_scope": "Full derivation: kmvPD = 1 − Q({V_T > F}) via MathFinLib.kmvPD_eq_one_sub_survival_probability, which routes through riskNeutralProb_S_T_gt_K (the genuine BS risk-neutral exercise probability). Axioms-clean."
+        "formalization_scope": "Full derivation: kmvPD = 1 − Q({V_T > F}) via MathFinLib.kmvPD_eq_one_sub_survival_probability, which uses riskNeutralProb_S_T_gt_K, the Black-Scholes risk-neutral exercise probability. Axioms-clean."
       }
     },
     {
@@ -196,7 +196,7 @@
         ],
         "difficulty": "intermediate",
         "formalization_status": "full",
-        "formalization_scope": "Full derivation (upgraded-properly 2026-06-04): the genuinely probabilistic survival statement Q({V_T > F}).toReal = Phi(distance-to-default), via MathFinLib.survival_probability_eq_Phi_distanceToDefault, which routes the no-default event's measure through riskNeutralProb_S_T_gt_K (the lognormal tail computation) and kmvDistanceToDefault_eq_bsd2. Replaces the former algebraic CDF-symmetry shadow (1 - Phi(-DD) = Phi(DD)). Complements mf-kmv-merton-pd (the PD identification) on the survival side. Axioms-clean."
+        "formalization_scope": "Full derivation: Q({V_T > F}).toReal = Phi(distance-to-default), via MathFinLib.survival_probability_eq_Phi_distanceToDefault, which computes the no-default event's measure through riskNeutralProb_S_T_gt_K (the lognormal tail) and kmvDistanceToDefault_eq_bsd2. Complements mf-kmv-merton-pd (the PD identification) on the survival side. Axioms-clean."
       }
     },
     {
@@ -532,9 +532,9 @@
       "id": "mf-creditriskplus-sector-loss-mgf",
       "name": "CreditRisk+ Sector Loss MGF (Mixture Form)",
       "domain": "mathematical_finance",
-      "description": "For i.i.d. losses Xᵢ with common MGF M_X(t) (Mathlib's mgf, which is 0 where the MGF is infinite) and a Poisson default count whose intensity is mixed against Gamma(a, r), a, r > 0: if M_X(t) < r + 1, the compound-Poisson MGF of the n-loss sum integrated against Poisson(λ) and then against Gamma(a, r) equals (r / (r − (M_X(t) − 1)))^a. Stated as the iterated mixture integral; the mixed count and the sector loss are not constructed as random variables.",
+      "description": "For i.i.d. losses Xᵢ with common MGF M_X(t) = E[exp(tX₀)] finite at t, and a Poisson default count whose intensity is mixed against Gamma(a, r), a, r > 0: if M_X(t) < r + 1, the compound-Poisson MGF of the n-loss sum integrated against Poisson(λ) and then against Gamma(a, r) equals (r / (r − (M_X(t) − 1)))^a. Stated as the iterated mixture integral; the mixed count and the sector loss are not constructed as random variables.",
       "code": {
-        "lean": "import MathFinLib.Risk.Credit.CreditRiskPlus\n\nopen MeasureTheory ProbabilityTheory Set Filter Topology\nopen scoped NNReal ENNReal\nopen MathFinLib\n\n/-- The CreditRisk+ sector loss MGF, as the Poisson–Gamma mixture of the compound-Poisson MGF. -/\ntheorem creditRiskPlus_sector_loss_mgf {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}\n    {a r t : ℝ} (ha : 0 < a) (hr : 0 < r) (X : ℕ → Ω → ℝ) (hindep : iIndepFun X μ)\n    (hident : ∀ i, IdentDistrib (X i) (X 0) μ μ)\n    (hM : mgf (X 0) μ t < r + 1) :\n    ∫ lam, (∫ n, mgf (fun ω ↦ ∑ i ∈ Finset.range n, X i ω) μ t ∂poissonMeasure lam.toNNReal)\n        ∂gammaMeasure a r =\n      (r / (r - (mgf (X 0) μ t - 1))) ^ a :=\n  MathFinLib.integral_compoundPoisson_mgf_gammaMeasure ha hr X hindep hident hM\n\n"
+        "lean": "import MathFinLib.Risk.Credit.CreditRiskPlus\n\nopen MeasureTheory ProbabilityTheory Set Filter Topology\nopen scoped NNReal ENNReal\nopen MathFinLib\n\n/-- The CreditRisk+ sector loss MGF, as the Poisson–Gamma mixture of the compound-Poisson MGF. -/\ntheorem creditRiskPlus_sector_loss_mgf {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}\n    {a r t : ℝ} (ha : 0 < a) (hr : 0 < r) (X : ℕ → Ω → ℝ) (hindep : iIndepFun X μ)\n    (hident : ∀ i, IdentDistrib (X i) (X 0) μ μ)\n    (_hint : Integrable (fun ω ↦ Real.exp (t * X 0 ω)) μ) (hM : mgf (X 0) μ t < r + 1) :\n    ∫ lam, (∫ n, mgf (fun ω ↦ ∑ i ∈ Finset.range n, X i ω) μ t ∂poissonMeasure lam.toNNReal)\n        ∂gammaMeasure a r =\n      (r / (r - (mgf (X 0) μ t - 1))) ^ a :=\n  MathFinLib.integral_compoundPoisson_mgf_gammaMeasure ha hr X hindep hident hM\n\n"
       },
       "metadata": {
         "chapter": 11,
@@ -742,9 +742,9 @@
       "id": "mf-one-factor-heterogeneous-thresholds",
       "name": "Joint Default Probability of the One-Factor Model With Heterogeneous Thresholds",
       "domain": "mathematical_finance",
-      "description": "Let F and eps_1, ..., eps_n be independent standard normals on a probability space, rho < 1, and c_1, ..., c_n real thresholds. The probability that every name falls below its own threshold, sqrt(rho) F + sqrt(1 - rho) eps_i <= c_i for all i, is the integral over the factor of the product of the conditional default probabilities, int prod_i Phi((c_i - sqrt(rho) x)/sqrt(1 - rho)) dN(0,1)(x). It is read on the factor space: the vector (F, eps_1, ..., eps_n) has the law stdNormalFactors n of the Gaussian factor copula (hasLaw_factors_stdNormalFactors). One asset correlation rho for all names; the thresholds c_i are arbitrary reals (default probabilities Phi(c_i)).",
+      "description": "Let F and eps_1, ..., eps_n be independent standard normals on a probability space, 0 <= rho < 1, and c_1, ..., c_n real thresholds. Name i defaults when sqrt(rho) F + sqrt(1 - rho) eps_i <= c_i, which has probability Phi(c_i). The probability that every name defaults is the integral over the factor of the product of the conditional default probabilities, int prod_i Phi((c_i - sqrt(rho) x)/sqrt(1 - rho)) dN(0,1)(x). One asset correlation rho for all names.",
       "code": {
-        "lean": "import MathFinLib.Risk.Credit.OneFactorCopula\n\nopen MeasureTheory ProbabilityTheory\nopen MathFinLib\n\n/-- Joint default probability of the one-factor model with heterogeneous thresholds. -/\ntheorem one_factor_heterogeneous_thresholds {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}\n    [IsProbabilityMeasure P] {n : ℕ} {ρ : ℝ} {F : Ω → ℝ} {ε : Fin n → Ω → ℝ}\n    (hF : HasLaw F (gaussianReal 0 1) P) (hε : ∀ i, HasLaw (ε i) (gaussianReal 0 1) P)\n    (hεind : iIndepFun ε P) (hFε : F ⟂ᵢ[P] fun ω i ↦ ε i ω) (hρ : ρ < 1) (c : Fin n → ℝ) :\n    P.real (⋂ i, {ω | √ρ * F ω + √(1 - ρ) * ε i ω ≤ c i})\n      = ∫ x, ∏ i, Phi ((c i - √ρ * x) / √(1 - ρ)) ∂gaussianReal 0 1 :=\n  MathFinLib.oneFactor_measureReal_iInter_default_of_thresholds hF hε hεind hFε hρ c\n"
+        "lean": "import MathFinLib.Risk.Credit.OneFactorCopula\n\nopen MeasureTheory ProbabilityTheory\nopen MathFinLib\n\n/-- Joint default probability of the one-factor model with heterogeneous thresholds. -/\ntheorem one_factor_heterogeneous_thresholds {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}\n    [IsProbabilityMeasure P] {n : ℕ} {ρ : ℝ} {F : Ω → ℝ} {ε : Fin n → Ω → ℝ}\n    (hF : HasLaw F (gaussianReal 0 1) P) (hε : ∀ i, HasLaw (ε i) (gaussianReal 0 1) P)\n    (hεind : iIndepFun ε P) (hFε : F ⟂ᵢ[P] fun ω i ↦ ε i ω) (hρ0 : 0 ≤ ρ) (hρ : ρ < 1)\n    (c : Fin n → ℝ) :\n    (∀ i, P.real {ω | √ρ * F ω + √(1 - ρ) * ε i ω ≤ c i} = Phi (c i)) ∧\n      P.real (⋂ i, {ω | √ρ * F ω + √(1 - ρ) * ε i ω ≤ c i})\n        = ∫ x, ∏ i, Phi ((c i - √ρ * x) / √(1 - ρ)) ∂gaussianReal 0 1 :=\n  ⟨fun i ↦ MathFinLib.oneFactor_measureReal_le hF (hε i)\n      (show F ⟂ᵢ[P] ε i by\n        have h := IndepFun.comp hFε measurable_id (measurable_pi_apply i)\n        exact h) hρ0 hρ.le (c i),\n    MathFinLib.oneFactor_measureReal_iInter_default_of_thresholds hF hε hεind hFε hρ c⟩\n"
       },
       "metadata": {
         "chapter": 11,
@@ -790,7 +790,7 @@
       "domain": "mathematical_finance",
       "description": "ENE(s) = E[(-V_s)⁺]. For integrable V_s, ENE = EE − E[V_s]; for V_s = a + b√s Z with Z ~ N(0,1), b > 0, s > 0, ENE = aΦ(d) + b√s φ(d) − a, d = a/(b√s).",
       "code": {
-        "lean": "import MathFinLib.Models.Credit.DVA\n\nopen MeasureTheory ProbabilityTheory Set Filter Topology\nopen scoped NNReal ENNReal\nopen MathFinLib\n\n/-- The expected negative exposure of a Gaussian exposure, in closed form. -/\ntheorem expected_negative_exposure_gaussian {Ω₁ : Type*} {m₁ : MeasurableSpace Ω₁}\n    {ν : Measure Ω₁} [IsProbabilityMeasure ν] {Z : Ω₁ → ℝ}\n    (hZ : HasLaw Z (gaussianReal 0 1) ν) {a b s : ℝ} (hb : 0 < b) (hs : 0 < s) :\n    CVA.expectedNegativeExposure (fun s ω ↦ a + b * √s * Z ω) ν s\n      = a * Phi (a / (b * √s)) + b * √s * gaussianPDFReal 0 1 (a / (b * √s)) - a :=\n  MathFinLib.CVA.expectedNegativeExposure_gaussian hZ hb hs\n\n"
+        "lean": "import MathFinLib.Models.Credit.DVA\n\nopen MeasureTheory ProbabilityTheory Set Filter Topology\nopen scoped NNReal ENNReal\nopen MathFinLib\n\n/-- The expected negative exposure is the expected exposure less the mean. -/\ntheorem expected_negative_exposure_eq {Ω₁ : Type*} {m₁ : MeasurableSpace Ω₁} {ν : Measure Ω₁}\n    {V : ℝ → Ω₁ → ℝ} {s : ℝ} (hV : Integrable (V s) ν) :\n    CVA.expectedNegativeExposure V ν s = CVA.expectedExposure V ν s - ∫ ω, V s ω ∂ν :=\n  MathFinLib.CVA.expectedNegativeExposure_eq_sub_integral hV\n\n/-- The expected negative exposure of a Gaussian exposure, in closed form. -/\ntheorem expected_negative_exposure_gaussian {Ω₁ : Type*} {m₁ : MeasurableSpace Ω₁}\n    {ν : Measure Ω₁} [IsProbabilityMeasure ν] {Z : Ω₁ → ℝ}\n    (hZ : HasLaw Z (gaussianReal 0 1) ν) {a b s : ℝ} (hb : 0 < b) (hs : 0 < s) :\n    CVA.expectedNegativeExposure (fun s ω ↦ a + b * √s * Z ω) ν s\n      = a * Phi (a / (b * √s)) + b * √s * gaussianPDFReal 0 1 (a / (b * √s)) - a :=\n  MathFinLib.CVA.expectedNegativeExposure_gaussian hZ hb hs\n\n"
       },
       "metadata": {
         "reference": "J. C. Hull, Options, Futures, and Other Derivatives (CVA/exposure chapter): expected negative exposure",
@@ -801,7 +801,7 @@
         ],
         "difficulty": "intermediate",
         "formalization_status": "full",
-        "formalization_scope": "Full formal proof. Re-export of MathFinLib.CVA.expectedNegativeExposure_gaussian (MathFinLib/Risk/ExposureMeasures.lean): the identity ENE = EE − E[V_s] (expectedNegativeExposure_eq_sub_integral, from (-x)⁺ = x⁺ − x and integral linearity) composed with the Gaussian expected exposure CVA.expectedExposure_gaussian. SCOPE: the single-Gaussian-driver model of mf-cva-gaussian-exposure; only the marginal law of V_s enters."
+        "formalization_scope": "Full formal proof. Re-export of MathFinLib.CVA.expectedNegativeExposure_gaussian (MathFinLib/Models/Credit/DVA.lean): the identity ENE = EE − E[V_s] (expectedNegativeExposure_eq_sub_integral, from (-x)⁺ = x⁺ − x and integral linearity) composed with the Gaussian expected exposure CVA.expectedExposure_gaussian. SCOPE: the single-Gaussian-driver model of mf-cva-gaussian-exposure; only the marginal law of V_s enters."
       }
     },
     {
@@ -986,10 +986,10 @@
     {
       "id": "mf-one-factor-is-merton",
       "name": "The One-Factor Credit Model Is Merton's: A Name's Default Probability Given the Systematic Factor Is oneFactorPD of kmvPD",
-      "description": "Let M be measurable and eps a standard normal independent of M under a probability measure Q (the law of M is not used), V0, F, sigma, T > 0 and rho < 1. The conditional expectation, given sigma(M), of the indicator of the Merton default event {bsTerminal V0 r sigma T (sqrt(rho) M + sqrt(1 - rho) eps) < F} is Q-almost surely oneFactorPD (kmvPD V0 F r sigma T) rho M, that is Phi((Phi^-1(kmvPD) - sqrt(rho) M)/sqrt(1 - rho)). One name: the loss of a pool or a tranche is not covered.",
+      "description": "Let M be measurable and eps a standard normal independent of M under a probability measure Q (the law of M is not used), V0, F, sigma, T > 0 and 0 <= rho < 1. The conditional expectation, given sigma(M), of the indicator of the Merton default event {bsTerminal V0 r sigma T (sqrt(rho) M + sqrt(1 - rho) eps) < F} is Q-almost surely oneFactorPD (kmvPD V0 F r sigma T) rho M, that is Phi((Phi^-1(kmvPD) - sqrt(rho) M)/sqrt(1 - rho)). One name: the loss of a pool or a tranche is not covered.",
       "domain": "mathematical_finance",
       "code": {
-        "lean": "import MathFinLib.Risk.Credit.OneFactorMerton\n\nopen MeasureTheory ProbabilityTheory MathFinLib\n\n/-- Given the systematic factor, a Merton name defaults with probability `oneFactorPD` of its\nMerton default probability. -/\ntheorem merton_cond_default {Ω : Type*} {mΩ : MeasurableSpace Ω} {Q : Measure Ω}\n    [IsProbabilityMeasure Q] {M ε : Ω → ℝ} (hMm : Measurable M)\n    (hε : HasLaw ε (gaussianReal 0 1) Q) (hind : M ⟂ᵢ[Q] ε) {V₀ F r σ T ρ : ℝ} (hV₀ : 0 < V₀) (hF : 0 < F) (hσ : 0 < σ) (hT : 0 < T)\n    (hρ1 : ρ < 1) :\n    Q[{ω | bsTerminal V₀ r σ T (√ρ * M ω + √(1 - ρ) * ε ω) < F}.indicator\n        (fun _ ↦ (1 : ℝ)) | MeasurableSpace.comap M inferInstance]\n      =ᵐ[Q] fun ω ↦ oneFactorPD (kmvPD V₀ F r σ T) ρ (M ω) :=\n  condDefault_eq_oneFactorPD hMm hε hind hV₀ hF hσ hT hρ1\n"
+        "lean": "import MathFinLib.Risk.Credit.OneFactorMerton\n\nopen MeasureTheory ProbabilityTheory MathFinLib\n\n/-- Given the systematic factor, a Merton name defaults with probability `oneFactorPD` of its\nMerton default probability. -/\ntheorem merton_cond_default {Ω : Type*} {mΩ : MeasurableSpace Ω} {Q : Measure Ω}\n    [IsProbabilityMeasure Q] {M ε : Ω → ℝ} (hMm : Measurable M)\n    (hε : HasLaw ε (gaussianReal 0 1) Q) (hind : M ⟂ᵢ[Q] ε) {V₀ F r σ T ρ : ℝ} (hV₀ : 0 < V₀) (hF : 0 < F) (hσ : 0 < σ) (hT : 0 < T)\n    (_hρ0 : 0 ≤ ρ) (hρ1 : ρ < 1) :\n    Q[{ω | bsTerminal V₀ r σ T (√ρ * M ω + √(1 - ρ) * ε ω) < F}.indicator\n        (fun _ ↦ (1 : ℝ)) | MeasurableSpace.comap M inferInstance]\n      =ᵐ[Q] fun ω ↦ oneFactorPD (kmvPD V₀ F r σ T) ρ (M ω) :=\n  condDefault_eq_oneFactorPD hMm hε hind hV₀ hF hσ hT hρ1\n"
       },
       "metadata": {
         "reference": "R. C. Merton, On the pricing of corporate debt, J. Finance 29 (1974) 449-470; O. Vasicek, Loan portfolio value, Risk 15(12) (2002)",
@@ -1079,7 +1079,7 @@
         ],
         "difficulty": "advanced",
         "formalization_status": "full",
-        "formalization_scope": "Unique positive calibration in the existing Black-Scholes/Merton market, for positive E0, initial relative equity volatility, debt face and maturity, and unrestricted physical drift and interest rate. MertonCalibrationUniqueness extends the original existence and curve reduction: strict positivity of a centered Gaussian tail second moment gives a Mills-ratio inequality, and a positive integrating factor makes the actual calibration residual have at most one zero. Raw-residual monotonicity is not required. The snippet identifies the model's initial equityVolatility itself, using its proved normalization by the actual market price. The physical instantaneous diffusion interpretation is established separately by MertonEquityDynamics and the companion mf-merton-equity-dynamics entry. No statistical estimator or numerical calibration algorithm is asserted.",
+        "formalization_scope": "Unique positive calibration in the existing Black-Scholes/Merton market, for positive E0, initial relative equity volatility, debt face and maturity, and unrestricted physical drift and interest rate. MertonCalibrationUniqueness proves existence and uniqueness: strict positivity of a centered Gaussian tail second moment gives a Mills-ratio inequality, and a positive integrating factor makes the actual calibration residual have at most one zero. Raw-residual monotonicity is not required. The snippet identifies the model's initial equityVolatility itself, using its proved normalization by the actual market price. The physical instantaneous diffusion interpretation is established separately by MertonEquityDynamics and the companion mf-merton-equity-dynamics entry. No statistical estimator or numerical calibration algorithm is asserted.",
         "provenance": {
           "source": "codex-assisted",
           "upstream": "https://github.com/formal-applied-math/mathfinlib/issues/691",
@@ -1229,6 +1229,34 @@
       }
     },
     {
+      "id": "mf-finite-pool-law",
+      "name": "The Finite-Pool Law: the Exact Number of Defaults Is a Binomial Mixture",
+      "domain": "mathematical_finance",
+      "description": "In the one-factor Gaussian threshold model with a standard normal factor F, mutually independent standard normal idiosyncratic terms εᵢ independent of F, asset correlation 0 ≤ ρ < 1 and 0 < m, the probability that the loss fraction L_m of the first m obligors equals k/m is m.choose k · ∫ p(x)^k · (1 − p(x))^(m − k) dN(0,1)(x), where p = oneFactorPD π ρ is the conditional default probability: given the factor, defaults are binomial, and the unconditional law integrates the binomial over the factor.",
+      "code": {
+        "lean": "import MathFinLib.Risk.Credit.FinitePool\n\nopen MeasureTheory ProbabilityTheory Set Filter Topology\nopen scoped NNReal ENNReal\nopen MathFinLib\n\n/-- The finite-pool law: the exact law of the loss fraction of `m` obligors. -/\ntheorem finite_pool_law {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}\n    [IsProbabilityMeasure P] {π ρ : ℝ} {F : Ω → ℝ} {ε : ℕ → Ω → ℝ} {m k : ℕ}\n    (hF : HasLaw F (gaussianReal 0 1) P) (hε : ∀ i, HasLaw (ε i) (gaussianReal 0 1) P)\n    (hεind : iIndepFun ε P) (hFε : F ⟂ᵢ[P] fun ω i ↦ ε i ω) (hρ : ρ < 1) (hm : 0 < m) :\n    P.real {ω | oneFactorLossFraction π ρ F ε m ω = k / m} =\n      (m.choose k) * ∫ x, oneFactorPD π ρ x ^ k * (1 - oneFactorPD π ρ x) ^ (m - k)\n        ∂gaussianReal 0 1 :=\n  MathFinLib.oneFactor_measureReal_lossFraction_eq_choose_integral_pow hF hε hεind hFε hρ hm\n"
+      },
+      "metadata": {
+        "chapter": 11,
+        "reference": "O. Vasicek, \"Loan portfolio value\", Risk 15(12) (2002); M. J. van der Burgt, arXiv:2611.25881 (2026); J. C. Hull, Options, Futures, and Other Derivatives, ch. 25 (the binomial number of defaults given the factor)",
+        "citations": [
+          {
+            "key": "Vasicek2002"
+          },
+          {
+            "key": "VanDerBurgt2026"
+          },
+          {
+            "key": "Hull",
+            "locator": "ch. 25"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof. Re-export of MathFinLib.oneFactor_measureReal_lossFraction_eq_choose_integral_pow (MathFinLib/Risk/Credit/FinitePool.lean). SCOPE: the statement asks for ρ < 1 only; for ρ < 0 Lean's √ρ is 0, so the formula then describes a pool without a common factor and not a model with negative correlation. It is the exact law of the loss fraction of the first m names in the one-factor Gaussian threshold model (oneFactorLossFraction), derived from the Bernoulli-mixture representation oneFactor_bernoulliMixture (the variance decomposition additionally uses the joint-default moment formula). Undiscounted, single period, homogeneous pool, zero recovery. The printed equations of Vasicek (2002) were not consulted for this statement; the mixture form was verified against the van der Burgt preprint (2026) — his eq. (4) prints the cumulative form as the pre-limit expression under the `lim`, the closed form being the large-pool limit; the theorem is that expression's atom, the point mass at exactly k. The variance decomposition and its granularity limit (van der Burgt's eq. (9)) are proved in the same module (variance_oneFactorLossFraction_eq_add, tendsto_variance_oneFactorLossFraction) and are not restated here."
+      }
+    },
+    {
       "id": "mf-strip-implied-loss-distribution",
       "name": "The Loss Law Implied by All Real Tranche Strikes",
       "domain": "mathematical_finance",
@@ -1250,6 +1278,378 @@
         "difficulty": "intermediate",
         "formalization_status": "full",
         "formalization_scope": "Re-export of MathFinLib.Contracts.map_eq_of_trancheLeg_values_eq. Each tranche price is a discounted call spread of an integrable loss by value_trancheLeg and integral_tranchePayoff_eq_div. The shared strike-width limit measureReal_lt_eq_of_call_spreads_eq identifies the tails, and Measure.ext_of_Iic identifies the laws. The hypothesis ranges over every real a < d, so it does not impose a support condition on the loss and cannot be discharged from finitely many quotes alone."
+      }
+    },
+    {
+      "id": "mf-net-book-ex-dividend-conditional-value",
+      "name": "Conditional Ex-Dividend Value of a Finite Book",
+      "description": "At a common date the deflated sum of clean trade marks is the conditional value of the book’s aggregate deflated payments strictly after that date.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Risk.ContractExposure\n\nopen MathFinLib MathFinLib.Contracts MathFinLib.CVA MeasureTheory ProbabilityTheory Set\nopen scoped NNReal\n\nvariable {ι Ω C κ : Type*} {mΩ : MeasurableSpace Ω} [HasCashflows ι C]\n  {M : Market ι Ω} {Q ν : Measure Ω}\n\ntheorem net_book_ex_dividend_conditional_value (book : Finset κ) (trade : κ → C)\n    (t : ℝ≥0) (hint : ∀ i ∈ book, Integrable (M.remainingPV t (trade i)) Q) :\n    (fun ω ↦ M.deflator t ω * M.netExDividendValue Q book trade t ω) =ᵐ[Q]\n      Q[∑ i ∈ book, M.remainingPV t (trade i) | M.𝓕 t] :=\n  Market.deflator_mul_netExDividendValue_ae_eq_condExp book trade t hint\n"
+      },
+      "metadata": {
+        "reference": "S. E. Shreve, Stochastic Calculus for Finance I, Theorem 2.4.8",
+        "citations": [
+          {
+            "key": "ShreveSCFI",
+            "locator": "Theorem 2.4.8"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "A finite book with integrable deflated remaining trade cashflows. The equation holds Q-almost surely. The market interpretation takes Q to price the trades and to have sigma-finite restrictions to the valuation-date information."
+      }
+    },
+    {
+      "id": "mf-net-book-expected-exposure",
+      "name": "Netting Expected Exposure Across Cashflow Contracts",
+      "description": "For integrable marks at one date, the expected positive part of the net mark is bounded by the sum of the individual expected positive parts under the scenario law.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Risk.ContractExposure\n\nopen MathFinLib MathFinLib.Contracts MathFinLib.CVA MeasureTheory ProbabilityTheory Set\nopen scoped NNReal\n\nvariable {ι Ω C κ : Type*} {mΩ : MeasurableSpace Ω} [HasCashflows ι C]\n  {M : Market ι Ω} {Q ν : Measure Ω}\n\ntheorem net_book_expected_exposure (book : Finset κ) (trade : κ → C)\n    (t : ℝ≥0) (hint : ∀ i ∈ book, Integrable (M.exDividendPriceAt Q t (trade i)) ν) :\n    CVA.expectedExposure (fun s ↦ M.netExDividendValue Q book trade s.toNNReal) ν t ≤\n      ∑ i ∈ book, CVA.expectedExposure\n        (fun s ↦ M.exDividendPriceAt Q s.toNNReal (trade i)) ν t :=\n  Market.expectedExposure_netExDividendValue_le book trade t hint\n"
+      },
+      "metadata": {
+        "reference": "J. C. Hull, Options, Futures, and Other Derivatives, 11th ed., §§9.1 and 24.7.",
+        "citations": [
+          {
+            "key": "Hull",
+            "locator": "§§9.1 and 24.7"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "The inequality concerns the selected versions of the marks. For version independence, use integrable deflated remaining payments and a scenario law absolutely continuous with respect to the finite valuation law on the information available at the valuation date."
+      }
+    },
+    {
+      "id": "mf-net-book-pfe-fixed-collateral",
+      "name": "Potential Future Exposure of a Book with Fixed Collateral",
+      "description": "For an interior confidence level, the PFE of the selected clean mark after a fixed collateral offset equals the positive part of the difference between its scenario-law quantile and the collateral.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Risk.ContractExposure\n\nopen MathFinLib MathFinLib.Contracts MathFinLib.CVA MeasureTheory ProbabilityTheory Set\nopen scoped NNReal\n\nvariable {ι Ω C κ : Type*} {mΩ : MeasurableSpace Ω} [HasCashflows ι C]\n  {M : Market ι Ω} {Q ν : Measure Ω}\n\ntheorem net_book_pfe_fixed_collateral [IsProbabilityMeasure ν]\n    (book : Finset κ) (trade : κ → C) (t : ℝ≥0) (margin : ℝ) {α : ℝ} (hα : α ∈ Ioo 0 1) :\n    CVA.potentialFutureExposure\n      (fun s ω ↦ M.netExDividendValue Q book trade s.toNNReal ω - margin) ν t α =\n      max (valueAtRisk (M.netExDividendValue Q book trade t) ν α - margin) 0 :=\n  Market.potentialFutureExposure_netExDividendValue_sub_const book trade t margin hα\n"
+      },
+      "metadata": {
+        "reference": "J. C. Hull, Options, Futures, and Other Derivatives, 11th ed., §24.7.",
+        "citations": [
+          {
+            "key": "Hull",
+            "locator": "§24.7"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "One date and a deterministic signed collateral balance in date-t units. The identity concerns the selected representative. The separate version-independence result uses integrable remaining deflated payments and absolute continuity on the valuation-date information."
+      }
+    },
+    {
+      "id": "mf-net-book-lagged-collateral-integrability",
+      "name": "Integrable Deflated Exposure with Lagged Collateral",
+      "description": "The deflated positive exposure of the finite book with lagged collateral is integrable if the remaining deflated trade cashflows and the lagged mark deflated at close-out are integrable.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Risk.ContractExposure\n\nopen MathFinLib MathFinLib.Contracts MathFinLib.CVA MeasureTheory ProbabilityTheory Set\nopen scoped NNReal\n\nvariable {ι Ω C κ : Type*} {mΩ : MeasurableSpace Ω} [HasCashflows ι C]\n  {M : Market ι Ω} {Q ν : Measure Ω}\n\ntheorem net_book_lagged_collateral_integrability (book : Finset κ) (trade : κ → C)\n    (Δ t : ℝ≥0) (hint : ∀ i ∈ book, Integrable (M.remainingPV t (trade i)) Q)\n    (hm : Integrable (fun ω ↦ M.deflator t ω * M.netExDividendValue Q book trade (t - Δ) ω) Q) :\n    Integrable (fun ω ↦ M.deflator t ω *\n      CVA.collateralizedExposure (M.netExDividendValue Q book trade) Δ t ω) Q :=\n  Market.integrable_deflator_mul_collateralizedExposure book trade Δ t hint hm\n"
+      },
+      "metadata": {
+        "reference": "J. C. Hull, Options, Futures, and Other Derivatives, 11th ed., §§9.1 and 24.7.",
+        "citations": [
+          {
+            "key": "Hull",
+            "locator": "§§9.1 and 24.7"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Collateral is the signed mark at the lagged date, with truncated subtraction setting the earliest collateral date to zero. Both the residual and the collateral balance are deflated at the current date."
+      }
+    },
+    {
+      "id": "mf-joint-cva-default-grid",
+      "name": "Default-Loss Valuation on a Finite Grid",
+      "description": "Suppose that, almost surely, a default time at most the maturity lies in a finite set of dates up to maturity, and that the deflated positive exposure is integrable at each of these dates. Then the value of the default-loss claim is loss given default times the sum over these dates of the integral of the deflated positive exposure over the event that default happens at that date. The deflator and exposure may both depend on the default outcome.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Models.Credit.JointCVA\n\nopen MathFinLib MathFinLib.Contracts MathFinLib.CVA MeasureTheory ProbabilityTheory Set\nopen scoped NNReal\n\nvariable {Ω : Type*} {mΩ : MeasurableSpace Ω} {Q : Measure Ω}\n\ntheorem joint_cva_default_grid {D V : ℝ≥0 → Ω → ℝ} {τ : Ω → ℝ≥0}\n    {T : ℝ≥0} (LGD : ℝ) (grid : Finset ℝ≥0) (hτ : Measurable τ)\n    (hT : ∀ t ∈ grid, t ≤ T) (hgrid : ∀ᵐ ω ∂Q, τ ω ≤ T → τ ω ∈ grid)\n    (hint : ∀ t ∈ grid, Integrable (fun ω ↦ D t ω * max (V t ω) 0) Q) :\n    valueOfDefaultLoss Q D V τ T LGD =\n      LGD * ∑ t ∈ grid, ∫ ω in {v | τ v = t}, D t ω * max (V t ω) 0 ∂Q :=\n  CVA.valueOfDefaultLoss_eq_grid LGD grid hτ hT hgrid hint\n"
+      },
+      "metadata": {
+        "reference": "J. C. Hull, Options, Futures, and Other Derivatives, 11th ed., §§9.1 and 24.7. A. Pallavicini, D. Perini and D. Brigo, Funding Valuation Adjustment, §3.3, equation (4) for valuation at default.",
+        "citations": [
+          {
+            "key": "Hull",
+            "locator": "§§9.1 and 24.7"
+          },
+          {
+            "key": "PallaviciniPeriniBrigo2011",
+            "locator": "§3.3, equation (4) for valuation at default"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "A finite set of exact default dates through maturity, containing all defaults by maturity almost surely. Each date’s deflated positive exposure is integrable. The grid includes maturity. Equation (4) of Pallavicini, Perini and Brigo uses a strict pre-maturity cutoff."
+      }
+    },
+    {
+      "id": "mf-joint-cva-grid-covariance",
+      "name": "Wrong-Way Risk as a Default-Date Covariance Correction",
+      "description": "For square-integrable deflated positive exposure on the finite default grid, credit valuation adjustment is the sum of expected deflated exposure times default mass plus the covariance of deflated exposure and the corresponding default indicator, all scaled by loss given default.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Models.Credit.JointCVA\n\nopen MathFinLib MathFinLib.Contracts MathFinLib.CVA MeasureTheory ProbabilityTheory Set\nopen scoped NNReal\n\nvariable {Ω : Type*} {mΩ : MeasurableSpace Ω} {Q : Measure Ω}\n\ntheorem joint_cva_grid_covariance [IsProbabilityMeasure Q]\n    {D V : ℝ≥0 → Ω → ℝ} {τ : Ω → ℝ≥0} {T : ℝ≥0} (LGD : ℝ)\n    (grid : Finset ℝ≥0) (hτ : Measurable τ)\n    (hT : ∀ t ∈ grid, t ≤ T) (hgrid : ∀ᵐ ω ∂Q, τ ω ≤ T → τ ω ∈ grid)\n    (hL : ∀ t ∈ grid, MemLp (fun ω ↦ D t ω * max (V t ω) 0) 2 Q) :\n    valueOfDefaultLoss Q D V τ T LGD = LGD * ∑ t ∈ grid,\n      ((∫ ω, D t ω * max (V t ω) 0 ∂Q) * Q.real {ω | τ ω = t} +\n        cov[fun ω ↦ D t ω * max (V t ω) 0, {ω | τ ω = t}.indicator 1; Q]) :=\n  CVA.valueOfDefaultLoss_eq_grid_add_covariance LGD grid hτ hT hgrid hL\n"
+      },
+      "metadata": {
+        "reference": "J. C. Hull, Options, Futures, and Other Derivatives, 11th ed., §§9.1 and 24.7. A. Pallavicini, D. Perini and D. Brigo, Funding Valuation Adjustment, §3.3, equation (4) for valuation at default.",
+        "citations": [
+          {
+            "key": "Hull",
+            "locator": "§§9.1 and 24.7"
+          },
+          {
+            "key": "PallaviciniPeriniBrigo2011",
+            "locator": "§3.3, equation (4) for valuation at default"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "The formula takes the positive part at the actual default date on a common space with a probability law. It allows a stochastic deflator and includes dependence between that deflator and default in the covariance. The grid includes maturity. Equation (4) of Pallavicini, Perini and Brigo uses a strict pre-maturity cutoff. The library derives the covariance decomposition from the exact default-date valuation."
+      }
+    },
+    {
+      "id": "mf-joint-cva-cds-par-spread-covariance",
+      "name": "One-Period CDS Par Spread and Exposure Dependence",
+      "description": "On one accrual period starting at zero, with deterministic discounting, a matched survival curve, nonzero risky annuity and all defaults through maturity at the final date, the marginal CVA estimate is CDS par spread times risky annuity times expected exposure. The exact CVA adds a covariance correction for square-integrable discounted positive exposure.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Models.Credit.JointCVA\n\nopen MathFinLib MathFinLib.Contracts MathFinLib.CVA MeasureTheory ProbabilityTheory Set\nopen scoped NNReal\n\nvariable {Ω : Type*} {mΩ : MeasurableSpace Ω} {Q : Measure Ω}\n\ntheorem joint_cva_cds_par_spread_covariance [IsProbabilityMeasure Q]\n    {D : ℝ≥0 → ℝ} {V : ℝ≥0 → Ω → ℝ} {τ : Ω → ℝ≥0} {T : ℝ≥0} {S : ℝ → ℝ}\n    (dates : ℕ → ℝ≥0) (hzero : dates 0 = 0) (hlast : dates 1 = T) (hT : 0 < T)\n    (R : ℝ) (hτ : Measurable τ) (hgrid : ∀ᵐ ω ∂Q, τ ω ≤ T → τ ω = T)\n    (hS : ∀ u : ℝ≥0, Q.real {ω | (τ ω : ℝ) ≤ u} = 1 - S u)\n    (hA : cdsAnnuityGrid D S dates 1 ≠ 0)\n    (hL : MemLp (fun ω ↦ D T * max (V T ω) 0) 2 Q) :\n    valueOfDefaultLoss Q (fun t _ ↦ D t) V τ T (1 - R) =\n      (cdsParSpreadGrid D S dates R 1 * cdsAnnuityGrid D S dates 1) *\n        expectedExposure (fun s ↦ V s.toNNReal) Q T +\n      (1 - R) * cov[fun ω ↦ D T * max (V T ω) 0, {ω | τ ω = T}.indicator 1; Q] :=\n  CVA.valueOfDefaultLoss_eq_cdsParSpread_add_covariance dates hzero hlast hT R hτ hgrid hS hA hL\n"
+      },
+      "metadata": {
+        "reference": "J. C. Hull, Options, Futures, and Other Derivatives, 11th ed., §§9.1, 24.7 and 25.2.",
+        "citations": [
+          {
+            "key": "Hull",
+            "locator": "§§9.1, 24.7 and 25.2"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "One accrual period starting at zero, deterministic discount, nonzero risky annuity, and square-integrable deflated exposure at the last date. The survival curve is the marginal survival law of the modeled time."
+      }
+    },
+    {
+      "id": "mf-joint-cva-independent-density-specialization",
+      "name": "Default-Loss Value under an Independent Hazard Law",
+      "description": "The joint default-loss interpreter under a product law and deterministic deflator reduces to the integral of deflated expected exposure against the default density.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Models.Credit.JointCVA\n\nopen MathFinLib MathFinLib.Contracts MathFinLib.CVA MeasureTheory ProbabilityTheory Set\nopen scoped NNReal\n\nvariable {Ω₁ Ω₂ : Type*} {m₁ : MeasurableSpace Ω₁} {m₂ : MeasurableSpace Ω₂}\n  {ν : Measure Ω₁} {μ : Measure Ω₂}\n\ntheorem joint_cva_independent_density_specialization [IsProbabilityMeasure ν] [IsProbabilityMeasure μ]\n    {h : ℝ → ℝ} (hh : Continuous h) (hnn : ∀ s, 0 ≤ h s)\n    {τ : Ω₂ → ℝ} (hτ : Measurable τ)\n    (hcdf : ∀ a, 0 ≤ a → μ {ω | τ ω ≤ a} = 1 - ENNReal.ofReal (hazardSurvival h a))\n    {D : ℝ → ℝ} (hD : Measurable D) {V : ℝ → Ω₁ → ℝ}\n    (hV : Measurable (Function.uncurry V)) (T : ℝ≥0) (LGD : ℝ)\n    (hint : Integrable\n      (fun p : Ω₁ × Ω₂ ↦ (Iic (T : ℝ)).indicator D (τ p.2) * max (V (τ p.2) p.1) 0)\n      (ν.prod μ)) :\n    valueOfDefaultLoss (ν.prod μ) (fun t _ ↦ D t) (fun t p ↦ V t p.1)\n      (fun p ↦ (τ p.2).toNNReal) T LGD =\n      LGD * ∫ s in (0 : ℝ)..(T : ℝ), D s * expectedExposure V ν s *\n        DefaultDensity.defaultDensity h s :=\n  CVA.valueOfDefaultLoss_prod_eq_density hh hnn hτ hcdf hD hV T LGD hint\n"
+      },
+      "metadata": {
+        "reference": "J. C. Hull, Options, Futures, and Other Derivatives, 11th ed., §§9.1 and 24.7.",
+        "citations": [
+          {
+            "key": "Hull",
+            "locator": "§§9.1 and 24.7"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "The exposure and default factors have probability measures. The default time has the CDF of a continuous nonnegative hazard, and the product-loss integrand is integrable. The identity uses the previously verified independent CVA formula."
+      }
+    },
+    {
+      "id": "mf-net-book-first-to-default-closeout",
+      "name": "First-to-Default Close-Out on a Netted and Collateralized Book",
+      "description": "Suppose that, almost surely, each of the bank's and the counterparty's default times lies in a common finite set of dates up to maturity whenever it is at most maturity, and that the deflated remaining trade cashflows and the deflated collateral are integrable at those dates. Then the bank's own-default loss leg less the counterparty default loss leg equals the bank's loss given default times the sum of deflated (collateral minus clean mark)⁺ over the events that the bank defaults first at a grid date, less the counterparty's loss given default times the sum of deflated (clean mark minus collateral)⁺ over the events that the counterparty defaults first at a grid date. Simultaneous defaults contribute zero.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Risk.CounterpartyRisk\n\nopen MathFinLib MathFinLib.Contracts MathFinLib.CVA MeasureTheory ProbabilityTheory Set\nopen scoped NNReal\n\nvariable {ι Ω C κ : Type*} {mΩ : MeasurableSpace Ω} [HasCashflows ι C]\n  {M : Market ι Ω} {Q ν : Measure Ω}\n\ntheorem net_book_first_to_default_closeout\n    (book : Finset κ) (trade : κ → C) (margin : ℝ≥0 → Ω → ℝ)\n    {τBank τCP : Ω → ℝ≥0} {T : ℝ≥0} (LGDBank LGDCP : ℝ)\n    (grid : Finset ℝ≥0) (hBank : Measurable τBank) (hCP : Measurable τCP)\n    (hT : ∀ t ∈ grid, t ≤ T)\n    (hgridBank : ∀ᵐ ω ∂Q, τBank ω ≤ T → τBank ω ∈ grid)\n    (hgridCP : ∀ᵐ ω ∂Q, τCP ω ≤ T → τCP ω ∈ grid)\n    (hint : ∀ t ∈ grid, ∀ i ∈ book, Integrable (M.remainingPV t (trade i)) Q)\n    (hm : ∀ t ∈ grid, Integrable (fun ω ↦ M.deflator t ω * margin t ω) Q) :\n    CVA.valueOfDefaultLoss Q M.deflator (margin - M.netExDividendValue Q book trade)\n        (fun ω ↦ if τBank ω < τCP ω then τBank ω else T + 1) T LGDBank -\n      CVA.valueOfDefaultLoss Q M.deflator (M.netExDividendValue Q book trade - margin)\n        (fun ω ↦ if τCP ω < τBank ω then τCP ω else T + 1) T LGDCP =\n      LGDBank * (∑ t ∈ grid, ∫ ω in {v | τBank v = t ∧ τBank v < τCP v},\n        M.deflator t ω * max (margin t ω - M.netExDividendValue Q book trade t ω) 0 ∂Q) -\n      LGDCP * (∑ t ∈ grid, ∫ ω in {v | τCP v = t ∧ τCP v < τBank v},\n        M.deflator t ω * max (M.netExDividendValue Q book trade t ω - margin t ω) 0 ∂Q) :=\n  Market.counterpartyCloseout_eq_grid book trade margin LGDBank LGDCP grid hBank hCP hT hgridBank hgridCP hint hm\n"
+      },
+      "metadata": {
+        "reference": "A. Pallavicini, D. Perini and D. Brigo, Funding Valuation Adjustment, §3.3",
+        "citations": [
+          {
+            "key": "PallaviciniPeriniBrigo2011",
+            "locator": "§3.3, equations (4)–(5) for valuation and first-default signs"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Both legs include the maturity date on a finite grid. Close-out uses the clean mark after same-date payments and offsets signed collateral in full. Simultaneous defaults contribute zero. The deflated collateral and trade remainders must be integrable. A pricing interpretation also requires the chosen law to price the market. In Pallavicini, Perini and Brigo, equation (4) uses a strict pre-maturity cutoff and (5) treats a broader collateral-loss model."
+      }
+    },
+    {
+      "id": "mf-net-book-exposure-version-invariance",
+      "name": "Exposure of a Cashflow Book under Valuation-Date Absolute Continuity",
+      "description": "Let the scenario law be absolutely continuous with respect to the finite valuation law on the information at the valuation date. A measurable candidate mark with the same deflated integrals on known events as the remaining book cashflows gives the same expected exposure and, at interior confidence levels, the same potential future exposure as the clean mark.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Risk.ContractExposure\n\nopen MathFinLib MathFinLib.Contracts MathFinLib.CVA MeasureTheory ProbabilityTheory Set\nopen scoped NNReal\n\nvariable {ι Ω C κ : Type*} {mΩ : MeasurableSpace Ω} [HasCashflows ι C]\n  {M : Market ι Ω} {Q ν : Measure Ω}\n\ntheorem net_book_exposure_version_invariance [IsFiniteMeasure Q]\n    [IsProbabilityMeasure ν] (book : Finset κ) (trade : κ → C) (t : ℝ≥0) {W : Ω → ℝ}\n    (hAC : ν.trim (M.𝓕.le t) ≪ Q.trim (M.𝓕.le t))\n    (hRemaining : ∀ i ∈ book, Integrable (M.remainingPV t (trade i)) Q)\n    (hW : Measurable[M.𝓕 t] W) (hScenario : Integrable W ν)\n    (hDeflated : Integrable (fun ω ↦ M.deflator t ω * W ω) Q)\n    (hSets : ∀ A : Set Ω, MeasurableSet[M.𝓕 t] A →\n      (∫ ω in A, M.deflator t ω * W ω ∂Q) =\n        ∫ ω in A, ∑ i ∈ book, M.remainingPV t (trade i) ω ∂Q)\n    (margin α : ℝ) :\n    Integrable (fun ω ↦ M.netExDividendValue Q book trade t ω - margin) ν ∧\n      CVA.expectedExposure\n        (fun s ω ↦ M.netExDividendValue Q book trade s.toNNReal ω - margin) ν t =\n        CVA.expectedExposure (fun _ ω ↦ W ω - margin) ν t ∧\n      CVA.potentialFutureExposure\n        (fun s ω ↦ M.netExDividendValue Q book trade s.toNNReal ω - margin) ν t α =\n        CVA.potentialFutureExposure (fun _ ω ↦ W ω - margin) ν t α :=\n  Market.exposureMeasures_netExDividendValue_eq_of_setIntegral_eq book trade t hAC hRemaining hW hScenario hDeflated hSets margin α\n"
+      },
+      "metadata": {
+        "citations": [
+          {
+            "key": "ShreveSCFI",
+            "locator": "Theorem 2.4.8"
+          },
+          {
+            "key": "Hull",
+            "locator": "§§9.1 and 24.7"
+          }
+        ],
+        "reference": "Shreve I, Theorem 2.4.8 and Hull, §§9.1 and 24.7",
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Under the valuation law, each deflated trade remainder and the deflated candidate are integrable. The candidate is measurable at valuation and integrable under the scenario probability. The two exposure measures allow a fixed signed collateral balance. The formal equality of the quantile expressions holds for every real parameter. Its PFE interpretation uses a level strictly between zero and one."
+      }
+    },
+    {
+      "id": "mf-net-book-unilateral-when-bank-survives",
+      "name": "Unilateral Close-Out when the Bank Survives the Horizon",
+      "description": "If bank default occurs strictly after maturity almost surely, the two-leg close-out functional equals the negative of the unilateral counterparty loss functional for the same collateralized clean mark.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Risk.CounterpartyRisk\n\nopen MathFinLib MathFinLib.Contracts MathFinLib.CVA MeasureTheory ProbabilityTheory Set\nopen scoped NNReal\n\nvariable {ι Ω C κ : Type*} {mΩ : MeasurableSpace Ω} [HasCashflows ι C]\n  {M : Market ι Ω} {Q ν : Measure Ω}\n\ntheorem net_book_unilateral_when_bank_survives\n    (book : Finset κ) (trade : κ → C) (margin : ℝ≥0 → Ω → ℝ)\n    {τBank τCP : Ω → ℝ≥0} {T : ℝ≥0} (LGDBank LGDCP : ℝ)\n    (hBank : ∀ᵐ ω ∂Q, T < τBank ω) :\n    M.counterpartyCloseout Q book trade margin τBank τCP T LGDBank LGDCP =\n      -CVA.valueOfDefaultLoss Q M.deflator (M.netExDividendValue Q book trade - margin) τCP T\n        LGDCP :=\n  Market.counterpartyCloseout_eq_neg_unilateral_of_no_bank_default book trade margin LGDBank LGDCP hBank\n"
+      },
+      "metadata": {
+        "citations": [
+          {
+            "key": "PallaviciniPeriniBrigo2011",
+            "locator": "§§1.2 and 3.3, equations (4)–(5)"
+          }
+        ],
+        "reference": "Pallavicini, Perini and Brigo, §3.3, equations (4)–(5)",
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "An identity of the default-loss integrals with defaults at maturity included. To interpret the result as minus unilateral CVA, use a law pricing the market, integrable deflated trade remainders and an integrable discounted loss. The identity itself requires only bank survival through maturity almost surely."
+      }
+    },
+    {
+      "id": "mf-counterparty-collateral-default-ordering",
+      "name": "Collateral and Default Ordering in Counterparty Adjustments",
+      "description": "For a netted book with nonnegative losses given default, the signed first-to-default adjustment (own-default benefit less counterparty loss) does not decrease when the signed collateral balance increases, and it is at least the negative of the unilateral counterparty default-loss value computed with the same mark and collateral.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Risk.CounterpartyRisk\n\nopen MathFinLib MathFinLib.Contracts MeasureTheory Set\nopen scoped NNReal\n\ntheorem counterparty_collateral_and_default_ordering {ι Ω C κ : Type*}\n    {mΩ : MeasurableSpace Ω} [HasCashflows ι C] {M : Market ι Ω} {Q : Measure Ω}\n    (book : Finset κ) (trade : κ → C) (margin margin' : ℝ≥0 → Ω → ℝ) (τBank τCP : Ω → ℝ≥0)\n    (T : ℝ≥0) (LGDBank LGDCP : ℝ) (hBank : 0 ≤ LGDBank) (hCP : 0 ≤ LGDCP)\n    (hle : ∀ᵐ ω ∂Q, ∀ t ≤ T, margin t ω ≤ margin' t ω)\n    (hintBank : Integrable ({v | (if τBank v < τCP v then τBank v else T + 1) ≤ T}.indicator\n      fun v ↦ M.deflator (if τBank v < τCP v then τBank v else T + 1) v *\n        max ((margin' - M.netExDividendValue Q book trade)\n          (if τBank v < τCP v then τBank v else T + 1) v) 0) Q)\n    (hintCP : Integrable ({v | (if τCP v < τBank v then τCP v else T + 1) ≤ T}.indicator\n      fun v ↦ M.deflator (if τCP v < τBank v then τCP v else T + 1) v *\n        max ((M.netExDividendValue Q book trade - margin)\n          (if τCP v < τBank v then τCP v else T + 1) v) 0) Q)\n    (hint : Integrable ({v | τCP v ≤ T}.indicator fun v ↦ M.deflator (τCP v) v *\n      max ((M.netExDividendValue Q book trade - margin) (τCP v) v) 0) Q) :\n    M.counterpartyCloseout Q book trade margin τBank τCP T LGDBank LGDCP ≤\n        M.counterpartyCloseout Q book trade margin' τBank τCP T LGDBank LGDCP ∧\n      -CVA.valueOfDefaultLoss Q M.deflator (M.netExDividendValue Q book trade - margin) τCP T\n          LGDCP ≤\n        M.counterpartyCloseout Q book trade margin τBank τCP T LGDBank LGDCP :=\n  ⟨Market.counterpartyCloseout_mono_margin book trade hBank hCP hle hintBank hintCP,\n    Market.neg_unilateral_le_counterpartyCloseout book trade margin hBank hCP hint⟩\n"
+      },
+      "metadata": {
+        "chapter": 8,
+        "reference": "A. Pallavicini, D. Perini and D. Brigo, Funding Valuation Adjustment, 2011, Section 3.3.",
+        "citations": [
+          {
+            "key": "PallaviciniPeriniBrigo2011",
+            "locator": "§3.3"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Inequalities between integrals under one law Q, with the stated discounted counterparty losses integrable. They compare prices when Q prices the trades and the discounted own-default benefit is integrable as well. Both adjustments use the clean mark with full offset of signed collateral and ignore funding costs. The signed adjustment counts only strictly first defaults up to the horizon; the unilateral loss counts every counterparty default up to it."
+      }
+    },
+    {
+      "id": "mf-lhp-correlation-monotonicity",
+      "name": "Correlation Monotonicity of the LHP Stop-Loss, the Base Tranche and Two Tranche Regimes",
+      "description": "In the one-factor Gaussian threshold model with standard normal factor F and default probability π ∈ (0, 1), three kinds of large-homogeneous-portfolio expected loss are strictly monotone in the asset correlation ρ ∈ (0, 1): the stop-loss expectation E[(p(F) − K)⁺] is strictly increasing for K ∈ (0, 1), hence the correlation solving a quoted stop-loss is unique; the base tranche [0, K] expected loss is strictly decreasing; and the tranche [a, d] (0 < a < d < 1) expected loss is strictly increasing when max π (1/2) ≤ a and strictly decreasing when d ≤ min π (1/2) (sufficient conditions; nothing is claimed outside them). Proved through Plackett's identity for the bivariate normal CDF, which is in the library and not restated here.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Risk.Credit.CorrelationMonotonicity\n\nopen MeasureTheory ProbabilityTheory Set Filter Topology\nopen scoped NNReal ENNReal\nopen MathFinLib\n\n/-- **The LHP stop-loss expectation is strictly increasing in the asset correlation**:\nfor `π, K ∈ (0, 1)` the correlation solving a quoted stop-loss expectation is unique\n(Hull ch. 25, the implied-correlation procedure). -/\ntheorem lhp_stopLoss_strictMonoInCorr {π K : ℝ} (hπ : π ∈ Ioo 0 1) (hK : K ∈ Ioo 0 1) :\n    StrictMonoOn (fun ρ ↦ ∫ f, (oneFactorPD π ρ f - K)⁺ ∂gaussianReal 0 1) (Ioo 0 1) :=\n  MathFinLib.strictMonoOn_integral_posPart_oneFactorPD_sub hπ hK\n\n/-- The stop-loss expectation is injective in the asset correlation. -/\ntheorem lhp_stopLoss_injectiveInCorr {π K : ℝ} (hπ : π ∈ Ioo 0 1) (hK : K ∈ Ioo 0 1) :\n    Set.InjOn (fun ρ ↦ ∫ f, (oneFactorPD π ρ f - K)⁺ ∂gaussianReal 0 1) (Ioo 0 1) :=\n  MathFinLib.injOn_integral_posPart_oneFactorPD hπ hK\n\n/-- **The base tranche `[0, K]` expected loss is strictly decreasing in the asset\ncorrelation** (the stop-loss tail beyond the detachment point thickens, so the average loss below it falls). -/\ntheorem lhp_baseTranche_strictAntiInCorr {π K : ℝ} (hπ : π ∈ Ioo 0 1) (hK : K ∈ Ioo 0 1) :\n    StrictAntiOn (fun ρ ↦ ∫ f, tranchePayoff 0 K (oneFactorPD π ρ f) ∂gaussianReal 0 1)\n      (Ioo 0 1) :=\n  MathFinLib.strictAntiOn_integral_tranchePayoff_base hπ hK\n\n/-- **Regime monotonicity of a tranche `[a, d]`**: strictly increasing in the asset\ncorrelation once both thresholds sit at or above `max π (1/2)`, and strictly decreasing\nonce both sit at or below `min π (1/2)`; nothing is claimed between the regimes. -/\ntheorem lhp_tranche_strictMonoInCorr_of_ge {π a d : ℝ} (hπ : π ∈ Ioo 0 1)\n    (ha : max π (1 / 2) ≤ a) (had : a < d) (hd : d < 1) :\n    StrictMonoOn (fun ρ ↦ ∫ f, tranchePayoff a d (oneFactorPD π ρ f) ∂gaussianReal 0 1)\n      (Ioo 0 1) :=\n  MathFinLib.strictMonoOn_integral_tranchePayoff_oneFactorPD_of_ge hπ ha had hd\n\ntheorem lhp_tranche_strictAntiInCorr_of_le {π a d : ℝ} (hπ : π ∈ Ioo 0 1)\n    (ha : 0 < a) (had : a < d) (hd : d ≤ min π (1 / 2)) :\n    StrictAntiOn (fun ρ ↦ ∫ f, tranchePayoff a d (oneFactorPD π ρ f) ∂gaussianReal 0 1)\n      (Ioo 0 1) :=\n  MathFinLib.strictAntiOn_integral_tranchePayoff_oneFactorPD_of_le hπ ha had hd\n"
+      },
+      "metadata": {
+        "chapter": 11,
+        "reference": "O. Vasicek, \"Loan portfolio value\", Risk 15(12) (2002); J. C. Hull, Options, Futures, and Other Derivatives, ch. 25 (the implied-correlation procedure)",
+        "citations": [
+          {
+            "key": "Vasicek2002"
+          },
+          {
+            "key": "Hull",
+            "locator": "ch. 25"
+          }
+        ],
+        "difficulty": "advanced",
+        "provenance": {
+          "source": "mathfinlib",
+          "upstream": "MathFinLib/Risk/Credit/CorrelationMonotonicity.lean",
+          "note": "The formalization was substantially AI-assisted (2026-12). The proofs were authored for this library rather than transcribed: Plackett's identity (Plackett 1954) is proved in the module through the one-dimensional conditional representation of N₂, dominated differentiation under that integral, and one integration by parts on the half-line, and the credit-side monotonicity chain-rules through the landed LHP closed forms; the sources name the financial content (Hull ch. 25's implied-correlation procedure, Vasicek 2002's one-factor model).",
+          "model": "ZCode/GLM-5.3-flash"
+        },
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof. The monotonicity statements hold on the open interval ρ ∈ (0, 1); the degenerate endpoints are not included (at ρ = 0 the conditional default probability is the constant π; the ρ → 1 limit is not taken). The two tranche theorems are sufficient, not necessary: the increasing one needs a ≥ 1/2 and a ≥ π, the decreasing one d ≤ min(π, 1/2). Outside them a tranche may or may not be monotone in ρ; it is not when √(1 − ρ)·Φ⁻¹(π) crosses (Φ⁻¹(a) + Φ⁻¹(d))/2 as ρ varies, as for π = 0.02 and the tranche [0.12, 0.22] (this last statement is not proved in Lean). The substrate (MathFinLib/Probability/Gaussian/BivariateNormalCDF.lean) proves Plackett's identity hasDerivAt_bivariateNormalCDF_corr through the one-dimensional conditional representation of N₂ (bivariateNormalCDF_eq_condIntegral), dominated differentiation under that integral, and one integration by parts on the half-line; strict monotonicity on (−1, 1) follows. The credit module (MathFinLib/Risk/Credit/CorrelationMonotonicity.lean) chain-rules through ρ ↦ √(1 − ρ) on the landed LHP closed forms integral_posPart_oneFactorPD_sub and integral_tranchePayoff_oneFactorPD; the regime bounds come from the conditional density y ↦ ϕ(y)·ϕ((Φ⁻¹(π) − √(1 − ρ)·y)/√ρ) peaking at y = √(1 − ρ)·Φ⁻¹(π), so thresholds entirely on one ray of it move the expected loss monotonically. No Slepian-type comparison theorem is used. Axioms-clean."
+      }
+    },
+    {
+      "id": "mf-cox-default-time-random-intensity",
+      "name": "The Default Time with a Random Intensity, and the Value of a Claim Subject to Default",
+      "description": "Let h be a progressive default intensity, almost surely nonnegative with a finite integral up to every date, and let the clock be a unit exponential variable. The default time τ is the first time ∫₀ᵗ h reaches the clock, and ⊤ if it never does. If the clock is independent of the market information 𝓕_t, then P(τ > t | 𝓕_t) = exp(−∫₀ᵗ h) almost surely. If it is independent of 𝓕_T, the short rate r is progressive and almost surely integrable up to T, and the assets are known at T, then a terminal claim X on them paid at T if τ > T is worth the claim discounted at the short rate plus the intensity: E[exp(−∫₀ᵀ r) X 1{τ > T}] = E[exp(−∫₀ᵀ (r + h)) X].",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Models.Credit.CoxConstruction\n\nopen MeasureTheory ProbabilityTheory MathFinLib MathFinLib.Contracts MathFinLib.Cox\nopen MathFinLib.AdaptedDrift MathFinLib.ItoIntegralL2\nopen scoped NNReal\n\n/-- **The default time with a random intensity** (Lando). Let `h` be progressive, almost surely\n    nonnegative, with a finite integral up to every date, and let the clock `ξ` be unit exponential\n    and independent of `𝓕 t`. The first time `∫₀ᵗ h` reaches `ξ` satisfies\n    `P(τ > t | 𝓕_t) = exp(−∫₀ᵗ h)`. Re-exports\n    `MathFinLib.Cox.IsHazardProcess.condExp_lt_defaultTime`. -/\ntheorem cox_default_time_conditional_survival {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}\n    [IsFiniteMeasure μ] {𝓕 : Filtration ℝ≥0 mΩ} {h : ℝ≥0 → Ω → ℝ} {ξ : Ω → ℝ}\n    (hh : IsStronglyProgressive 𝓕 h) (h0 : ∀ᵐ ω ∂μ, ∀ t, 0 ≤ h t ω)\n    (hi : ∀ᵐ ω ∂μ, ∀ t, IntegrableOn (fun s ↦ h s ω) (Set.Ioc 0 t) timeMeasure)\n    (hξ : HasLaw ξ (expMeasure 1) μ) {t : ℝ≥0}\n    (hind : Indep (MeasurableSpace.comap ξ inferInstance) (𝓕 t) μ) :\n    μ⟦{ω | (t : WithTop ℝ≥0) < defaultTime (driftPath h) ξ ω} | 𝓕 t⟧\n      =ᵐ[μ] fun ω ↦ Real.exp (-∫ s in Set.Ioc 0 t, h s ω ∂timeMeasure) :=\n  MathFinLib.Cox.IsHazardProcess.condExp_lt_defaultTime\n    (MathFinLib.Cox.IsIntensity.isHazardProcess ⟨hh, h0, hi⟩) hξ hind\n\n/-- **The pricing lemma** (Lando): a claim `c` paid at its maturity if the name has not defaulted is\n    worth `c` discounted at the short rate plus the intensity. Re-exports\n    `MathFinLib.Cox.IsIntensity.value_defaultable`. -/\ntheorem cox_defaultable_claim_value {ι Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}\n    [IsFiniteMeasure μ] {𝓕 : Filtration ℝ≥0 mΩ} {r h : ℝ≥0 → Ω → ℝ} {ξ : Ω → ℝ}\n    {X : ι → ℝ≥0 → Ω → ℝ} (hh : IsIntensity μ 𝓕 h) (hξ : HasLaw ξ (expMeasure 1) μ)\n    (c : TerminalClaim ι)\n    (hi : Indep (MeasurableSpace.comap ξ inferInstance) (𝓕 c.maturity) μ)\n    (hr : IsStronglyProgressive 𝓕 r)\n    (hri : ∀ᵐ ω ∂μ, IntegrableOn (fun s ↦ r s ω) (Set.Ioc 0 c.maturity) timeMeasure)\n    (hX : ∀ i, Measurable[𝓕 c.maturity] (X i c.maturity)) :\n    HasCashflows.value μ (shortRateDiscount (driftPath r))\n        (withDefault (defaultTime (driftPath h) ξ) X) (defaultable c)\n      = HasCashflows.value μ (shortRateDiscount (driftPath fun t ω ↦ r t ω + h t ω)) X c :=\n  MathFinLib.Cox.IsIntensity.value_defaultable hh hξ c hi hr hri hX\n"
+      },
+      "metadata": {
+        "reference": "D. Lando, On Cox processes and credit risky bonds, Preprint 1994 No. 9, Institute of Mathematical Statistics, University of Copenhagen, (2.2), (2.3) and Lemma 3.1 (equation (3.1)) at time 0; D. Lando, Credit Risk Modeling: Theory and Applications, Princeton University Press, 2004",
+        "citations": [
+          {
+            "key": "Lando1994",
+            "locator": "(2.2), (2.3), Lemma 3.1"
+          },
+          {
+            "key": "Lando2004"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof of both statements (MathFinLib/Models/Credit/CoxConstruction.lean). Lando's intensity is λ(X_s) with λ strictly positive and continuous along a state process independent of the clock; here it is any nonnegative progressive process, and the clock is independent of the information at the date of the statement only. The intensity is progressive and not only adapted, which makes ∫₀ᵗ h known at t; an adapted intensity with continuous paths is progressive (IsIntensity.of_continuous). A hazard that becomes infinite is excluded, and the name may never default (τ = ⊤). On the product of the market with an exponential clock every hazard process has a default time (condExp_lt_defaultTime_prod), so the hypotheses on the clock can be met. The value is an equality of two integrals whose integrands are integrable together (IsIntensity.integrable_defaultable_iff); it is a price when the measure is a pricing measure. In the library and not in the snippet: the cumulative hazard may jump and need not be an integral, and the formulas given the market and the default history (IsHazardProcess.condExp_survival_sup_defaultHistory, IsHazardProcess.condExp_lt_sup_defaultHistory), which are Lemma 3.1 at a later date and Lando's (3.2). NOT COVERED: a payment at the default time. Axioms-clean.",
+        "provenance": {
+          "model": "claude-opus-5-6",
+          "note": "Drafted by Claude (Opus 5.6) under the contributor's direction."
+        }
+      }
+    },
+    {
+      "id": "mf-cir-intensity-survival",
+      "name": "Survival with a Cox–Ingersoll–Ross Intensity Is the CIR Bond Formula",
+      "description": "Let V solve dV = κ(θ − V) dt + ξ√V dB, V₀ = v₀, on every horizon, where B is a Brownian motion of the filtration with continuous paths, κθ ≥ 0, v₀ ≥ 0 and ξ ≠ 0. On the product of the probability space with a unit exponential clock, the default time with intensity V satisfies P(τ > t) = exp(A(t) − B(t) v₀), where A and B are the loadings of the CIR bond price at volatility ξ. The Feller condition is not assumed.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Models.Credit.CIRIntensity\n\nopen MeasureTheory ProbabilityTheory MathFinLib MathFinLib.Cox\nopen MathFinLib.AdaptedDrift MathFinLib.FilteredIto MathFinLib.FilteredIto.CommonNoise\nopen scoped NNReal\n\n/-- **A CIR default intensity survives with the CIR bond formula.** On the product with a unit\nexponential clock, the default time whose intensity solves `dV = κ(θ − V) dt + ξ√V dB`,\n`V₀ = v₀ ≥ 0`, with `κθ ≥ 0` and `ξ ≠ 0`, exceeds `t` with probability `exp(A(t) − B(t) v₀)`.\nRe-exports `MathFinLib.Cox.cir_survival_prod`. -/\ntheorem cir_intensity_survival\n    {Ω : Type*} [mΩ : MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]\n    {ℱ : Filtration ℝ≥0 mΩ} {B : ℝ≥0 → Ω → ℝ} {hB : IsFilteredPreBrownian B ℱ μ}\n    (hBc : ∀ ω, Continuous fun t ↦ B t ω) {κ θ ξ v₀ : ℝ} (hκθ : 0 ≤ κ * θ) (hξ : ξ ≠ 0)\n    (hv₀ : 0 ≤ v₀) {V : ℝ≥0 → Ω → ℝ}\n    (hV : ∀ T, IsSquareRootDiffusion (.singleton hB) κ θ (fun _ ↦ ξ) T (fun _ ↦ v₀) V) (t : ℝ≥0) :\n    (μ.prod (expMeasure 1))\n        {q | (t : WithTop ℝ≥0) < defaultTime (fun s q ↦ driftPath V s q.1) Prod.snd q}\n      = ENNReal.ofReal (Real.exp (cirBondA κ θ ξ t - cirBondB κ ξ t * v₀)) :=\n  cir_survival_prod (fun _ ↦ hBc) hκθ hv₀ hV (by simp) hξ t\n"
+      },
+      "metadata": {
+        "reference": "J. C. Cox, J. E. Ingersoll and S. A. Ross, A Theory of the Term Structure of Interest Rates, Econometrica 53(2) (1985), 385–407; D. Lando, Credit Risk Modeling: Theory and Applications, Princeton University Press, 2004",
+        "citations": [
+          {
+            "key": "CoxIngersollRoss1985"
+          },
+          {
+            "key": "Lando2004"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof (MathFinLib/Models/Credit/CIRIntensity.lean): survival is the mean of exp(−∫₀ᵗ V) by measure_lt_defaultTime_prod, and that mean is the bond price of mf-cir-bond-expectation. One process solves the equation on every horizon, on any filtration with the null sets at time zero (exists_isSquareRootDiffusion). The sources give the two parts and were not checked for this combination, so no locators are given. In the library and not in the snippet: several Brownian motions; survival for any unit exponential clock independent of the information at t (cir_survival); and, for s ≤ t, conditional survival exp(A(t − s) − B(t − s) V_s) on the event τ > s, and 0 after default, given the market and the default history at s (cir_condExp_survival). NOT COVERED: a short rate correlated with the intensity. Axioms-clean.",
+        "provenance": {
+          "model": "claude-opus-5-6",
+          "note": "Drafted by Claude (Opus 5.6) under the contributor's direction."
+        }
+      }
+    },
+    {
+      "id": "mf-migration-loss-horizon-quantile",
+      "name": "Quantile of the Horizon Migration Loss",
+      "description": "In the one-factor Gaussian model read at a horizon H of loans with remaining life T, the large-pool market-value loss of rating migrations is a*p(F), with p the conditional migration-probability profile Phi((Phi^-1(pi) - sqrt(rho*H/T) F)/sqrt(1 - rho*H/T)) and a the market-value loss given migration discounted to the horizon. For a standard normal horizon factor F, rho*H/T < 1, 0 <= a and alpha in (0, 1), the alpha-quantile of the loss is a*asrfQuantile pi (rho*H/T) alpha, the Vasicek IRB quantile at the horizon-scaled correlation. The loss law is the Vasicek family at the scaled level: P[a*p(F) <= x] = Phi((sqrt(1-rho*H/T) Phi^-1(x/a) - Phi^-1(pi)) / sqrt(rho*H/T)) for x in (0, a) and rho*H/T in (0, 1).",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Risk.Credit.MigrationLoss\n\nopen MeasureTheory ProbabilityTheory Set Filter Topology\nopen scoped NNReal ENNReal\nopen MathFinLib\n\n/-- The α-quantile of the horizon migration loss is `a · asrfQuantile` at `rho·H/T`. -/\ntheorem migration_loss_horizon_quantile {Ω : Type*} {mΩ : MeasurableSpace Ω}\n    {P : Measure Ω} [IsProbabilityMeasure P] {π ρ H T a α : ℝ} {F : Ω → ℝ}\n    (hF : HasLaw F (gaussianReal 0 1) P) (hρ : horizonCorrelation ρ H T < 1)\n    (ha : 0 ≤ a) (hα : α ∈ Ioo 0 1) :\n    valueAtRisk (fun ω ↦ a * oneFactorPD π (horizonCorrelation ρ H T) (F ω)) P α =\n      a * asrfQuantile π (horizonCorrelation ρ H T) α :=\n  MathFinLib.valueAtRisk_migrationLoss hF hρ ha hα\n\n/-- The law of the horizon migration loss, on `(0, a)`, for a horizon correlation in `(0, 1)`. -/\ntheorem migration_loss_horizon_law {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}\n    [IsProbabilityMeasure P] {π ρ H T a x : ℝ} {F : Ω → ℝ} (hF : HasLaw F (gaussianReal 0 1) P)\n    (hρ : horizonCorrelation ρ H T ∈ Ioo 0 1) (hx : x ∈ Ioo 0 a) :\n    P.real {ω | a * oneFactorPD π (horizonCorrelation ρ H T) (F ω) ≤ x} =\n      Phi ((√(1 - horizonCorrelation ρ H T) * PhiInv (x / a) - PhiInv π)\n        / √(horizonCorrelation ρ H T)) :=\n  MathFinLib.measureReal_migrationLoss_le hF hρ hx\n\n"
+      },
+      "metadata": {
+        "chapter": 11,
+        "reference": "O. Vasicek, \"Loan portfolio value\", Risk 15(12) (2002), the portfolio market value section",
+        "citations": [
+          {
+            "key": "Vasicek2002"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof. Re-export of MathFinLib.valueAtRisk_migrationLoss and MathFinLib.measureReal_migrationLoss_le (MathFinLib/Risk/Credit/MigrationLoss.lean). SCOPE: the loss is the large-pool horizon loss a*p(F), deterministic given the horizon factor F; the finite-pool Bernoulli mixture and the conditional-LLN reduction from Vasicek's model to this object are not modelled. The shifted migration probability pi and the scale a enter as parameters; the risk-premium adjustment of the migration trigger printed in Vasicek's eqs. (8)/(9) is not transcribed (his paper was consulted through a secondary source's transcription, so the loss family is derived in the module from the one-factor profile instead). All migrations carry the same loss a: a per-state value schedule over the credit states at the remaining life's end is not modelled (one trigger, one severity). The horizon correlation rho*H/T needs rho*H/T < 1 for the quantile form (horizonCorrelation_lt_one: from rho < 1, 0 <= H <= T and 0 < T) and rho*H/T in (0, 1) for the CDF form; as in VasicekIRB.lean, Lean's square root reads rho*H/T < 0 as 0."
       }
     }
   ]

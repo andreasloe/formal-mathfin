@@ -58,6 +58,13 @@ Worked demonstrations go in `MathFinLibExamples/` and API checks in `MathFinLibT
 rules for definitions and statements: a term called a price, an expectation or a probability
 carries the conditions that make it one.
 
+For a foundational theorem, show how a reader can use it to answer another question. Add a
+named public theorem in [Applications](MathFinLibExamples/Applications/) or extend an existing
+application. Give the inputs, their sources, the conclusion and its limits. Use the public API,
+including the existing contract or market definitions. Include the file in its aggregate module.
+CI traces calls to public theorems across all areas of the library. A signature check or a
+restatement of the theorem belongs in `MathFinLibTest/` and cannot serve as its application.
+
 ## 3. Module header and attribution
 
 A module opens with the copyright block, then the `module` keyword, its `public import`s, the
@@ -73,6 +80,10 @@ history credits you. If your git name differs from the one in your headers, add 
 `.mailmap`. In your first pull request, add a linked GitHub avatar under Contributors in
 `README.md` with your name as its alt text, and a line in `docs/contributors.md` saying what you
 contributed (`tests/test_attribution.py` checks the README).
+
+If your result is on paper somewhere, cite that work, also when you found your proof without it. For
+an open problem of the catalogue, search GitHub as well as arXiv for an earlier proof, and say in the
+pull request what you searched ([how a solution is recorded](docs/research-problems/README.md#how-a-solution-is-recorded)).
 
 ## 4. The documentation standard
 

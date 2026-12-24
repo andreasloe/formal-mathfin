@@ -5,8 +5,9 @@ Authors: Yang Ye, Raphael Coelho
 -/
 module
 
-public import MathFinLib.Probability.Jumps.PoissonInterarrival
+public import MathFinLib.Probability.Jumps.PoissonArrivals
 public import MathFinLib.Probability.Laws.ExpMin
+import MathFinLib.Probability.Laws.ExponentialClock
 public import MathFinLib.Probability.Analysis.ExponentialDiscount
 public import MathFinLib.Models.Credit.Credit
 public import MathFinLib.Models.Credit.HazardCurve
@@ -30,10 +31,9 @@ constructed `τ` (`DefaultDensity.protectionLeg_eq_integral_coxDefaultTime`), us
 
 The module layers:
 
-* **The counting/first-arrival substrate in credit variables** — the
-  constant-intensity reading of the Poisson first-arrival laws
-  (`PoissonInterarrival.survival_eq`,
-  `PoissonInterarrival.map_firstArrival_eq_expMeasure`).
+* **The first arrival in credit variables** — the constant-intensity reading of the law of the
+  first arrival of a Poisson process (`IsPoissonProcess.measure_count_eq_zero`,
+  `IsPoissonProcess.map_interarrival`).
 * **Constant intensity** — the two CDS legs in closed form: the risky annuity
   `(1 − e^{−(r+λ)T})/(r+λ)`, the protection leg as hazard times the annuity,
   and the leg balance realizing `cds_leg_equality` at the concrete integral
@@ -52,8 +52,11 @@ The module layers:
   probability as the integral of the default density (undiscounted).
 * **Restricted Cox mixing** — on the product of a path space with the clock
   space, `(μ₁ ⊗ Exp(1)){Λ_t < ξ} = ∫ e^{−Λ_t} dμ₁` for any `Λ ≥ 0` with
-  measurable time sections; a default time enters only when hypothesized
-  (`cox_mixed_survival`).
+  measurable time sections, and the mixed survival of any time whose survival event
+  is the clock beating `Λ_t` (`cox_mixed_survival`). The default time of a random
+  intensity is constructed in `Models/Credit/CoxConstruction.lean`
+  (`Cox.defaultTime`), with its conditional law and the pricing of claims subject
+  to default.
 
 Faithfulness note: `cdsFairSpreadTV_balances` is a direct instantiation of the
 cash-flow balance `cdsFairSpread_TV_cash_flow_balance`
@@ -76,8 +79,8 @@ this.
 
 ## Main results
 
-* `defaultSurvival_const`: if `τ` is the first arrival of a counting process with Poisson
-  increments of rate `rate`, then `P(τ > t) = e^{−rate·t}` for `t ≥ 0`.
+* `defaultSurvival_const`: if `τ` is the first arrival of a Poisson process of rate `rate`, then
+  `P(τ > t) = e^{−rate·t}`.
 * `riskyAnnuity_eq`, `riskyAnnuity_pos`: the constant-intensity risky annuity equals
   `(1 − e^{−(r+λ)T})/(r+λ)` when `r + λ ≠ 0`, and is positive for `T > 0`.
 * `cdsLegs_balance_const`: for `T > 0`, premium and protection legs at constant intensity
@@ -120,20 +123,14 @@ section FirstArrival
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
 
-/-- **Survival of the default time under constant intensity** — the credit
-reading of the first-arrival survival law: under a rate-`rate` Poisson
-counting process, a default time `τ` characterized by `τ > t ↔ N_t = 0` has
-`P(τ > t) = e^{−rate·t}`. Consumes `PoissonInterarrival.survival_eq`. -/
-theorem defaultSurvival_const {rate : ℝ≥0} {N : ℝ → Ω → ℕ}
-    (hmeas : ∀ t, Measurable (N t)) (hzero : ∀ ω, N 0 ω = 0)
-    (hincr : ∀ ⦃s t : ℝ⦄, 0 ≤ s → (hst : s ≤ t) →
-      Measure.map (fun ω ↦ N t ω - N s ω) μ
-        = poissonMeasure (rate * ⟨t - s, sub_nonneg.mpr hst⟩))
-    {τ : Ω → ℝ} (hτfirst : ∀ ⦃t : ℝ⦄, 0 ≤ t → {ω | t < τ ω} = {ω | N t ω = 0})
-    {t : ℝ} (ht : 0 ≤ t) :
-    μ {ω | t < τ ω} = ENNReal.ofReal (rexp (-((rate : ℝ) * t))) := by
-  rw [hτfirst ht]
-  exact PoissonInterarrival.survival_eq hmeas hzero hincr ht
+/-- **Survival of the default time under constant intensity**: if default is the first arrival of
+a Poisson process `N` of rate `rate`, that is, `τ > t ↔ N_t = 0` almost surely, then
+`P(τ > t) = e^{−rate·t}`. -/
+theorem defaultSurvival_const [IsProbabilityMeasure μ] {rate : ℝ≥0} {N : ℝ≥0 → Ω → ℕ}
+    (hN : IsPoissonProcess N rate μ) {τ : Ω → ℝ}
+    {t : ℝ≥0} (hτ : ∀ᵐ ω ∂μ, (t : ℝ) < τ ω ↔ N t ω = 0) :
+    μ {ω | (t : ℝ) < τ ω} = ENNReal.ofReal (rexp (-((rate : ℝ) * t))) :=
+  (measure_congr (Filter.eventuallyEqSet_iff.2 hτ)).trans (hN.measure_count_eq_zero t)
 
 end FirstArrival
 
@@ -225,8 +222,8 @@ private theorem cumHazard_deriv {h : ℝ → ℝ} (hh : Continuous h) (s : ℝ) 
   intervalIntegral.integral_hasDerivAt_right (hh.intervalIntegrable 0 s)
     (hh.stronglyMeasurableAtFilter _ _) hh.continuousAt
 
-/-- Continuity of the cumulative hazard (via its differentiability). -/
-private theorem cumHazard_continuous {h : ℝ → ℝ} (hh : Continuous h) : Continuous (cumHazard h) :=
+/-- The cumulative hazard of a continuous hazard rate is continuous (via its differentiability). -/
+theorem cumHazard_continuous {h : ℝ → ℝ} (hh : Continuous h) : Continuous (cumHazard h) :=
   Differentiable.continuous fun s ↦ (cumHazard_deriv hh s).differentiableAt
 
 /-- Under a continuous hazard intensity, strictly positive for all calendar time,
@@ -267,24 +264,12 @@ theorem expClock_Ioi {x : ℝ} (hx : 0 ≤ x) :
     expMeasure 1 (Set.Ioi x) = ENNReal.ofReal (rexp (-x)) := by
   simpa using expMeasure_Ioi 1 one_pos hx
 
-/-- The unit exponential clock is almost surely nonnegative. -/
-theorem expClock_null_neg {ξ : Ω → ℝ} (hξmeas : Measurable ξ)
-    (hξlaw : Measure.map ξ μ = expMeasure 1) : μ {ω | ξ ω < 0} = 0 := by
-  have : IsProbabilityMeasure (expMeasure 1) := isProbabilityMeasure_expMeasure one_pos
-  rw [show {ω | ξ ω < 0} = ξ ⁻¹' Set.Iio 0 from rfl,
-    ← Measure.map_apply hξmeas measurableSet_Iio, hξlaw]
-  refine le_antisymm
-    (le_trans (measure_mono (show {y : ℝ | y < 0} ⊆ Set.Iic 0 from Set.Iio_subset_Iic_self)) ?_)
-    zero_le
-  rw [expClock_Iic le_rfl]
-  norm_num
-
 /-- Almost-sure nonnegativity of the clock. -/
 theorem expClock_nonneg_ae {ξ : Ω → ℝ} (hξmeas : Measurable ξ)
     (hξlaw : Measure.map ξ μ = expMeasure 1) : ∀ᵐ ω ∂μ, 0 ≤ ξ ω := by
-  rw [ae_iff]
-  simp only [not_le]
-  exact expClock_null_neg hξmeas hξlaw
+  refine ae_of_ae_map hξmeas.aemeasurable ?_
+  rw [hξlaw]
+  exact (ae_expMeasure_pos one_pos).mono fun _ h ↦ h.le
 
 /-- **The Cox default time (deterministic-intensity layer)**: invert a
 unit-exponential clock through the cumulative hazard `Λ`. -/
@@ -617,9 +602,10 @@ theorem cox_mixing_survival {Λ : ℝ → Ω₁ → ℝ} (hΛmeas : ∀ t, Measu
 /-- **Mixed survival of a restricted-Cox default time**: a `τ` on the product
 space whose survival event at the single time `t` is the clock beating `Λ_t`
 (hypothesis `hτ`) has survival `P(τ > t) = E[e^{−Λ_t}]` — `cox_mixing_survival`
-rewritten by `hτ`. Constructing such a `τ` would need paths of `Λ` that are
-continuous, strictly increasing and divergent with `Λ(0) = 0`; those are not
-assumed, and the construction is not done here. -/
+rewritten by `hτ`. For `Λ` with nondecreasing right-continuous paths,
+`Models/Credit/CoxConstruction.lean` constructs a time with this survival event at
+every date (`lt_defaultTime_iff`), and `measure_lt_defaultTime_prod` is this
+identity for it; that time may be `⊤`, no default. -/
 theorem cox_mixed_survival {τ : Ω₁ × ℝ → ℝ} {Λ : ℝ → Ω₁ → ℝ}
     (hΛmeas : ∀ t, Measurable fun ω ↦ Λ t ω)
     (hΛnn : ∀ t ω, 0 ≤ Λ t ω)

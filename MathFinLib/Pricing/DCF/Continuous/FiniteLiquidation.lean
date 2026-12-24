@@ -271,7 +271,6 @@ theorem liquidation_from_cutoff {Ω : Type*} [m : MeasurableSpace Ω]
 /-- Nonnegative-time counterpart of `liquidation_from_cutoff`. The value
 process and filtration use `ℝ≥0`; conditional-price versions and interval
 integrals retain their natural real-time arguments. -/
-set_option maxHeartbeats 1000000 in
 theorem liquidation_from_cutoff_nnreal {Ω : Type*} [m : MeasurableSpace Ω]
     {P Q : Measure Ω} [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
     {F : Filtration ℝ≥0 m} (hQP : Q ≪ P)
@@ -313,9 +312,9 @@ theorem liquidation_from_cutoff_nnreal {Ω : Type*} [m : MeasurableSpace Ω]
     have hsT : s.toNNReal ≤ T :=
       Real.toNNReal_le_iff_le_coe.mpr hu.2
     have h₁ := (hp s hu).trans
-      (discounted_price_nnreal V d k hts hsT hP)
+      (discounted_price_nnreal (M := P) (F := F) V d k hts hsT hP)
     have h₂ := (hq s hu).trans
-      (discounted_price_nnreal V d r hts hsT hQ)
+      (discounted_price_nnreal (M := Q) (F := F) V d r hts hsT hQ)
     filter_upwards [hQP.ae_le h₁, h₂] with ω h₃ h₄
     exact ⟨h₃.trans h₄.symm, h₄⟩
   filter_upwards [hall, hc, hcut] with ω h hw hl
@@ -548,7 +547,6 @@ The remaining P/Q reinvested-wealth martingales are explicit hypotheses; in
 the constant-coefficient Brownian unlevered model, the P-side and Q-side
 results in `ConstantCoefficientP.lean` discharge the unlevered instances.
 Real-valued conditional versions and time integrals are retained. -/
-set_option maxHeartbeats 1000000 in
 theorem finite_liquidation_from_gains_nnreal
     {Ω : Type*} [m : MeasurableSpace Ω]
     {P Q : Measure Ω} [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
@@ -694,11 +692,11 @@ theorem finite_liquidation_from_gains_nnreal
       A_L s ω = ∫ z in (0 : ℝ)..(s : ℝ),
         x z ω + bfun z * v z.toNNReal ω := by
     intro s ω
-    simpa [x, v, bfun, rfun] using hA s ω
+    simpa only [x, v, bfun, rfun] using hA s ω
   have hpath' : ∀ ω, IntervalIntegrable
       (fun z => x z ω + bfun z * v z.toNNReal ω) volume 0 (T : ℝ) := by
     intro ω
-    simpa [x, v, bfun, rfun] using hpath ω
+    simpa only [x, v, bfun, rfun] using hpath ω
   have hs : ∀ s ∈ Set.Icc (t : ℝ) (T : ℝ),
       Integrable (x s) Q ∧ Integrable (v s.toNNReal) Q ∧
         qx s =ᵐ[Q] Q[x s | F t] ∧

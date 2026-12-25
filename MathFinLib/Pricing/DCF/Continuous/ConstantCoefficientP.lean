@@ -53,6 +53,101 @@ defined only on the economically relevant nonnegative time domain. -/
 def gbmValue {Ω : Type*} (V₀ μ σ : ℝ) (X : ℝ≥0 → Ω → ℝ) (u : ℝ≥0) (ω : Ω) : ℝ :=
   V₀ * Real.exp ((μ - σ ^ 2 / 2) * (u : ℝ) + σ * X u ω)
 
+/-- Continuous paths make the discounted payout interval-integrable. -/
+theorem gbmValue_flow_path {Ω : Type*}
+    {X : ℝ≥0 → Ω → ℝ} (hXc : ∀ ω, Continuous fun t => X t ω)
+    (V₀ μ σ d r : ℝ) (a b : ℝ) (ω : Ω) :
+    IntervalIntegrable (fun z => Real.exp (-r * z) *
+      (d * gbmValue V₀ μ σ X z.toNNReal ω)) volume a b := by
+  have hc : Continuous (fun z : ℝ =>
+      gbmValue V₀ μ σ X z.toNNReal ω) := by
+    unfold gbmValue
+    fun_prop (disch := assumption)
+  have hf : Continuous (fun z : ℝ => Real.exp (-r * z) *
+      (d * gbmValue V₀ μ σ X z.toNNReal ω)) := by
+    fun_prop (disch := assumption)
+  exact hf.intervalIntegrable a b
+
+/-- The discounted payout is jointly measurable when the sections are
+measurable and the paths are continuous. -/
+theorem gbmValue_flow_joint {Ω : Type*} {m : MeasurableSpace Ω}
+    {X : ℝ≥0 → Ω → ℝ} (hXm : ∀ t, Measurable (X t))
+    (hXc : ∀ ω, Continuous fun t => X t ω) (V₀ μ σ d r : ℝ) :
+    Measurable (fun z : Ω × ℝ => Real.exp (-r * z.2) *
+      (d * gbmValue V₀ μ σ X z.2.toNNReal z.1)) := by
+  have hj := measurable_uncurry_of_continuous_of_measurable hXc hXm
+  have hx : Measurable (fun z : Ω × ℝ => X z.2.toNNReal z.1) :=
+    hj.comp ((continuous_real_toNNReal.measurable.comp measurable_snd).prodMk measurable_fst)
+  unfold gbmValue
+  fun_prop
+
+/-- Adapted continuous paths yield adapted cumulative discounted payouts. -/
+theorem gbmValue_payments_adapted {Ω : Type*} {m : MeasurableSpace Ω}
+    {F : Filtration ℝ≥0 m} {X : ℝ≥0 → Ω → ℝ}
+    (hXa : StronglyAdapted F X)
+    (hXc : ∀ ω, Continuous fun t => X t ω) (V₀ μ σ d r : ℝ) (t : ℝ≥0) :
+    StronglyMeasurable[F t] (fun ω => ∫ z in (0 : ℝ)..(t : ℝ),
+      Real.exp (-r * z) * (d * gbmValue V₀ μ σ X z.toNNReal ω)) := by
+  let Y : ℝ≥0 → Ω → ℝ := fun s ω => X (min s t) ω
+  have hYm : ∀ s, @Measurable Ω ℝ (F t) _ (Y s) := by
+    intro s
+    exact ((hXa (min s t)).mono (F.mono (min_le_right s t))).measurable
+  have hYc : ∀ ω, Continuous fun s => Y s ω := by
+    intro ω
+    exact (hXc ω).comp (continuous_id.min continuous_const)
+  letI : MeasurableSpace Ω := F t
+  have hj : @Measurable (Ω × ℝ) ℝ ((F t).prod inferInstance) _
+      (fun z => Real.exp (-r * z.2) *
+        (d * gbmValue V₀ μ σ Y z.2.toNNReal z.1)) :=
+    gbmValue_flow_joint (m := F t) hYm hYc V₀ μ σ d r
+  have hi := hj.stronglyMeasurable.integral_prod_right'
+    (ν := volume.restrict (Set.Ioc (0 : ℝ) (t : ℝ)))
+  convert hi using 1
+  funext ω
+  rw [intervalIntegral.integral_of_le t.coe_nonneg]
+  apply setIntegral_congr_fun measurableSet_Ioc
+  intro z hz
+  have hzt : z.toNNReal ≤ t := Real.toNNReal_le_iff_le_coe.mpr hz.2
+  simp [gbmValue, Y, min_eq_left hzt]
+
+/-- A unit-initial-value discounted martingale determines the absolute first
+moment for arbitrary signed initial value. -/
+theorem gbmValue_abs_moment_of_martingale
+    {Ω : Type*} {m : MeasurableSpace Ω} {Q : Measure Ω}
+    [IsProbabilityMeasure Q] {F : Filtration ℝ≥0 m}
+    {X : ℝ≥0 → Ω → ℝ} (V₀ μ σ ρ : ℝ) {T s : ℝ≥0} (hs : s ≤ T)
+    (hX0 : ∀ᵐ ω ∂Q, X 0 ω = 0)
+    (hM : Martingale (fun u : ℝ≥0 => fun ω =>
+      Real.exp (-ρ * ((min u T : ℝ≥0) : ℝ)) *
+        gbmValue 1 μ σ X (min u T) ω) F Q) :
+    (∫ ω, |gbmValue V₀ μ σ X s ω| ∂Q) =
+      |V₀| * Real.exp (ρ * (s : ℝ)) := by
+  have hmean := hM.setIntegral_eq (show (0 : ℝ≥0) ≤ s from bot_le) MeasurableSet.univ
+  simp only [Measure.restrict_univ, zero_min, min_eq_left hs, NNReal.coe_zero,
+    mul_zero, Real.exp_zero, one_mul] at hmean
+  have hzero : (∫ ω, gbmValue 1 μ σ X 0 ω ∂Q) = 1 := by
+    have heq : gbmValue 1 μ σ X 0 =ᵐ[Q] fun _ => (1 : ℝ) := by
+      filter_upwards [hX0] with ω hω
+      simp [gbmValue, hω]
+    rw [integral_congr_ae heq]
+    simp
+  rw [hzero] at hmean
+  have hpoint (ω : Ω) :
+      |gbmValue V₀ μ σ X s ω| =
+        (|V₀| * Real.exp (ρ * (s : ℝ))) *
+          (Real.exp (-ρ * (s : ℝ)) * gbmValue 1 μ σ X s ω) := by
+    simp only [gbmValue, one_mul, abs_mul, abs_of_pos (Real.exp_pos _)]
+    have hExp : Real.exp (ρ * (s : ℝ)) * Real.exp (-ρ * (s : ℝ)) = 1 := by
+      rw [← Real.exp_add, show ρ * (s : ℝ) + -ρ * (s : ℝ) = 0 by ring,
+        Real.exp_zero]
+    calc
+      _ = |V₀| * ((Real.exp (ρ * (s : ℝ)) *
+          Real.exp (-ρ * (s : ℝ))) *
+          Real.exp ((μ - σ ^ 2 / 2) * (s : ℝ) + σ * X s ω)) := by rw [hExp, one_mul]
+      _ = _ := by ring
+  simp_rw [hpoint]
+  rw [integral_const_mul, ← hmean, mul_one]
+
 theorem gbmValue_zero {Ω : Type*} (V₀ μ σ : ℝ) (X : ℝ≥0 → Ω → ℝ) (ω : Ω) :
     gbmValue V₀ μ σ X 0 ω = V₀ * Real.exp (σ * X 0 ω) := by
   simp [gbmValue]
@@ -307,6 +402,52 @@ theorem gbmValue_discounted_gains_isEMM_Q_nonneg
     V A r d hEMM.toIsEquivProbMeasure hM hVadapt hVint hAadapt hAint
     hAincrement hQflowInt hQflowCond
 
+/-- With continuous Brownian paths, payout adaptedness and pathwise
+integrability follow from the model. The remaining integrability and
+conditional-flow premises are stated explicitly. -/
+theorem gbmValue_discounted_gains_isEMM_Q_of_continuous_paths
+    {Ω : Type*} {m : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P]
+    {𝓕 : Filtration ℝ≥0 m} [SigmaFiniteFiltration P 𝓕]
+    {X : ℝ≥0 → Ω → ℝ} [IsFilteredPreBrownian X 𝓕 P]
+    (hXc : ∀ ω, Continuous fun t => X t ω)
+    (V₀ μ σ d r : ℝ) (hσ : σ ≠ 0) (T : ℝ≥0)
+    (Q : Measure Ω)
+    (hQ : Q = P.withDensity fun ω => ENNReal.ofReal
+      (Real.exp (-((μ - (r - d)) / σ) * X T ω -
+        ((μ - (r - d)) / σ) ^ 2 * (T : ℝ) / 2)))
+    (A : ℝ≥0 → Ω → ℝ)
+    (hAform : ∀ u ω, A u ω = ∫ z in (0 : ℝ)..(u : ℝ),
+      Real.exp (-r * z) * (d * gbmValue V₀ μ σ X z.toNNReal ω))
+    (hAint : ∀ s ≤ T, Integrable (A s) Q)
+    (hQflowInt : ∀ s u, s ≤ u → u ≤ T →
+      Integrable (fun ω => ∫ z in (s : ℝ)..(u : ℝ),
+        Real.exp (-r * z) * (d * gbmValue V₀ μ σ X z.toNNReal ω)) Q)
+    (hQflowCond : ∀ s u, s ≤ u → u ≤ T →
+      Q[(fun ω => ∫ z in (s : ℝ)..(u : ℝ),
+        Real.exp (-r * z) * (d * gbmValue V₀ μ σ X z.toNNReal ω)) | 𝓕 s] =ᵐ[Q]
+      fun ω => ∫ z in (s : ℝ)..(u : ℝ),
+        d * (Real.exp (-d * (z - (s : ℝ))) *
+          (Real.exp (-r * (s : ℝ)) * gbmValue V₀ μ σ X s ω))) :
+    IsEMM 𝓕 P
+      (fun u ω => Real.exp (-r * (u : ℝ)) * gbmValue V₀ μ σ X u ω + A u ω)
+      T Q := by
+  have hAadapt : ∀ s ≤ T, StronglyMeasurable[𝓕 s] (A s) := by
+    intro s _
+    have heq : A s = fun ω => ∫ z in (0 : ℝ)..(s : ℝ),
+        Real.exp (-r * z) * (d * gbmValue V₀ μ σ X z.toNNReal ω) :=
+      funext (hAform s)
+    rw [heq]
+    exact gbmValue_payments_adapted
+      (IsFilteredPreBrownian.stronglyAdapted (P := P)) hXc V₀ μ σ d r s
+  have hQflowPath : ∀ s u, s ≤ u → u ≤ T → ∀ ω,
+      IntervalIntegrable
+        (fun z => Real.exp (-r * z) *
+          (d * gbmValue V₀ μ σ X z.toNNReal ω)) volume (s : ℝ) (u : ℝ) := by
+    intro s u _ _ ω
+    exact gbmValue_flow_path hXc V₀ μ σ d r (s : ℝ) (u : ℝ) ω
+  exact gbmValue_discounted_gains_isEMM_Q_nonneg V₀ μ σ d r hσ T Q hQ A
+    hAform hAadapt hAint hQflowPath hQflowInt hQflowCond
+
 /-- `μ` is the relative drift of `gbmValue`: by `ito_formula_gbm`,
 `dV = σ V dB + μ V dt` on `[0, T]`, with `V` the ex-dividend value. -/
 theorem gbmValue_relative_drift {Ω : Type*} {m : MeasurableSpace Ω} {P : Measure Ω}
@@ -342,8 +483,13 @@ theorem gbmValue_discounted_price {Ω : Type*} {m : MeasurableSpace Ω} {P : Mea
 end MathFinLib.DCF.ContinuousTCF
 
 #print axioms MathFinLib.DCF.ContinuousTCF.uplift_neg_cost_div
+#print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_flow_path
+#print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_flow_joint
+#print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_payments_adapted
+#print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_abs_moment_of_martingale
 #print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_reinvested_martingale
 #print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_reinvested_martingale_Q_nonneg
 #print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_discounted_gains_isEMM_Q_nonneg
+#print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_discounted_gains_isEMM_Q_of_continuous_paths
 #print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_relative_drift
 #print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_discounted_price

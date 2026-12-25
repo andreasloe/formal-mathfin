@@ -158,6 +158,13 @@ The current proof sequence and status are:
   equivalence to the constructed Q. Its conditional-flow identity and
   cumulative-payment measurability/integrability remain explicit conditions
   to verify and discharge; no levered EMM is claimed.
+- [ ] Complete verification of the continuous-path payout regularity
+  increment. Joint measurability, pathwise interval integrability and
+  cumulative-payment adaptedness have isolated local proofs; the corollary
+  and full module await CI. `IsFilteredPreBrownian` does not itself assert
+  continuous paths. The absolute-moment lemma allows signed initial value,
+  but its application to the constructed Q, Q-integrability of payment
+  flows and conditional Fubini remain open.
 - [x] Connect the common-market gains theorem to a constant-coefficient
   economic specialization, including the fixed-date formula with explicit
   `τ*r*l`; its valuation proof compiled in CI run `51754485661`. The P-side

@@ -2,7 +2,7 @@
 
 We study discounted cash flow valuation in continuous time under market-value financing. The main model has finite lifetime, a common liquidation payment and deterministic unlevered payout yield. We distinguish assumptions about the market from conclusions of the valuation argument.
 
-**Current status.** Workflow run `51769432425` compiled all eight continuous DCF research files and checked their axiom reports; the new declarations depend only on `propext`, `Classical.choice` and `Quot.sound`. The current increment locally compiles `FiniteLiquidation.lean` and proves a stopped equivalence between discounted gains and reinvested wealth. `finite_liquidation_from_gains_nnreal` assumes one common Q is an EMM for both firms' discounted gains, derives the unlevered Q reinvested-wealth martingale from the unlevered gains EMM, and retains the P-side wealth martingale and explicit regularity conditions. The Brownian gains bridge compiles but its conditional-flow and integrability conditions remain premises. No market completeness or uniqueness is assumed. APV and FTE remain out of scope. See Section 8 for dependencies and open steps.
+**Current status.** Workflow run `51774793727` compiled all eight continuous DCF research files and checked their axiom reports; all 74 reports list only `propext`, `Classical.choice` and `Quot.sound`. `finite_liquidation_from_gains_nnreal` assumes one common Q is an EMM for both firms' discounted gains, derives the unlevered Q reinvested-wealth martingale from the unlevered gains EMM, and retains the P-side wealth martingale and explicit regularity conditions. Under continuous Brownian paths, the Brownian gains bridge derives the payout measurability and integrability conditions but still assumes the conditional-flow identity. No market completeness or uniqueness is assumed. APV and FTE remain out of scope. See Section 8 for dependencies and open steps.
 
 [Work plan](PR_DRAFT.md) · [Research notes](PaperNotes.md). This is a separate development from the merged discrete-time theory. The workflow checks the eight research files and their pricing imports, not a fresh build of the entire repository.
 
@@ -616,11 +616,12 @@ to this same Q, value process and filtration, provided the cumulative
 payments are adapted and integrable and the pathwise and conditional flow
 conditions hold. The pathwise cumulative-payment increment is derived from
 the integral representation. The theorem compiles and is axiom-checked;
-the conditional flow identity and remaining integrability/measurability
-premises are not yet discharged from the GBM model. This does not establish
-a levered-firm gains EMM or a common EMM.
+these premises remain explicit in this general form. The continuous-path
+corollary below discharges the payout regularity premises except for the
+conditional-flow identity. Neither
+theorem establishes a levered-firm gains EMM or a common EMM.
 
-For an explicitly continuous version of the Brownian paths,
+If all paths of the original Brownian process are continuous,
 `gbmValue_flow_joint` proves joint payout measurability,
 `gbmValue_flow_path` proves pathwise interval integrability, and
 `gbmValue_payments_adapted` proves adaptedness of cumulative payments.
@@ -640,9 +641,8 @@ integrability, using the pointwise absolute moment. Under the same unit-value
 martingale hypothesis, `gbmValue_flow_abs_integral` states
 $E^Q[\int_0^T |e^{-rs}dV_s|\,ds]
 =|d||V_0|\int_0^T e^{-ds}\,ds$.
-Deriving conditional Fubini and the conditional flow identity remains open.
-The latest proof arguments have been checked locally only in an isolated harness;
-full-module CI is pending.
+Deriving the conditional flow identity using conditional Fubini remains
+open. Workflow run `51774793727` compiled and axiom-checked these declarations.
 
 **Nonnegative-time interface.**
 `FiniteLiquidation.lean` adds `discounted_price_nnreal`,

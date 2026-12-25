@@ -2632,6 +2632,51 @@ theorem gbmValue_conditional_mean_Q_nonneg
           ring
 ```
 
+### 27.2 Exact second-run remaining goals
+
+Run:
+https://github.com/andreasloe/formal-mathfin/actions/runs/51796815951
+
+The remaining first goal in the unit-scaling proof was:
+
+```text
+⊢ Real.exp 0 = 1
+```
+
+It occurred after the attempt to prove
+
+```text
+Real.exp (ρ * ↑u) * Real.exp (-ρ * ↑u) = 1
+```
+
+The next exact rewrite failure was:
+
+```text
+Tactic rewrite failed: Did not find occurrence of
+  Real.exp (ρ * ↑u) * Real.exp (-ρ * ↑u)
+in
+  gbmValue 1 μ σ X u ω =
+    Real.exp (ρ * ↑u) *
+          (Real.exp (-ρ * ↑u) * gbmValue 1 μ σ X u ω)
+```
+
+The second cycle also retained three identical axiom-report entries for the
+single declaration. These were artifacts of the source-edit attempt and were
+not verified theorem facts.
+
+### 27.3 Bounded stop and rollback
+
+No third proof attempt or verification run was performed. The working source
+was restored exactly to `c210dd2800499f771a6f91dbdfcbed2bdda7700e`:
+
+- no `gbmValue_conditional_mean_Q_nonneg` declaration remains;
+- no conditional payout-flow wrapper was added;
+- no gains-EMM theorem changed;
+- no upstream or discrete-time DCF file changed.
+
+The remaining mathematical identity is still exactly
+`E_t^Q[V_s]=exp((r-d)(s-t))V_t`.
+
 ## 25. Work package 3b.1 — Correct fixed-date conditional mean
 
 ### 25.1 Diagnosis
@@ -2698,6 +2743,107 @@ does not use that construction.
 
 The source is currently unverified after this implementation and will receive
 at most one concrete verification attempt under this work package.
+
+## 27. Work package 3b.1 — Second verification and bounded stop
+
+### 27.1 Corrected second attempt
+
+The second attempt replaced the old proof and removed the duplicate declaration,
+but the source diff accidentally retained three `#print axioms` entries for
+the same declaration before the final axiom report section.
+
+The exact theorem block attempted was:
+
+```lean
+/-- Fixed-date conditional means of a constant-coefficient GBM value under
+the reinvested-wealth unit martingale. No positivity of `V₀` is assumed. -/
+theorem gbmValue_conditional_mean_Q_nonneg
+    {Ω : Type*} {m : MeasurableSpace Ω} {Q : Measure Ω}
+    [IsProbabilityMeasure Q] {F : Filtration ℝ≥0 m}
+    {X : ℝ≥0 → Ω → ℝ} (V₀ μ σ d r : ℝ) {T s u : ℝ≥0}
+    (hsu : s ≤ u) (huT : u ≤ T)
+    (hM : Martingale
+      (fun v : ℝ≥0 => fun ω =>
+        Real.exp (-(r - d) * ((min v T : ℝ≥0) : ℝ)) *
+          gbmValue 1 μ σ X (min v T) ω) F Q) :
+    Q[gbmValue V₀ μ σ X u | F s] =ᵐ[Q]
+      fun ω => Real.exp ((r - d) * ((u : ℝ) - (s : ℝ))) *
+        gbmValue V₀ μ σ X s ω := by
+  let ρ : ℝ := r - d
+  have hsT : s ≤ T := hsu.trans huT
+  have hMcond :
+      Q[(fun ω =>
+        Real.exp (-ρ * (u : ℝ)) *
+          gbmValue 1 μ σ X u ω) | F s] =ᵐ[Q]
+        fun ω => Real.exp (-ρ * (s : ℝ)) *
+          gbmValue 1 μ σ X s ω := by
+    have h := hM.condExp_ae_eq hsu
+    simpa only [min_eq_left huT, min_eq_left hsT] using h
+  have hVarg :
+      (fun ω => gbmValue 1 μ σ X u ω) =
+        Real.exp (ρ * (u : ℝ)) •
+          (fun ω => Real.exp (-ρ * (u : ℝ)) *
+            gbmValue 1 μ σ X u ω) := by
+    funext ω
+    simp only [Pi.smul_apply, smul_eq_mul]
+    have hexp : Real.exp (ρ * (u : ℝ)) *
+        Real.exp (-ρ * (u : ℝ)) = 1 := by
+      rw [← Real.exp_add]
+      congr 1
+      ring
+    rw [hexp]
+    ring
+  have hVce := condExp_smul (μ := Q) (Real.exp (ρ * (u : ℝ)))
+    (fun ω => Real.exp (-ρ * (u : ℝ)) *
+      gbmValue 1 μ σ X u ω) (F s)
+  rw [← hVarg] at hVce
+  have hVcond :
+      Q[(fun ω => gbmValue 1 μ σ X u ω) | F s] =ᵐ[Q]
+        fun ω => Real.exp (ρ * ((u : ℝ) - (s : ℝ))) *
+          gbmValue 1 μ σ X s ω := by
+    have hexp :
+        Real.exp (ρ * (u : ℝ)) *
+          Real.exp (-ρ * (s : ℝ)) =
+        Real.exp (ρ * ((u : ℝ) - (s : ℝ))) := by
+      rw [← Real.exp_add]
+      congr 1
+      ring
+    filter_upwards [hVce, hMcond] with ω hce hm
+    simp only [Pi.smul_apply, smul_eq_mul] at hce
+    calc
+      Q[(fun ω => gbmValue 1 μ σ X u ω) | F s] ω
+        = Real.exp (ρ * (u : ℝ)) *
+            Q[(fun ω => Real.exp (-ρ * (u : ℝ)) *
+              gbmValue 1 μ σ X u ω) | F s] ω := hce
+      _ = Real.exp (ρ * (u : ℝ)) *
+            (Real.exp (-ρ * (s : ℝ)) *
+              gbmValue 1 μ σ X s ω) := by rw [hm]
+      _ = Real.exp (ρ * ((u : ℝ) - (s : ℝ))) *
+            gbmValue 1 μ σ X s ω := by
+        calc
+          _ = (Real.exp (ρ * (u : ℝ)) *
+                Real.exp (-ρ * (s : ℝ))) *
+              gbmValue 1 μ σ X s ω := by ring
+          _ = _ := by rw [hexp]
+  have hgbm : gbmValue V₀ μ σ X u =ᵐ[Q]
+      fun ω => V₀ * gbmValue 1 μ σ X u ω :=
+    ae_of_all Q fun ω => by simp [gbmValue]
+  calc
+    Q[gbmValue V₀ μ σ X u | F s]
+      =ᵐ[Q] Q[(fun ω => V₀ * gbmValue 1 μ σ X u ω) | F s] :=
+        condExp_congr_ae hgbm
+    _ =ᵐ[Q] V₀ • Q[(fun ω => gbmValue 1 μ σ X u ω) | F s] :=
+        condExp_smul (μ := Q) V₀
+          (gbmValue 1 μ σ X u) (F s)
+    _ =ᵐ[Q] fun ω =>
+        Real.exp (ρ * ((u : ℝ) - (s : ℝ))) *
+          gbmValue V₀ μ σ X s ω := by
+      filter_upwards [hVcond] with ω hω
+      simp only [Pi.smul_apply, smul_eq_mul]
+      rw [hω]
+      simp [gbmValue]
+      ring
+```
 
 ### 26.3 First and second attempt record
 

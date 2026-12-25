@@ -75,9 +75,8 @@ theorem gbmValue_reinvested_martingale {Ω : Type*} {m : MeasurableSpace Ω} {P 
       (Real.exp (μ * (t : ℝ)))
   convert hs using 1
   funext u ω
-  rw [uplift_neg_const μ (t : ℝ) ((min u T : ℝ≥0) : ℝ),
-    uplift_neg_const d (t : ℝ) ((min u T : ℝ≥0) : ℝ)]
-  simp only [unleveredCost, Pi.neg_apply]
+  rw [uplift_neg_cost_div intervalIntegrable_const intervalIntegrable_const,
+    uplift_neg_const μ (t : ℝ) ((min u T : ℝ≥0) : ℝ)]
   simp only [Pi.smul_apply, smul_eq_mul, gbmValue]
   set u' := (min u T : ℝ≥0)
   have h : -μ * ((u' : ℝ) - t) + ((μ - σ ^ 2 / 2) * (u' : ℝ) + σ * X u' ω) =
@@ -94,7 +93,7 @@ theorem gbmValue_reinvested_martingale {Ω : Type*} {m : MeasurableSpace Ω} {P 
     _ = Real.exp (μ * (t : ℝ)) *
           (Real.exp (-μ * (u' : ℝ)) *
             (V₀ * Real.exp ((μ - σ ^ 2 / 2) * (u' : ℝ) + σ * X u' ω))) := by
-        rw [Real.exp_add]
+        rw [Real.exp_add, Real.exp_add]
         ring
 
 /-- **Finite-horizon Q-side result on nonnegative times.** Set `ρ = r - d` and

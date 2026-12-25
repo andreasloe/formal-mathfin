@@ -141,8 +141,8 @@ theorem gbmValue_reinvested_martingale_Q_nonneg
     have hscaled := hQ.smul (Real.exp (ρ * t))
     convert hscaled using 1
     funext u ω
-    rw [uplift_neg_const r t (min (u : ℝ) T),
-      uplift_neg_const d t (min (u : ℝ) T)]
+    rw [uplift_neg_const r t ((min u T : ℝ≥0) : ℝ),
+      uplift_neg_const d t ((min u T : ℝ≥0) : ℝ)]
     simp only [Pi.smul_apply, smul_eq_mul]
     have hratio : Real.exp (-r * (((min u T : ℝ≥0) : ℝ) - t)) /
         Real.exp (-d * (((min u T : ℝ≥0) : ℝ) - t)) =
@@ -183,7 +183,7 @@ theorem gbmValue_relative_drift {Ω : Type*} {m : MeasurableSpace Ω} {P : Measu
         σ * gbmValue V₀ μ σ X z.1 z.2) ∧
       (fun ω ↦ gbmValue V₀ μ σ X T ω - gbmValue V₀ μ σ X 0 ω) =ᵐ[P]
         (fun ω ↦ (itoIntegralCLM hX T hXmeas gfx) ω +
-          ∫ s in Set.Ioc 0 T, μ * gbmValue V₀ μ σ X s.toNNReal ω
+          ∫ s in Set.Ioc 0 T, μ * gbmValue V₀ μ σ X s ω
             ∂ItoIntegralL2.timeMeasure) := by
   obtain ⟨gfx, hname, hito⟩ := ito_formula_gbm hX hXmeas hXcont T V₀ μ σ
   refine ⟨gfx, ?_, ?_⟩

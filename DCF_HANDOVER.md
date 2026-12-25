@@ -3298,3 +3298,149 @@ Without one of
 
 the countable-dense argument cannot strengthen fixed-date identities to
 the required indistinguishability result.
+
+## 31. Revised research scope — finite-horizon constant-coefficient WACC
+
+The research objective is now restricted to the continuous-time WACC formula
+for a finite horizon in the constant-coefficient GBM model.
+
+The target is the WACC valuation
+
+\[
+V_t^L =
+\int_t^T e^{-(k^U-\tau r l)(s-t)}
+E_t^P[X_s]\,ds
++
+e^{-(k^U-\tau r l)(T-t)}
+E_t^P[H],
+\]
+
+with
+
+\[
+k^U=\mu+d,
+\]
+
+constant payout yield \(d\), constant unlevered drift \(\mu\), risk-free
+rate \(r\), tax rate \(\tau\), and debt ratio \(l\). The term \(\tau rl\)
+is not the levered payout yield and must remain explicit in the discount
+rate.
+
+### 31.1 Preserve existing formalized results
+
+No prior formalized result is to be replaced or deleted. The handover and
+repository continue to preserve:
+
+- the finite-liquidation common-market theorem
+  `finite_liquidation_from_gains_nnreal`;
+- the fixed-date proportional-factor result
+  `liquidation_from_cutoff_nnreal`;
+- the deterministic factor `multiple d b T t`;
+- the conditional-price and finite-time valuation declarations in
+  `FiniteLiquidation.lean`;
+- the P/Q constant-coefficient GBM results in
+  `ConstantCoefficientP.lean`;
+- all previous conditional-payout, Itô-migration, compatibility,
+  verification, and proportionality attempts.
+
+The revised objective is a new research direction, not a replacement of these
+formalized results.
+
+### 31.2 Establish the valuation formula
+
+The immediate mathematical objective is to establish the formula with
+discount rate \(k^U-\tau rl\) from the existing fixed-date conditional
+prices and finite-liquidation theory.
+
+Relevant declarations include:
+
+- `multiple`
+- `multiple_formula`
+- `discounted_price_nnreal`
+- `liquidation_from_cutoff_nnreal`
+- `finite_liquidation_from_gains_nnreal`
+- `gbmValue_reinvested_martingale`
+- `gbmValue_reinvested_martingale_Q_nonneg`
+
+The formula may use fixed-date conditional expectations and a fixed valuation
+date. It should not require simultaneous process proportionality.
+
+### 31.3 Connect WACC to conditional expected returns
+
+The preferred derivation route is to investigate whether the conventional
+WACC formula follows directly from conditional expected returns:
+
+\[
+k^{WACC}
+=k^U-\tau r l
+=k^U-\text{tax-shield return term}.
+\]
+
+The candidate route uses:
+
+1. conditional expectations of unlevered and levered payments;
+2. the debt-tax contribution \(\tau rl\);
+3. the fixed-date DCF equation;
+4. deterministic factor/discount algebra;
+5. the existing `multiple_formula` representation.
+
+It must be established whether
+
+\[
+\text{levered expected return}
+=k^U-\tau rl
+\]
+
+follows from already stated conditional-return identities rather than being
+assumed. It should not introduce a levered drift definition as a
+substitute for a missing proof.
+
+No Itô calculus is required for this connection if the existing conditional
+martingale/discounted-price identities and fixed-date WACC algebra are
+sufficient.
+
+### 31.4 Explicit deferrals
+
+The following work is deferred and must not be pursued as part of the
+WACC-first objective:
+
+- explicit unlevered gains EMM construction;
+- simultaneous process-level levered/unlevered proportionality;
+- `V_t^L=F(t)V_t^U` as an indistinguishability result;
+- the removed `gbmValue_relative_drift` Itô decomposition;
+- levered process dynamics and levered drift;
+- TCF as a separate valuation approach;
+- APV;
+- FTE;
+- time-dependent coefficients;
+- infinite-horizon extensions;
+- further generalizations beyond the concrete finite-horizon
+  constant-coefficient GBM model.
+
+### 31.5 Outstanding proof assumptions
+
+The WACC derivation must distinguish:
+
+- economic assumptions:
+  fixed finite horizon, constant coefficients, common market, fixed debt
+  ratio, deductibility represented by \(\tau rl\);
+- mathematical regularity:
+  conditional-measure versions, finite integrability, pathwise interval
+  integrability, terminal payment measurability;
+- formalized conclusions:
+  fixed-date valuation, martingale identities, existing
+  `multiple_formula`;
+- remaining obligations:
+  a direct conditional-expected-return derivation of
+  \(k^U-\tau rl\), and a complete finite-horizon Lean statement if
+  implementation is later authorized.
+
+No positivity of the initial firm value is assumed merely to simplify the
+proof.
+
+### 31.6 Next work-package boundary
+
+Any future implementation must start with the smallest fixed-date conditional
+WACC result. It must not begin with conditional payout Fubini, Itô calculus,
+simultaneous proportionality, levered dynamics, TCF/APV/FTE or time-dependent
+extensions.

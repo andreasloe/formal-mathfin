@@ -50,7 +50,7 @@ The current sources contain proofs of the following conditional results:
 
 `stopped_discounted_gains_iff_reinvested_wealth` proves both directions under explicit adaptedness, integrability, payout-increment and conditional-integration assumptions. The reverse direction currently assumes the conditional payout-flow identity directly; deriving it from product-integrability hypotheses using `conditional_payment_integral` remains open. `gbmValue_discounted_gains_isEMM_Q_nonneg` connects the Girsanov-constructed Q to the unlevered gains EMM, conditional on its stated flow and integrability conditions. This is not a common EMM construction for the levered firm. `finite_liquidation_from_gains_nnreal` retains the common gains EMM, P-side wealth martingale, common terminal payment and valuation regularity conditions. Process-level drift relations, levered P-side TCF valuation including liquidation, APV and FTE are future work. The scalar zero-terminal-value theorem is a separate special case. The short-period limit concerns rates, not processes.
 
-See [README.md](README.md), especially Section 8, for the mathematical inventory. Workflow run `51774793727` compiled the eight research files at commit `e1e33dbe9`; all 74 axiom reports list only `propext`, `Classical.choice` and `Quot.sound`. Verification after the subsequent upstream merge is pending.
+See [README.md](README.md), especially Section 8, for the mathematical inventory. Workflow run `51774793727` compiled the eight research files at commit `e1e33dbe9`; all 74 axiom reports list only `propext`, `Classical.choice` and `Quot.sound`. After the upstream merge, run `51776118067` failed before checking the DCF files because `ItoFormulaGBM.lean` and its direct dependency `ItoFormulaItoProcess.lean` had been deleted. The merged branch is not verified.
 
 ## Completion plan — internal, not part of the proposed PR text
 
@@ -166,6 +166,8 @@ The current proof sequence and status are:
 - [ ] Derive the remaining conditional payout-flow identity from the
   martingale conditional means and `conditional_payment_integral`, including
   the restricted-product and conditional-version measurability conditions.
+- [ ] Resolve the upstream deletion of `ItoFormulaGBM.lean` and
+  `ItoFormulaItoProcess.lean` before rerunning the merged-branch workflow.
 - [x] Connect the common-market gains theorem to a constant-coefficient
   economic specialization, including the fixed-date formula with explicit
   `τ*r*l`; its valuation proof compiled in CI run `51754485661`. The P-side

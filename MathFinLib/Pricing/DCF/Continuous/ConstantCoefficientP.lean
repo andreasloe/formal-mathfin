@@ -236,9 +236,15 @@ theorem gbmValue_discounted_gains_isEMM_Q_nonneg
       fun ω => Real.exp (-ρ * (s : ℝ)) * V s ω := by
     funext ω
     simp only [V, gbmValue]
-    rw [← Real.exp_add]
-    congr 1
-    dsimp [ρ]
+    have hExp : Real.exp
+        ((μ - ρ - σ ^ 2 / 2) * (s : ℝ) + σ * X s ω) =
+        Real.exp (-ρ * (s : ℝ)) *
+          Real.exp ((μ - σ ^ 2 / 2) * (s : ℝ) + σ * X s ω) := by
+      rw [← Real.exp_add]
+      congr 1
+      dsimp [ρ]
+      ring
+    rw [hExp]
     ring
   have hVadapt : ∀ s ≤ T, StronglyMeasurable[𝓕 s] (V s) := by
     intro s hs
@@ -248,9 +254,14 @@ theorem gbmValue_discounted_gains_isEMM_Q_nonneg
         (fun ω => Real.exp (ρ * (s : ℝ)) *
           (Real.exp (-ρ * (s : ℝ)) * V s ω)) := by
       funext ω
-      rw [← Real.exp_add]
-      congr 1
-      ring
+      have hexp : Real.exp (ρ * (s : ℝ)) *
+          Real.exp (-ρ * (s : ℝ)) = 1 := by
+        rw [← Real.exp_add, show ρ * (s : ℝ) + -ρ * (s : ℝ) = 0 by ring,
+          Real.exp_zero]
+      calc
+        V s ω = (Real.exp (ρ * (s : ℝ)) *
+            Real.exp (-ρ * (s : ℝ))) * V s ω := by rw [hexp, one_mul]
+        _ = _ := by ring
     rw [heq]
     exact hdisc.const_mul _
   have hVint : ∀ s ≤ T,
@@ -263,10 +274,17 @@ theorem gbmValue_discounted_gains_isEMM_Q_nonneg
           fun ω => Real.exp (-d * (s : ℝ)) *
             (Real.exp (-ρ * (s : ℝ)) * V s ω) := by
       funext ω
-      rw [← Real.exp_add]
-      congr 1
-      dsimp [ρ]
-      ring
+      have hexp : Real.exp (-d * (s : ℝ)) *
+          Real.exp (-ρ * (s : ℝ)) = Real.exp (-r * (s : ℝ)) := by
+        rw [← Real.exp_add]
+        congr 1
+        dsimp [ρ]
+        ring
+      calc
+        Real.exp (-r * (s : ℝ)) * V s ω =
+            (Real.exp (-d * (s : ℝ)) *
+              Real.exp (-ρ * (s : ℝ))) * V s ω := by rw [← hexp]
+        _ = _ := by ring
     rw [heq]
     exact hdisc.const_mul _
   have hAincrement : ∀ s u, s ≤ u → u ≤ T →
@@ -276,11 +294,15 @@ theorem gbmValue_discounted_gains_isEMM_Q_nonneg
     intro s u hsu huT
     apply Filter.Eventually.of_forall
     intro ω
+    change A u ω = A s ω +
+      ∫ z in (s : ℝ)..(u : ℝ),
+        Real.exp (-r * z) * (d * V z.toNNReal ω)
     rw [hAform u ω, hAform s ω]
     have h0s := hQflowPath 0 s bot_le (hsu.trans huT) ω
     have hsuPath := hQflowPath s u hsu huT ω
     have hsplit := intervalIntegral.integral_add_adjacent_intervals h0s hsuPath
     simpa [V] using hsplit.symm
+  letI : IsProbabilityMeasure Q := hEMM.isProb
   exact reinvested_martingale_discounted_gains_emm
     V A r d hEMM.toIsEquivProbMeasure hM hVadapt hVint hAadapt hAint
     hAincrement hQflowInt hQflowCond

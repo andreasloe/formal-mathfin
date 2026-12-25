@@ -1428,3 +1428,100 @@ No migration or other Lean proof is performed in work package 0c.
 - The complete removed declaration and proof are preserved in Section 19.1.
 - The workflow is expected to compile the eight continuous DCF files once
   pushed. Verification status is pending until a workflow run completes.
+
+### 19.3 Workflow result and verification status
+
+- Compatibility commit: `79e82b15bba03a867581fc4d972654c4ccbd2b90`
+- Feature branch: `feat/dcf-continuous`
+- Workflow: `Continuous DCF research check`
+- Workflow run:
+  https://github.com/andreasloe/formal-mathfin/actions/runs/51786273666
+- Workflow job: `160097026694`
+- Triggered once by `workflow_dispatch`; no second run was started.
+- Overall result: **failure**.
+- The `Build pricing imports` step succeeded.
+- The `Check eight research files and their axiom reports` step failed.
+
+The first seven research files compiled and reported axioms in this run:
+
+- `ContinuousTCF`: reports only `propext`, `Classical.choice`,
+  `Quot.sound`.
+- `ContinuousGains`: reports only `propext`, `Classical.choice`,
+  `Quot.sound`.
+- `ContinuousMilesEzzell`: reports only `propext`, `Classical.choice`,
+  `Quot.sound`.
+- `ConditionalPayments`: reports only `propext`, `Classical.choice`,
+  `Quot.sound`.
+- `TCFFromGains`: reports only `propext`, `Classical.choice`,
+  `Quot.sound`.
+- `TCFUniqueness`: reports only `propext`, `Classical.choice`,
+  `Quot.sound`.
+- `FiniteLiquidation`: reports only `propext`, `Classical.choice`,
+  `Quot.sound` for the reported theorem inventory.
+
+`ConstantCoefficientP.lean` did not compile. The exact first upstream
+compatibility error is at line 26:
+
+```text
+unknown namespace `MathFinLib.ItoIntegralCLM`
+```
+
+The remaining exact representative errors include:
+
+```text
+MathFinLib/Pricing/DCF/Continuous/ConstantCoefficientP.lean:41:7:
+  unsolved goals
+MathFinLib/Pricing/DCF/Continuous/ConstantCoefficientP.lean:77:13:
+  unknown identifier `measurable_uncurry_of_continuous_of_measurable`
+MathFinLib/Pricing/DCF/Continuous/ConstantCoefficientP.lean:85:
+  identifier `Filtration` unknown
+MathFinLib/Pricing/DCF/Continuous/ConstantCoefficientP.lean:86:
+  identifier `StronglyAdapted` unknown
+MathFinLib/Pricing/DCF/Continuous/ConstantCoefficientP.lean:103:
+  unknown identifier `volume.restrict`
+```
+
+The file also produced cascading `invalid binder annotation` errors and
+subsequent `unknown constant` errors for declarations that become inaccessible
+after the earlier namespace/import failures, including
+`gbmValue_abs_moment_of_martingale`,
+`gbmValue_integrable_of_martingale`,
+`gbmValue_reinvested_martingale`,
+`gbmValue_reinvested_martingale_Q_nonneg`,
+`gbmValue_abs_moment_Q_nonneg`,
+`gbmValue_discounted_gains_isEMM_Q_nonneg`,
+`gbmValue_discounted_gains_isEMM_Q_of_continuous_paths`, and
+`gbmValue_discounted_price`.
+
+The partial axiom reports for declarations that Lean reached in
+`ConstantCoefficientP.lean` include `sorryAx`:
+
+```text
+uplift_neg_cost_div
+  [propext, sorryAx, Classical.choice, Quot.sound]
+
+gbmValue_flow_path
+  [propext, sorryAx, Classical.choice, Quot.sound]
+
+gbmValue_flow_joint
+  [propext, sorryAx, Classical.choice, Quot.sound]
+
+gbmValue_payments_adapted
+  [propext, sorryAx, Classical.choice, Quot.sound]
+```
+
+These are consequences of the file's failed elaboration, not verified
+theorem results.
+
+The isolated `ItoFormulaGBM` dependency is no longer active:
+
+- `ConstantCoefficientP.lean` contains no import or reference to
+  `ItoFormulaGBM` or `ito_formula_gbm`.
+- The workflow no longer builds `ItoFormulaGBM`.
+- The `Build pricing imports` workflow step succeeded.
+
+Verification failure is therefore beyond the isolated Itô declaration:
+`ConstantCoefficientP.lean` relies on additional removed/currently renamed
+Lean APIs and imports. Per work package 0c, no further source changes or
+migrations were attempted. No pull request was opened and no conditional
+payout-flow proof was started.

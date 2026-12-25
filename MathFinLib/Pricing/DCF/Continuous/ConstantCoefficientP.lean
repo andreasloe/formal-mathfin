@@ -400,6 +400,75 @@ theorem gbmValue_reinvested_martingale_Q_nonneg
               rw [Real.exp_add]
               ring
 
+/-- Fixed-date conditional means of a constant-coefficient GBM value under
+the reinvested-wealth unit martingale. No positivity of `V₀` is assumed. -/
+theorem gbmValue_conditional_mean_Q_nonneg
+    {Ω : Type*} {m : MeasurableSpace Ω} {Q : Measure Ω}
+    [IsProbabilityMeasure Q] {F : Filtration ℝ≥0 m}
+    {X : ℝ≥0 → Ω → ℝ} (V₀ μ σ d r : ℝ) {T s u : ℝ≥0}
+    (hsu : s ≤ u) (huT : u ≤ T)
+    (hM : Martingale
+      (fun v : ℝ≥0 => fun ω =>
+        Real.exp (-(r - d) * ((min v T : ℝ≥0) : ℝ)) *
+          gbmValue 1 μ σ X (min v T) ω) F Q) :
+    Q[gbmValue V₀ μ σ X u | F s] =ᵐ[Q]
+      fun ω => Real.exp ((r - d) * ((u : ℝ) - (s : ℝ))) *
+        gbmValue V₀ μ σ X s ω := by
+  have hsT : s ≤ T := hsu.trans huT
+  have hu : (min u T : ℝ≥0) = u := min_eq_left huT
+  have hs : (min s T : ℝ≥0) = s := min_eq_left hsT
+  have hcond :=
+    hM.condExp_ae_eq hsu
+  simp only [hu, hs] at hcond
+  have hpull : Q[(fun ω =>
+      Real.exp (-((r - d) * (u : ℝ))) *
+        gbmValue 1 μ σ X u ω) | F s] =ᵐ[Q]
+      fun ω => Real.exp (-((r - d) * (u : ℝ))) *
+        Q[gbmValue 1 μ σ X u | F s] ω :=
+    condExp_smul (μ := Q) (Real.exp (-((r - d) * (u : ℝ))))
+      (gbmValue 1 μ σ X u) (F s)
+  have hunit :
+      Q[gbmValue 1 μ σ X u | F s] =ᵐ[Q]
+        fun ω => Real.exp ((r - d) * ((u : ℝ) - (s : ℝ))) *
+          gbmValue 1 μ σ X s ω := by
+    filter_upwards [hcond, hpull] with ω hc hp
+    calc
+      Q[gbmValue 1 μ σ X u | F s] ω
+        = Real.exp ((r - d) * (u : ℝ)) *
+            (Real.exp (-((r - d) * (u : ℝ))) *
+              Q[gbmValue 1 μ σ X u | F s] ω) := by
+                rw [show Real.exp ((r - d) * (u : ℝ)) *
+                    Real.exp (-((r - d) * (u : ℝ))) = 1 by
+                  rw [← Real.exp_add, show (r-d)*(u:ℝ)+-((r-d)*(u:ℝ))=0 by ring,
+                    Real.exp_zero]
+                  ring]
+      _ = Real.exp ((r - d) * (u : ℝ)) *
+            (Real.exp (-((r - d) * (s : ℝ))) *
+              gbmValue 1 μ σ X s ω) := by rw [hp, hc]
+      _ = Real.exp ((r - d) * ((u : ℝ) - (s : ℝ))) *
+            gbmValue 1 μ σ X s ω := by
+              rw [Real.exp_add]
+              congr 1
+              ring
+  have hsmul := condExp_smul (μ := Q) (V₀)
+    (gbmValue 1 μ σ X u) (F s)
+  have hgbm : gbmValue V₀ μ σ X u =
+      fun ω => V₀ * gbmValue 1 μ σ X u ω := by
+    funext ω
+    simp [gbmValue]
+  calc
+    Q[gbmValue V₀ μ σ X u | F s]
+      =ᵐ[Q] V₀ • Q[gbmValue 1 μ σ X u | F s] :=
+        (condExp_congr_ae hgbm).trans hsmul.symm
+    _ =ᵐ[Q] fun ω => V₀ *
+        (Real.exp ((r-d)*((u:ℝ)-(s:ℝ))) *
+          gbmValue 1 μ σ X s ω) := hunit.const_mul V₀
+    _ =ᵐ[Q] fun ω => Real.exp ((r-d)*((u:ℝ)-(s:ℝ))) *
+        gbmValue V₀ μ σ X s ω := by
+          filter_upwards with ω
+          simp [gbmValue]
+          ring
+
 /-- The constructed Q has the GBM absolute first moment for any signed
 initial value and any date in the finite horizon. -/
 theorem gbmValue_abs_moment_Q_nonneg
@@ -681,6 +750,7 @@ end MathFinLib.DCF.ContinuousTCF
 #print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_reinvested_martingale
 #print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_reinvested_martingale_Q_nonneg
 #print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_abs_moment_Q_nonneg
+#print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_conditional_mean_Q_nonneg
 #print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_discounted_gains_isEMM_Q_nonneg
 #print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_discounted_gains_isEMM_Q_of_continuous_paths
 #print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_discounted_price

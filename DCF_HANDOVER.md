@@ -2478,3 +2478,43 @@ This plan supersedes the earlier handover text that described
 verified all eight continuous DCF modules, including
 `ConstantCoefficientP.lean`, at branch head
 `74d841375e0729437f402851954f993d33b3b112`.
+
+## 24. Work package 3b — Conditional payout-flow implementation
+
+### 24.1 Implementation increment
+
+The implementation is restricted to the fixed-date GBM conditional-mean
+lemma identified in Work package 3a:
+
+```lean
+theorem gbmValue_conditional_mean_Q_nonneg
+    {Ω : Type*} {m : MeasurableSpace Ω} {Q : Measure Ω}
+    [IsProbabilityMeasure Q] {F : Filtration ℝ≥0 m}
+    {X : ℝ≥0 → Ω → ℝ} (V₀ μ σ d r : ℝ) {T s u : ℝ≥0}
+    (hsu : s ≤ u) (huT : u ≤ T)
+    (hM : Martingale
+      (fun v : ℝ≥0 => fun ω =>
+        Real.exp (-(r-d) * ((min v T : ℝ≥0) : ℝ)) *
+          gbmValue 1 μ σ X (min v T) ω) F Q) :
+    Q[gbmValue V₀ μ σ X u | F s] =ᵐ[Q]
+      fun ω => Real.exp ((r-d) * ((u : ℝ)-(s : ℝ))) *
+        gbmValue V₀ μ σ X s ω
+```
+
+The proof uses only `Martingale.condExp_ae_eq`,
+`condExp_smul`, signed scalar multiplication, and exponential algebra.
+No positivity of `V₀`, stochastic calculus, economic assumption, or
+general-purpose library extension was introduced.
+
+The remaining payout-flow wrapper is not implemented. In particular,
+`gbmValue_discounted_gains_isEMM_Q_nonneg` and
+`gbmValue_discounted_gains_isEMM_Q_of_continuous_paths` retain their
+existing `hQflowCond` hypothesis unchanged.
+
+### 24.2 Rejected draft
+
+An initial explicit wrapper draft was removed before verification because
+the restricted-product and conditional-measurability hypotheses for
+`conditional_payment_integral` were not yet fully discharged. It contained
+no accepted theorem and no `sorry`; it was reverted so the branch contains
+only the fixed-date lemma.

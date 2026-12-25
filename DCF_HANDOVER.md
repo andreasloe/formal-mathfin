@@ -1343,3 +1343,25 @@ obligation, and no `h0` completion assumption is needed.
 No choice between dropping and migrating the standalone result was
 implemented here. Last successful verification remains `e1e33dbe9`
 (workflow `51774793727`); no claim of current branch verification is made.
+
+### 18.8 Work package completion and persistence
+
+- Work package 0b is complete. Only this handover document changed; no Lean
+  source or workflow was modified.
+- The findings were committed and fast-forward-pushed to
+  `feat/dcf-continuous` as `ea0e862a8`
+  (`Document Itô migration dependency analysis`). The push was not forced.
+- Immediately before pushing, authoritative `formal-applied-math/mathfinlib`
+  `main` was fetched at `01eb42bab7bf56bebcf56877094f72120dc58a34`; it
+  remains an ancestor of the feature branch. The full DCF-path diff against
+  that ref adds files only under `MathFinLib/Pricing/DCF/Continuous/`;
+  existing discrete-time DCF results are unchanged.
+- No Lean compile, local build, or GitHub Actions run was performed, as
+  required. Current branch verification remains unresolved; the last
+  successful DCF run is `51774793727` at `e1e33dbe9`.
+- No pull request was opened. The worktree was clean after the successful
+  push.
+- Next step, only when separately assigned: choose whether to preserve the
+  standalone P-side Itô identity by migrating it to
+  `ito_formula_brownian_itoProcessCLM`, or remove that unused declaration
+  and its obsolete dependency as part of a narrowly scoped CI repair.

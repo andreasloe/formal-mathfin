@@ -746,3 +746,21 @@ is a missing specialized proof, not evidence that the general Lean library
 lacks conditional Fubini.
 
 No attempt to solve this obligation was made in this work package.
+
+## 15. Work package 1 persistence status
+
+- The handover was committed on the original checkout as
+  `efe021af510022f114208ead39d5286991c2d3c5`.
+- That documentation-only commit was cherry-picked onto the then-current
+  remote tip in the sparse worktree as `a6ec02193` and fast-forward-pushed.
+- Latest verified remote ref after push:
+  `origin/feat/dcf-continuous` → `a6ec02193`.
+- No source-code files were changed by work package 1.
+- No Lean compile or CI run was performed by work package 1.
+- Do not treat the documentation commit as verification of the merged
+  branch. The last successful code verification remains `e1e33dbe9` in
+  workflow `51774793727`; merged-branch workflow `51776118067` failed before
+  checking DCF files because the intentional Itô module deletions described
+  in Section 13 remain unresolved for DCF imports and CI configuration.
+- The original checkout at `/root/mathfinlib` remains on its divergent
+  local branch. The sparse worktree is the pushed remote tip and is clean.

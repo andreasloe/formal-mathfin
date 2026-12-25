@@ -1,0 +1,748 @@
+# DCF Continuous-Time Handover
+
+## 1. Repository and Git state
+
+- Repository: `/root/mathfinlib`
+- Remote: `andreasloe/formal-mathfin`
+- Branch: `feat/dcf-continuous`
+- Local HEAD: `55d67b591cf4993656bc82c7d0d79b0e9d6d9884`
+- Local HEAD subject: `Record verified GBM payout regularity status`
+- Local parent: `e1e33dbe9bc8ffdd182974e82aa18b806367fc89`
+- Remote tip from the latest fetch: `65cd2038dbff4406db37ddfbfc9ef442a30d`
+- Remote tip subject: `Record merged-branch verification blocker`
+- Branch relationship: local is 1 commit ahead and 691 commits behind the fetched remote merge tip.
+- The remote tip includes upstream merge `c21ff3b28bc9db8e067fe3253b2b4da2fd4ad892`.
+- Worktrees:
+  - `/root/mathfinlib`: branch `feat/dcf-continuous`, HEAD `55d67b591`.
+  - `/tmp/mathfinlib-dcf-documentation`: detached HEAD `65cd2038d`, synchronized to pushed remote tip.
+- Filesystem: 19 GB total, 18 GB used, 165 MB available.
+- Inodes: 24% used.
+- No uncommitted source changes were present when this handover was created.
+
+## 2. Last successfully verified state
+
+- Last successfully verified code commit: `e1e33dbe9bc8ffdd182974e82aa18b806367fc89`
+- Successful workflow: `51774793727`
+- Workflow name: `Continuous DCF research check`
+- Repository: `andreasloe/formal-mathfin`
+- Ref: `feat/dcf-continuous`
+- Head SHA: `e1e33dbe9bc8ffdd182974e82aa18b806367fc89`
+- Result: success
+- Verification scope: all eight continuous DCF Lean files and their axiom reports.
+- Axiom reports: all 74 reports depend only on `propext`, `Classical.choice`, and `Quot.sound`.
+- The later upstream merge at `c21ff3b28` is not verified.
+- Failed merged-branch run: `51776118067`
+- Failure site: the pricing-import build, before the eight DCF files were checked.
+- Exact blocker: `MathFinLib/Probability/Brownian/Ito/ItoFormulaGBM.lean` and its import `MathFinLib/Probability/Brownian/Ito/ItoFormulaItoProcess.lean` were deleted in the merge.
+
+## 3. Current work package
+
+This handover package establishes persistent recovery and protocol state only.
+
+No new mathematical proof, Lean implementation, dependency restoration, full build, or CI operation is part of this package.
+
+## 4. Exact Lean declarations and hypotheses
+
+### General martingale equivalence
+
+`stopped_discounted_gains_iff_reinvested_wealth` in
+`FiniteLiquidation.lean:521` has hypotheses:
+
+- adapted discounted value and cumulative-payment processes up to `T`;
+- integrability of discounted value and cumulative payments;
+- cumulative-payment increments on `[s,u]`;
+- interval-flow integrability;
+- `hFubini`: conditional expectation exchanges with the deterministic time integral;
+- `hcondCont`: continuous version of the conditional discounted value;
+- `hFlowCond`: the conditional flow equals
+  `∫ d * exp(-d*(z-s)) * exp(-a*(s-t?)?) * V_s dz`.
+
+Conclusion:
+
+```lean
+IsEMM F P
+  (fun u ω => Real.exp (-a * (u : ℝ)) * V u ω + A u ω) T Q ↔
+Martingale
+  (fun u : ℝ≥0 =>
+    fun ω => Real.exp (-(a-d)*((min u T : ℝ≥0):ℝ))*V(min u T)ω) F Q
+```
+
+The exact source signature is the authoritative statement.
+
+### Common-market finite-liquidation theorem
+
+`finite_liquidation_from_gains_nnreal` in `FiniteLiquidation.lean:1045`
+assumes:
+
+- common `P` and `Q` on `F`;
+- `hQmarket`: `IsEMM` for both levered and unlevered discounted gains;
+- unlevered cumulative-payment representation;
+- adapted and integrable unlevered value;
+- adapted and integrable unlevered payments;
+- pathwise flow integrability;
+- integrated-flow Q-integrability;
+- conditional payout-flow Fubini;
+- continuous conditional Q versions;
+- levered cumulative-payment representation with `τ*r*l`;
+- levered path, integrability, and conditional-Fubini hypotheses;
+- P-side and Q-side conditional-value versions;
+- common terminal equality `L T = V T` under `Q`;
+- real-time fixed-date regularity hypotheses.
+
+The full exact signature is in `FiniteLiquidation.lean:1045`.
+
+### Continuous-coefficient Brownian regularity declarations
+
+`gbmValue_flow_path`, `ConstantCoefficientP.lean:57`:
+
+- assumes `∀ω, Continuous (fun t : ℝ≥0 => X t ω)`;
+- conclusion: each payoff interval is `IntervalIntegrable`.
+
+`gbmValue_flow_joint`, `ConstantCoefficientP.lean:73`:
+
+- assumes measurable sections `∀t, Measurable (X t)` and continuous paths;
+- conclusion: the discounted payout is jointly measurable on `Ω × ℝ`.
+
+`gbmValue_payments_adapted`, `ConstantCoefficientP.lean:85`:
+
+- assumes strong adaptedness and continuous paths;
+- conclusion: cumulative discounted payouts are strongly measurable in `F t`.
+
+`gbmValue_abs_moment_of_martingale`, `ConstantCoefficientP.lean:115`:
+
+```lean
+theorem gbmValue_abs_moment_of_martingale
+    {Ω : Type*} {m : MeasurableSpace Ω} {Q : Measure Ω}
+    [IsProbabilityMeasure Q] {F : Filtration ℝ≥0 m}
+    {X : ℝ≥0 → Ω → ℝ} (V₀ μ σ ρ : ℝ) {T s : ℝ≥0} (hs : s ≤ T)
+    (hX0 : ∀ᵐ ω ∂Q, X 0 ω = 0)
+    (hM : Martingale
+      (fun u : ℝ≥0 => fun ω =>
+        Real.exp (-ρ * ((min u T : ℝ≥0):ℝ)) *
+        gbmValue 1 μ σ X (min u T) ω) F Q) :
+    (∫ ω, |gbmValue V₀ μ σ X s ω| ∂Q) =
+      |V₀| * Real.exp (ρ * (s : ℝ))
+```
+
+`gbmValue_integrable_of_martingale`, `ConstantCoefficientP.lean:153`:
+
+- derives integrability of signed `gbmValue V₀ μ σ X s` from the stopped unit-value discounted martingale.
+
+`gbmValue_flow_integrable_prod`, `ConstantCoefficientP.lean:179`:
+
+- assumptions include continuous paths, measurable sections, finite-horizon value integrability, and the absolute-moment formula;
+- conclusion: payout on the product space is integrable with respect to `Q.prod (volume.restrict Ioc)`.
+
+`gbmValue_flow_integrable_of_martingale`, `ConstantCoefficientP.lean:221`:
+
+- derives Q-integrability of each finite-horizon interval payout from the unit-value discounted martingale.
+
+`gbmValue_flow_abs_integral`, `ConstantCoefficientP.lean:245`:
+
+```lean
+theorem gbmValue_flow_abs_integral
+    {Ω : Type*} {m : MeasurableSpace Ω}
+    {Q : Measure Ω} [IsProbabilityMeasure Q] {F : Filtration ℝ≥0 m}
+    {X : ℝ≥0 → Ω → ℝ} (V₀ μ σ d r : ℝ) (T : ℝ≥0)
+    (hXm : ∀ t, Measurable (X t))
+    (hXc : ∀ ω, Continuous fun t => X t ω)
+    (hX0 : ∀ᵐ ω ∂Q, X 0 ω = 0)
+    (hM : Martingale
+      (fun u : ℝ≥0 => fun ω =>
+        Real.exp (-(r-d)*((min u T : ℝ≥0):ℝ)) *
+        gbmValue 1 μ σ X (min u T) ω) F Q) :
+    (∫ ω, (∫ z in (0 : ℝ)..(T : ℝ),
+      |Real.exp (-r*z) *
+        (d * gbmValue V₀ μ σ X z.toNNReal ω)|) ∂Q) =
+    |d| * |V₀| *
+      ∫ z in (0 : ℝ)..(T : ℝ), Real.exp (-d*z)
+```
+
+`gbmValue_abs_moment_Q_nonneg`, `ConstantCoefficientP.lean:405`:
+
+- applies the absolute-moment theorem to the Girsanov-constructed Q;
+- permits arbitrary signed `V₀`;
+- conclusion:
+  `E^Q |V_s| = |V₀| exp((r-d)s)`.
+
+`gbmValue_discounted_gains_isEMM_Q_of_continuous_paths`,
+`ConstantCoefficientP.lean:577`:
+
+- assumes P, filtration, pre-Brownian Brownian class, continuous paths, GBM coefficients, hσ, finite T, and explicit Girsanov measure Q;
+- assumes cumulative-payment representation;
+- assumes `hQflowCond`, the conditional payout-flow identity;
+- derives adaptedness and integrability of cumulative payouts and interval payouts;
+- conclusion: stopped discounted unlevered gains are IsEMM relative to P/Q;
+- does not claim a levered EMM or common EMM.
+
+The exact signature is authoritative in `ConstantCoefficientP.lean:577`.
+
+## 5. Source files and existing declarations
+
+- `MathFinLib/Pricing/DCF/Continuous/ConstantCoefficientP.lean`
+- `MathFinLib/Pricing/DCF/Continuous/FiniteLiquidation.lean`
+- `MathFinLib/Pricing/DCF/Continuous/ConditionalPayments.lean`
+- `MathFinLib/Pricing/DCF/Continuous/README.md`
+- `MathFinLib/Pricing/DCF/Continuous/PR_DRAFT.md`
+- `.github/workflows/dcf-continuous.yml`
+- Existing reusable declarations include `Filtration`, `IsEMM`, `Martingale`, `gains`, `uplift`, `conditional_payment_integral`, `discountedGBM_isMartingale`, `bs_discounted_isEMM`, `gbmValue_reinvested_martingale_Q_nonneg`, and `discounted_price_nnreal`.
+
+## 6. Mathematical proof strategy
+
+For payout/G-path integrability:
+
+1. Use continuous paths and measurable sections to prove joint measurability.
+2. Use continuity in real time to prove interval integrability.
+3. Stop the Brownian process at time `t` to prove cumulative-payment adaptedness.
+4. Use the existing stopped unit-value Q martingale and `X₀=0` Q-a.e. to derive:
+   `E^Q |V_s| = |V₀| exp((r-d)s)`.
+5. Use Tonelli/Fubini-type product integrability to derive:
+   `E^Q ∫₀ᵀ |exp(-rs)dV_s| ds = |d||V₀|∫₀ᵀ exp(-ds)ds`.
+6. Derive interval-flow integrability and cumulative-payment integrability.
+
+The remaining conditional-payout step is:
+
+```math
+E^Q[∫_s^u exp(-rz)dV_z dz | F_s]
+= ∫_s^u d exp(-d(z-s)) exp(-r s)V_s dz.
+```
+
+Mathematically, this should follow from:
+
+```math
+E^Q[ exp(-rz)V_z | F_s]
+= exp(-d(z-s)) exp(-rs)V_s
+```
+
+combined with conditional Fubini and restricted-product integrability.
+
+## 7. Completed proof steps and verification
+
+- Continuous payout path integrability: implemented and CI-verified.
+- Joint payout measurability: implemented and CI-verified.
+- Cumulative payout adaptedness: implemented and CI-verified.
+- Signed-initial-value absolute moment: implemented and CI-verified.
+- Girsanov-measure absolute moment: implemented and CI-verified.
+- Q value and interval-flow integrability: implemented and CI-verified.
+- Exact absolute discounted-payout integral formula: implemented and CI-verified.
+- All 74 axiom reports from the successful run contain only the standard axioms.
+- Local scratch proofs exist only in `/tmp/mathfinlib-dcf-olean` and are not the basis for the verified CI result.
+
+## 8. Remaining proof obligations
+
+The only main constant-coefficient Brownian obstruction reported for the gains theorem is conditional payout Fubini:
+
+```lean
+hQflowCond : ∀ s u, s ≤ u → u ≤ T →
+  Q[(fun ω => ∫ z in (s : ℝ)..(u : ℝ),
+    Real.exp (-r * z) *
+      (d * gbmValue V₀ μ σ X z.toNNReal ω)) | 𝓕 s] =ᵐ[Q]
+  fun ω => ∫ z in (s : ℝ)..(u : ℝ),
+    d * (Real.exp (-d * (z - (s : ℝ))) *
+      (Real.exp (-r * (s : ℝ)) * gbmValue V₀ μ σ X s ω))
+```
+
+Exact supporting obligations:
+
+- conditional version of `E^Q[V_z | F_s] = exp((r-d)(z-s)) V_s`;
+- restricted-product integrability on `(Q.restrict A).prod (volume.restrict [s,u])`;
+- measurability of the integrated conditional-payout version;
+- integrability of the conditional integrated quantity;
+- suitable conditional-Fubini swap;
+- continuous conditional payout version where required by the general equivalence theorem.
+
+The general common-market theorem also retains independent market, levered-payment, terminal, conditional-version, and fixed-date regularity hypotheses.
+
+The upstream merge failure must be resolved before the merged branch can be CI-verified.
+
+## 9. Relevant library lemmas already identified
+
+- `MeasureTheory.integrable_prod_iff'`
+- `MeasureTheory.Integrable.integral_prod_left`
+- `MeasureTheory.integral_integral_swap`
+- `MeasureTheory.Martingale.condExp_ae_eq`
+- `MeasureTheory.Martingale.setIntegral_eq`
+- `MeasureTheory.Martingale.integrable`
+- `MeasureTheory.ae_restrict_mem`
+- `continuous_real_toNNReal`
+- `measurable_uncurry_of_continuous_of_measurable`
+- `IntervalIntegrable`
+- `ProbabilityTheory.IsPreBrownianReal.eval_zero_ae_eq_zero`
+- `conditional_payment_integral`
+- `discounted_gains_reinvested_martingale`
+- `reinvested_martingale_discounted_gains_emm`
+- `stopped_discounted_gains_iff_reinvested_wealth`
+
+## 10. Failed approaches
+
+- The absolute-moment proof cannot assume `V₀ > 0`; the implemented proof scales a unit-initial-value martingale and handles signed `V₀` through absolute value.
+- Continuity cannot be inferred from `IsFilteredPreBrownian`; that class supplies adaptedness and Brownian laws but not an explicit continuous-path condition.
+- The continuous modification supplied by Mathlib cannot be substituted inside original path integrals without a justified modification identity.
+- No substantial general-purpose extension was added.
+- No conditional-Fubini proof was completed or claimed.
+
+## 11. Smallest next actionable step
+
+Before another proof package, a future assistant should inspect the exact
+`conditional_payment_integral` signature and the exact conditional mean
+identity already supplied by the constructed Q. The first implementation
+step would be to formulate eventwise product integrability for the
+`Q.restrict A` measure and apply existing conditional-Fubini infrastructure.
+It should not proceed to levered drift, WACC, APV, FTE or time-dependent work.
+
+## 12. Uncommitted changes and unresolved Git divergence
+
+- This handover file is the only pending work-package change at creation time.
+- Main worktree HEAD: `55d67b591`.
+- Pushed remote tip: `65cd2038d`.
+- The remote merge is unrelated to this handover and must not be force-resolved.
+- Do not rewrite remote history or open a PR.
+- The handover file should be preserved in the working branch before any future package.
+
+## 13. Work package 0 — repository and verification status (2026-12-25)
+
+This section is the result of a read-only investigation. No dependency,
+source, merge, rebase, force-push, build, or CI operation was performed.
+
+### 13.1 Current local and remote HEAD
+
+- Original/local checkout HEAD:
+  `55d67b591cf4993656bc82c7d0d79b0e9d6d9884`
+- Local HEAD subject:
+  `Record verified GBM payout regularity status`
+- Fetched remote branch:
+  `origin/feat/dcf-continuous`
+- Remote HEAD:
+  `65cd2038dbff4406db37ddfb82f55dbef442a30d`
+- Remote HEAD subject:
+  `Record merged-branch verification blocker`
+- Merge-base with local HEAD and remote HEAD:
+  `e1e33dbe9bc8ffdd182974e82aa18b806367fc89`
+- Exact divergence in `HEAD...origin/feat/dcf-continuous`:
+  `1 commit ahead, 691 commits behind`.
+- The sparse worktree at `/tmp/mathfinlib-dcf-documentation` is detached at
+  remote HEAD `65cd2038d`.
+- The original worktree at `/root/mathfinlib` remains at local HEAD
+  `55d67b591`.
+
+### 13.2 Divergence between worktrees
+
+- Original checkout: local handover/documentation commit
+  `55d67b591` only, which is not the sparse worktree tip.
+- Sparse worktree: remote merge tip plus documentation integration commits,
+  at `65cd2038d`.
+- Merge-base: `e1e33dbe9`.
+- The remote merge containing the upstream changes is
+  `c21ff3b28bc9db8e067fe3253b2b4da2fd4ad892`.
+- The divergence is real Git history divergence, not a worktree-only
+  difference: the original checkout has one post-verified commit and the
+  remote has 691 commits in the opposite direction since the merge-base.
+
+### 13.3 Removal classification
+
+The removals were intentional deletions, not renames or moves.
+
+- Deletion commit:
+  `7a8c4e464a2be9758b767cc893812d23464f705a`
+- Parent commit:
+  `0ad1db4a697afa602f8649e7c031dcc8b9532a5d`
+- Commit title:
+  `State Itô's formula once, on the general theory, and delete the formulas for one Brownian motion on its own filtration`
+- Deleted file:
+  `MathFinLib/Probability/Brownian/Ito/ItoFormulaGBM.lean`
+- Deleted file:
+  `MathFinLib/Probability/Brownian/Ito/ItoFormulaItoProcess.lean`
+- Classification: both are removed in one intentional upstream commit and
+  are not moved to same-name replacement paths.
+- Commit `7a8c4e464` is an ancestor of both
+  `c21ff3b28` and `origin/feat/dcf-continuous`.
+- The commit adds general filtered-Ito infrastructure and deletes many
+  old filtered/GBM/Itô modules, so this is a broad consolidation rather
+  than a two-file rename.
+
+The old `ItoFormulaGBM.lean` exported:
+
+- `ito_formula_expBrownian`
+- `ito_formula_gbm`
+- `discountedGBM_eq_itoIntegral`
+
+The old `ItoFormulaItoProcess.lean` exported:
+
+- `ito_formula_itoProcess`
+
+The remote does not preserve `ito_formula_gbm` under that name.
+
+Relevant replacement declarations at the remote tip are in:
+
+- `MathFinLib/Probability/Brownian/Ito/Filtered/LocalItoFormulaScalar.lean`
+  - `ito_formula_brownian_localItoMod`
+  - `ito_formula_brownian_contDiff`
+  - `ito_formula_brownian_itoProcessCLM`
+- `MathFinLib/Probability/Brownian/Ito/Filtered/CommonItoFormula.lean`
+  - `ito_formula`
+- `MathFinLib/Probability/Brownian/Ito/Filtered/CommonItoLocal.lean`
+  - `ito_formula_localised`
+- `MathFinLib/Probability/Brownian/Ito/Filtered/CommonItoTime.lean`
+  - `ito_formula_at`
+  - `ito_formula_all`
+  - `ito_formula_random_time`
+  - `ito_formula_stopped`
+
+### 13.4 DCF and CI dependencies
+
+Current remote references to the deleted module names are:
+
+- `MathFinLib/Pricing/DCF/Continuous/ConstantCoefficientP.lean:9`
+
+  ```lean
+  import MathFinLib.Probability.Brownian.Ito.ItoFormulaGBM
+  ```
+
+  The same remote file later refers to `ito_formula_gbm` in
+  `gbmValue_relative_drift`.
+
+- `.github/workflows/dcf-continuous.yml:28`
+
+  ```yaml
+  run: lake build MathFinLib.Pricing.ContinuousMarket MathFinLib.Init MathFinLib.Pricing.FTAP.ContinuousFTAP MathFinLib.Pricing.Girsanov MathFinLib.Probability.Brownian.Ito.ItoFormulaGBM
+  ```
+
+  This target does not exist at the remote tip.
+
+In the remote-tip source and workflow search, no additional remaining
+references to `ItoFormulaGBM` or `ItoFormulaItoProcess` were found.
+This means the direct DCF and CI migration is limited to one import,
+one DCF auxiliary proof, and one workflow build target. Other upstream
+files may have been changed as part of the broad consolidation, but they
+are outside the DCF package and were not modified for this investigation.
+
+### 13.5 Smallest proposed resolution
+
+Preferred resolution: migrate the DCF code to the replacement general
+filtered-Ito API. Do not restore the deleted one-Brownian modules merely
+as compatibility files.
+
+Proposed changed files:
+
+1. `MathFinLib/Pricing/DCF/Continuous/ConstantCoefficientP.lean`
+   - replace the deleted import with:
+     `import MathFinLib.Probability.Brownian.Ito.Filtered.LocalItoFormulaScalar`
+   - in `gbmValue_relative_drift`, replace `ito_formula_gbm` with an
+     instantiation of `ito_formula_brownian_itoProcessCLM`
+     for
+     `f(t,x) = V₀ exp((μ-σ²/2)t+σx)`.
+   - adapt the resulting stochastic-integral representation to the exact
+     output form currently used by `gbmValue_relative_drift`.
+   - preserve `gbmValue_relative_drift` if downstream declarations rely on
+     that exact theorem; do not silently delete the declaration.
+
+2. `.github/workflows/dcf-continuous.yml`
+   - remove `MathFinLib.Probability.Brownian.Ito.ItoFormulaGBM` from the
+     pricing-import build command.
+   - optionally replace it with the exact replacement module that hosts
+     the migrated declaration, once that import is known to be sufficient;
+     this should be decided only after source migration.
+
+3. No revert or merge of unrelated upstream development.
+   - no merge, rebase, force-push, or restoration of removed files.
+   - no change to dependency pins or Lean toolchain.
+   - no PR.
+
+Alternative compatibility approach:
+
+- re-add `ItoFormulaGBM.lean` and `ItoFormulaItoProcess.lean` as wrappers
+  around the general filtered-Ito API;
+- retain the old DCF import and old CI target.
+
+This would make the proof migration smaller but would contradict the
+intentional upstream consolidation and would add compatibility modules.
+It is not the preferred smallest resolution.
+
+The preferred migration is smaller in repository architecture, but requires
+an implementation package to prove or adapt `gbmValue_relative_drift`.
+The remaining DCF results do not themselves depend on the deleted theorem
+name except through this one auxiliary declaration and import.
+
+## 14. Work package 1 — conditional payout-flow obligation (2026-12-25)
+
+This is a source-inspection and documentation-only package. No Lean source
+was edited, and no build, dependency restoration, or CI run was performed.
+The target theorem text is identical between local `HEAD` `55d67b591` and
+remote `origin/feat/dcf-continuous` `65cd2038d` for:
+
+- `MathFinLib/Pricing/DCF/Continuous/ConstantCoefficientP.lean`
+- `MathFinLib/Pricing/DCF/Continuous/FiniteLiquidation.lean`
+- `MathFinLib/Pricing/DCF/Continuous/ConditionalPayments.lean`
+
+### 14.1 Complete current Lean statement
+
+Source: `MathFinLib/Pricing/DCF/Continuous/ConstantCoefficientP.lean:444`.
+This is the theorem statement, including every explicit and typeclass
+hypothesis and the conclusion; the proof body is omitted.
+
+```lean
+theorem gbmValue_discounted_gains_isEMM_Q_nonneg
+    {Ω : Type*} {m : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P]
+    {𝓕 : Filtration ℝ≥0 m} [SigmaFiniteFiltration P 𝓕]
+    {X : ℝ≥0 → Ω → ℝ} [IsFilteredPreBrownian X 𝓕 P]
+    (V₀ μ σ d r : ℝ) (hσ : σ ≠ 0) (T : ℝ≥0)
+    (Q : Measure Ω)
+    (hQ : Q = P.withDensity fun ω => ENNReal.ofReal
+      (Real.exp (-((μ - (r - d)) / σ) * X T ω -
+        ((μ - (r - d)) / σ) ^ 2 * (T : ℝ) / 2)))
+    (A : ℝ≥0 → Ω → ℝ)
+    (hAform : ∀ u ω, A u ω = ∫ z in (0 : ℝ)..(u : ℝ),
+      Real.exp (-r * z) * (d * gbmValue V₀ μ σ X z.toNNReal ω))
+    (hAadapt : ∀ s ≤ T, StronglyMeasurable[𝓕 s] (A s))
+    (hAint : ∀ s ≤ T, Integrable (A s) Q)
+    (hQflowPath : ∀ s u, s ≤ u → u ≤ T → ∀ ω,
+      IntervalIntegrable
+        (fun z => Real.exp (-r * z) *
+          (d * gbmValue V₀ μ σ X z.toNNReal ω)) volume (s : ℝ) (u : ℝ))
+    (hQflowInt : ∀ s u, s ≤ u → u ≤ T →
+      Integrable (fun ω => ∫ z in (s : ℝ)..(u : ℝ),
+        Real.exp (-r * z) * (d * gbmValue V₀ μ σ X z.toNNReal ω))
+        Q)
+    (hQflowCond : ∀ s u, s ≤ u → u ≤ T →
+      Q[(fun ω => ∫ z in (s : ℝ)..(u : ℝ),
+        Real.exp (-r * z) * (d * gbmValue V₀ μ σ X z.toNNReal ω)) | 𝓕 s] =ᵐ[Q]
+      fun ω => ∫ z in (s : ℝ)..(u : ℝ),
+        d * (Real.exp (-d * (z - (s : ℝ))) *
+          (Real.exp (-r * (s : ℝ)) * gbmValue V₀ μ σ X s ω))) :
+    IsEMM 𝓕 P
+      (fun u ω => Real.exp (-r * (u : ℝ)) * gbmValue V₀ μ σ X u ω + A u ω)
+      T Q
+```
+
+### 14.2 Exact remaining conditional payout-flow hypothesis
+
+For each pair of nonnegative-real times `s,u` satisfying `s ≤ u ≤ T`, the
+assumption `hQflowCond` is exactly:
+
+```lean
+Q[(fun ω => ∫ z in (s : ℝ)..(u : ℝ),
+  Real.exp (-r * z) *
+    (d * gbmValue V₀ μ σ X z.toNNReal ω)) | 𝓕 s] =ᵐ[Q]
+(fun ω => ∫ z in (s : ℝ)..(u : ℝ),
+  d * (Real.exp (-d * (z - (s : ℝ))) *
+    (Real.exp (-r * (s : ℝ)) * gbmValue V₀ μ σ X s ω)))
+```
+
+The left conditional expectation is of an `Ω → ℝ` random variable under
+the probability measure `Q`, conditioned on the sigma-algebra `𝓕 s`.
+The equality is almost everywhere with respect to `Q`.
+
+In conventional notation, with `V_z = gbmValue V₀ μ σ X z.toNNReal`,
+the obligation is
+
+```math
+E^Q\!\left[
+  \int_s^u e^{-rz}\,d V_z\,dz
+  \,\middle|\,\mathcal F_s
+\right]
+=
+\int_s^u d\,e^{-d(z-s)}e^{-rs}V_s\,dz,
+\qquad 0\le s\le u\le T,
+```
+
+where the left `d` in `d V_z` is the constant payout-yield coefficient,
+not a differential. Equivalently, the integrand is `e^{-rz}(d V_z)`.
+The RHS is an `Ω → ℝ` random variable determined by the time-`s` value.
+
+### 14.3 Exact process, space, measure and time types
+
+- `Ω : Type*`: outcome space.
+- `m : MeasurableSpace Ω`: ambient measurable space.
+- `P Q : Measure Ω`: physical and constructed measures on that same space.
+- `P` has an `IsProbabilityMeasure` instance in the theorem signature.
+- `Q` is explicitly the finite-horizon Girsanov density from `hQ`; the proof
+  obtains its probability instance from the EMM result.
+- `𝓕 : Filtration ℝ≥0 m`: filtration indexed by nonnegative real time.
+- `[SigmaFiniteFiltration P 𝓕]` is assumed.
+- `X : ℝ≥0 → Ω → ℝ`: Brownian process, indexed by nonnegative real time;
+  `[IsFilteredPreBrownian X 𝓕 P]`.
+- `gbmValue V₀ μ σ X : ℝ≥0 → Ω → ℝ`: the same nonnegative-time value
+  process on the same outcome space.
+- `A : ℝ≥0 → Ω → ℝ`: cumulative discounted payout process.
+- `T,s,u : ℝ≥0`. The conditional-flow identity is required for every
+  `s ≤ u ≤ T`.
+- `z : ℝ`: integration variable for deterministic calculus. The occurrence
+  `z.toNNReal` converts nonnegative integration dates to the process index.
+- `volume`: Lebesgue measure on `ℝ`.
+- Each interval integral is a real `intervalIntegral` on `(s:ℝ)..(u:ℝ)`.
+- Conditional expectation syntax
+  `Q[f | 𝓕 s]` is `condExp (𝓕 s) Q f`; its type here is
+  `Ω → ℝ`.
+- The equality notation `=ᵐ[Q]` means equality almost everywhere under `Q`.
+- `hQflowPath` assumes pathwise interval integrability of the discounted
+  payout integrand.
+- `hQflowInt` assumes Q-integrability of the random interval-integral.
+- The displayed theorem still accepts `hQflowCond` as an independent
+  hypothesis; the result does not derive it.
+
+### 14.4 Results already available for an attempted derivation
+
+1. `gbmValue_reinvested_martingale_Q_nonneg`,
+   `ConstantCoefficientP.lean:335`, constructs the same finite-horizon Q.
+   It proves:
+
+   ```lean
+   Martingale
+     (fun u : ℝ≥0 =>
+       (uplift (-(fun _ : ℝ => r)) t ((min u T : ℝ≥0) : ℝ) /
+        uplift (-(fun _ : ℝ => d)) t ((min u T : ℝ≥0) : ℝ)) •
+       gbmValue V₀ μ σ X (min u T))
+     𝓕 Q
+   ```
+
+   and an `IsEMM` conclusion. At `t=0`, exponent simplification gives the
+   stopped reinvested-wealth martingale
+   `u ↦ exp(-(r-d)*((min u T):ℝ))*gbmValue ... (min u T)`.
+
+2. `gbmValue_discounted_gains_isEMM_Q_nonneg` itself derives a value-process
+   martingale `hM` from that Q result before invoking the general
+   `reinvested_martingale_discounted_gains_emm`. For each `s ≤ z ≤ T`, the
+   martingale identity available from
+   `MeasureTheory.Martingale.condExp_ae_eq` is:
+
+   ```math
+   E^Q[e^{-(r-d)z}V_z\mid\mathcal F_s]
+     =e^{-(r-d)s}V_s.
+   ```
+
+   Pulling out the deterministic scalar `e^{-dz}` using
+   `MeasureTheory.condExp_smul` yields the pointwise discounted-flow
+   conditional mean:
+
+   ```math
+   E^Q[e^{-rz}(dV_z)\mid\mathcal F_s]
+     =d\,e^{-d(z-s)}e^{-rs}V_s.
+   ```
+
+   This is the pointwise-in-time identity needed as the `hs` premise of
+   `conditional_payment_integral`; the conditional integral identity itself
+   is not already proved by this pointwise martingale fact.
+
+3. `gbmValue_abs_moment_Q_nonneg`,
+   `ConstantCoefficientP.lean:405`, proves for `s ≤ T`:
+
+   ```math
+   E^Q[|V_s|]=|V_0|e^{(r-d)s}.
+   ```
+
+   It allows signed `V₀`.
+
+4. `gbmValue_flow_joint`, `gbmValue_flow_path`,
+   `gbmValue_payments_adapted`, and
+   `gbmValue_flow_integrable_of_martingale` establish payout measurability,
+   pathwise interval integrability, cumulative-payment adaptedness, and
+   Q-integrability of interval payments under the explicit continuous-path
+   condition and the Q martingale.
+
+5. `gbmValue_flow_integrable_prod`,
+   `ConstantCoefficientP.lean:179`, establishes integrability of the
+   discounted payout integrand on the full product
+   `Q.prod (volume.restrict (Set.Ioc (s:ℝ) (u:ℝ)))`, given its stated
+   absolute-moment and continuity inputs. This is relevant to the
+   event-restricted product premise of the generic conditional-integration
+   theorem. A proof still has to transfer full-product integrability to
+   `(Q.restrict A).prod ν` for every `𝓕 s`-measurable event `A`, and establish
+   the corresponding product integrability for the conditional-mean
+   integrand.
+
+6. `hQflowInt` is derivable in the continuous-path Brownian corollary from
+   `gbmValue_flow_integrable_of_martingale`; it supplies integrability of
+   the integrated left-hand payout. It does not by itself establish the
+   conditional-flow equality.
+
+### 14.5 Existing conditional-integration API
+
+Source: `MathFinLib/Pricing/DCF/Continuous/ConditionalPayments.lean:23`.
+The generic theorem already available is:
+
+```lean
+theorem conditional_payment_integral
+    {Ω : Type*} {I : MeasurableSpace Ω} [m : MeasurableSpace Ω]
+    {Q : Measure Ω} [IsProbabilityMeasure Q]
+    {ν : Measure ℝ} [IsFiniteMeasure ν] (hI : I ≤ m)
+    (x p : ℝ → Ω → ℝ)
+    (hs : ∀ᵐ s ∂ν, Integrable (x s) Q ∧
+      p s =ᵐ[Q] Q[x s | I])
+    (hx : Integrable (fun ω => ∫ s, x s ω ∂ν) Q)
+    (hp : Integrable (fun ω => ∫ s, p s ω ∂ν) Q)
+    (hm : AEStronglyMeasurable[I]
+      (fun ω => ∫ s, p s ω ∂ν) Q)
+    (hprod : ∀ A, MeasurableSet[I] A →
+      Integrable (fun z : Ω × ℝ => x z.2 z.1)
+        ((Q.restrict A).prod ν) ∧
+      Integrable (fun z : Ω × ℝ => p z.2 z.1)
+        ((Q.restrict A).prod ν)) :
+    Q[(fun ω => ∫ s, x s ω ∂ν) | I] =ᵐ[Q]
+      fun ω => ∫ s, p s ω ∂ν
+```
+
+For a fixed `s ≤ u`, the intended specialization is:
+
+```lean
+I := 𝓕 s
+ν := volume.restrict (Set.Ioc (s : ℝ) (u : ℝ))
+x z ω := Real.exp (-r * z) *
+  (d * gbmValue V₀ μ σ X z.toNNReal ω)
+p z ω := d *
+  (Real.exp (-d * (z - (s : ℝ))) *
+    (Real.exp (-r * (s : ℝ)) * gbmValue V₀ μ σ X s ω))
+```
+
+Since `s ≤ u`, interval integration from `s` to `u` agrees with integration
+against `volume.restrict (Set.Ioc (s:ℝ) (u:ℝ))`. This `ν` is finite.
+The generic theorem assumes `I ≤ m`, which is supplied by the filtration
+property `𝓕 s ≤ m`.
+
+The helper uses eventwise restricted-product Fubini: for every event `A`
+measurable in `I`, it swaps the time and probability integrals under
+`(Q.restrict A).prod ν`, then uses `setIntegral_condExp`.
+Its documentation explicitly states that the measurability of the
+integrated conditional version is assumed rather than inferred from
+pointwise versions.
+
+The underlying Mathlib theorem used for the swap is
+`MeasureTheory.integral_integral_swap` in
+`Mathlib/MeasureTheory/Integral/Prod.lean:481`:
+
+```lean
+theorem integral_integral_swap ⦃f : α → β → E⦄
+    (hf : Integrable (uncurry f) (μ.prod ν)) :
+    ∫ x, ∫ y, f x y ∂ν ∂μ =
+      ∫ y, ∫ x, f x y ∂μ ∂ν
+```
+
+The interval-specific variant immediately below it assumes integrability on
+`(volume.restrict (Set.uIoc a b)).prod μ`.
+The conditional expectation identity available from a martingale is
+`MeasureTheory.Martingale.condExp_ae_eq` in
+`Mathlib/Probability/Martingale/Basic.lean:91`. Deterministic scalar
+pull-out is `MeasureTheory.condExp_smul` in
+`Mathlib/MeasureTheory/Function/ConditionalExpectation/Basic.lean:314`.
+
+### 14.6 Mathematical obligation versus missing library result
+
+The remaining task is a mathematical instantiation/proof obligation:
+
+- obtain the pointwise conditional payout identity for `ν`-almost every
+  integration time from the stopped Q reinvested-wealth martingale;
+- establish `hx`, `hp`, and `hm` for the chosen conditional-payments
+  integrand;
+- establish both restricted-product integrability statements for every
+  `𝓕 s`-measurable event;
+- instantiate `conditional_payment_integral`, then identify its interval
+  integrals with the displayed `hQflowCond`.
+
+There is no missing general-purpose conditional-Fubini library theorem:
+`conditional_payment_integral` and Mathlib's product integral swap already
+provide the required mechanism under explicit hypotheses. No theorem has
+yet been supplied that packages the complete GBM-specific instantiation,
+and not all its premises have yet been discharged in a formal proof. This
+is a missing specialized proof, not evidence that the general Lean library
+lacks conditional Fubini.
+
+No attempt to solve this obligation was made in this work package.

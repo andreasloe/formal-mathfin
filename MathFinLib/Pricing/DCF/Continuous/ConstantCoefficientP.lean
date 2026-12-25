@@ -267,6 +267,42 @@ theorem gbmValue_reinvested_martingale_Q_nonneg
               rw [Real.exp_add]
               ring
 
+/-- The constructed Q has the GBM absolute first moment for any signed
+initial value and any date in the finite horizon. -/
+theorem gbmValue_abs_moment_Q_nonneg
+    {Ω : Type*} {m : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P]
+    {𝓕 : Filtration ℝ≥0 m} [SigmaFiniteFiltration P 𝓕]
+    {X : ℝ≥0 → Ω → ℝ} [IsFilteredPreBrownian X 𝓕 P]
+    (V₀ μ σ d r : ℝ) (hσ : σ ≠ 0) {T s : ℝ≥0} (hs : s ≤ T) :
+    let Q := P.withDensity fun ω => ENNReal.ofReal
+      (Real.exp (-((μ - (r - d)) / σ) * X T ω -
+        ((μ - (r - d)) / σ) ^ 2 * (T : ℝ) / 2))
+    (∫ ω, |gbmValue V₀ μ σ X s ω| ∂Q) =
+      |V₀| * Real.exp ((r - d) * (s : ℝ)) := by
+  let Q : Measure Ω := P.withDensity fun ω => ENNReal.ofReal
+    (Real.exp (-((μ - (r - d)) / σ) * X T ω -
+      ((μ - (r - d)) / σ) ^ 2 * (T : ℝ) / 2))
+  have hq := gbmValue_reinvested_martingale_Q_nonneg
+    (P := P) (𝓕 := 𝓕) (X := X) 1 μ σ d r 0 hσ T
+  letI : IsProbabilityMeasure Q := hq.1.isProb
+  have hX0 : ∀ᵐ ω ∂P, X 0 ω = 0 :=
+    (IsFilteredPreBrownian.toIsPreBrownianReal (X := X) (𝓕 := 𝓕)
+      (P := P)).eval_zero_ae_eq_zero
+  have hX0Q : ∀ᵐ ω ∂Q, X 0 ω = 0 :=
+    (withDensity_absolutelyContinuous P _).ae_le hX0
+  have hM : Martingale (fun u : ℝ≥0 => fun ω =>
+      Real.exp (-(r - d) * ((min u T : ℝ≥0) : ℝ)) *
+        gbmValue 1 μ σ X (min u T) ω) 𝓕 Q := by
+    convert hq.2 using 1
+    funext u ω
+    rw [uplift_neg_const r 0 ((min u T : ℝ≥0) : ℝ),
+      uplift_neg_const d 0 ((min u T : ℝ≥0) : ℝ)]
+    simp only [Pi.smul_apply, smul_eq_mul]
+    rw [← Real.exp_sub]
+    congr 1
+    ring
+  exact gbmValue_abs_moment_of_martingale V₀ μ σ (r - d) hs hX0Q hM
+
 /-- The Girsanov-constructed Q makes the unlevered discounted gains a true
 martingale provided the cumulative payout has the stated pathwise and
 conditional-integrability properties. The remaining conditional-flow
@@ -403,8 +439,9 @@ theorem gbmValue_discounted_gains_isEMM_Q_nonneg
     hAincrement hQflowInt hQflowCond
 
 /-- With continuous Brownian paths, payout adaptedness and pathwise
-integrability follow from the model. The remaining integrability and
-conditional-flow premises are stated explicitly. -/
+integrability follow from the model, while interval-flow integrability
+implies cumulative-payment integrability. The remaining interval-flow
+integrability and conditional-flow premises are stated explicitly. -/
 theorem gbmValue_discounted_gains_isEMM_Q_of_continuous_paths
     {Ω : Type*} {m : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P]
     {𝓕 : Filtration ℝ≥0 m} [SigmaFiniteFiltration P 𝓕]
@@ -418,7 +455,6 @@ theorem gbmValue_discounted_gains_isEMM_Q_of_continuous_paths
     (A : ℝ≥0 → Ω → ℝ)
     (hAform : ∀ u ω, A u ω = ∫ z in (0 : ℝ)..(u : ℝ),
       Real.exp (-r * z) * (d * gbmValue V₀ μ σ X z.toNNReal ω))
-    (hAint : ∀ s ≤ T, Integrable (A s) Q)
     (hQflowInt : ∀ s u, s ≤ u → u ≤ T →
       Integrable (fun ω => ∫ z in (s : ℝ)..(u : ℝ),
         Real.exp (-r * z) * (d * gbmValue V₀ μ σ X z.toNNReal ω)) Q)
@@ -445,6 +481,13 @@ theorem gbmValue_discounted_gains_isEMM_Q_of_continuous_paths
           (d * gbmValue V₀ μ σ X z.toNNReal ω)) volume (s : ℝ) (u : ℝ) := by
     intro s u _ _ ω
     exact gbmValue_flow_path hXc V₀ μ σ d r (s : ℝ) (u : ℝ) ω
+  have hAint : ∀ s ≤ T, Integrable (A s) Q := by
+    intro s hs
+    have heq : A s = fun ω => ∫ z in (0 : ℝ)..(s : ℝ),
+        Real.exp (-r * z) * (d * gbmValue V₀ μ σ X z.toNNReal ω) :=
+      funext (hAform s)
+    rw [heq]
+    simpa only [NNReal.coe_zero] using hQflowInt 0 s bot_le hs
   exact gbmValue_discounted_gains_isEMM_Q_nonneg V₀ μ σ d r hσ T Q hQ A
     hAform hAadapt hAint hQflowPath hQflowInt hQflowCond
 
@@ -489,6 +532,7 @@ end MathFinLib.DCF.ContinuousTCF
 #print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_abs_moment_of_martingale
 #print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_reinvested_martingale
 #print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_reinvested_martingale_Q_nonneg
+#print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_abs_moment_Q_nonneg
 #print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_discounted_gains_isEMM_Q_nonneg
 #print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_discounted_gains_isEMM_Q_of_continuous_paths
 #print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_relative_drift

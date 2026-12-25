@@ -626,16 +626,18 @@ For an explicitly continuous version of the Brownian paths,
 `gbmValue_payments_adapted` proves adaptedness of cumulative payments.
 The continuous-path corollary
 `gbmValue_discounted_gains_isEMM_Q_of_continuous_paths` uses the last two
-facts but still assumes Q-integrability of payments and interval flows and
-the conditional payout-flow identity. `IsFilteredPreBrownian` alone does not
+facts and obtains cumulative-payment integrability from interval-flow
+integrability. It still assumes Q-integrability of interval flows and the
+conditional payout-flow identity. `IsFilteredPreBrownian` alone does not
 assert path continuity; its continuous modification cannot automatically be
 substituted inside path integrals of the original process.
 `gbmValue_abs_moment_of_martingale` establishes
 $E^Q|V_s|=|V_0|e^{\rho s}$ for $s\le T$, for arbitrary signed $V_0$, given
 the unit-initial-value discounted martingale and $X_0=0$ Q-almost surely.
-Applying that lemma to the constructed Q and deriving product integrability
-and conditional Fubini remain open. The new declarations have been checked
-locally only in an isolated proof harness; full-module CI is pending.
+`gbmValue_abs_moment_Q_nonneg` applies it to the Girsanov-constructed Q.
+Product integrability and conditional Fubini remain open. The new proof
+arguments have been checked locally only in an isolated harness;
+full-module CI is pending.
 
 **Nonnegative-time interface.**
 `FiniteLiquidation.lean` adds `discounted_price_nnreal`,

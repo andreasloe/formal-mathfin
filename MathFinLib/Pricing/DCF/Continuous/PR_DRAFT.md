@@ -162,9 +162,10 @@ The current proof sequence and status are:
   increment. Joint measurability, pathwise interval integrability and
   cumulative-payment adaptedness have isolated local proofs; the corollary
   and full module await CI. `IsFilteredPreBrownian` does not itself assert
-  continuous paths. The absolute-moment lemma allows signed initial value,
-  but its application to the constructed Q, Q-integrability of payment
-  flows and conditional Fubini remain open.
+  continuous paths. The absolute-moment argument for the constructed Q
+  allows signed initial value. Cumulative-payment integrability follows
+  from interval-flow integrability, but proving interval-flow integrability
+  from the model and establishing conditional Fubini remain open.
 - [x] Connect the common-market gains theorem to a constant-coefficient
   economic specialization, including the fixed-date formula with explicit
   `τ*r*l`; its valuation proof compiled in CI run `51754485661`. The P-side

@@ -2018,6 +2018,84 @@ No conditional payout-flow proof was attempted in work package 1.
 
 - Work package 1 changes only `DCF_HANDOVER.md`.
 - No Lean source, workflow, dependency, toolchain, or CI change is made.
+
+## 21. Work package 2a — Restore `ConstantCoefficientP` compatibility
+
+Status: implementation in progress at `ef58dde52a5c766bf8660e609c8ee0a27228132b`.
+No source changes had been made at the start of this package. The only active
+work package objective is to expose the current Mathlib and Brownian
+filtration declarations used by `ConstantCoefficientP.lean`.
+
+### 21.1 Minimal compatibility change
+
+The smallest source change is to:
+
+```lean
+import Mathlib
+```
+
+and replace the obsolete open line
+
+```lean
+open MeasureTheory ProbabilityTheory MathFinLib.ItoIntegralCLM
+```
+
+with
+
+```lean
+open MeasureTheory ProbabilityTheory
+```
+
+This removes the nonexistent namespace without restoring
+`ito_formula_gbm`, `gbmValue_relative_drift`, or any additional declaration.
+It retains `Filtration`, `StronglyAdapted`, `volume.restrict`, and
+`measurable_uncurry_of_continuous_of_measurable` through the current
+Mathlib/MeasureTheory infrastructure. The existing
+`natFiltration` and `trimMeasureT` opens remain because they are
+already used by this file and its imports.
+
+This package does not edit the conditional payout-flow hypothesis and does
+not introduce an economic assumption or a general library extension.
+
+### 21.2 Implementation completed
+
+The source change was made exactly as planned:
+
+- `import Mathlib` was added.
+- The obsolete
+  `open MeasureTheory ProbabilityTheory MathFinLib.ItoIntegralCLM`
+  line was replaced by
+  `open MeasureTheory ProbabilityTheory`.
+- No `gbmValue_relative_drift` declaration was restored.
+- No conditional payout-flow declaration or hypothesis was changed.
+- No workflow file changed.
+
+### 21.3 Targeted verification result
+
+One targeted verification was attempted at local HEAD
+`ef58dde52a5c766bf8660e609c8ee0a27228132b` after the source edit.
+It did not reach the compatibility changes in
+`ConstantCoefficientP.lean`: the sparse worktree could not resolve the
+relative module `FiniteLiquidation` through `lake env lean`.
+
+Exact first error:
+
+```text
+unknown module prefix 'FiniteLiquidation'
+```
+
+The source file `FiniteLiquidation.lean` was restored to the sparse
+worktree, but Lake still reported that no `FiniteLiquidation.olean` or
+module directory was available in the search path. No repository build
+artifact was modified, and no further repeated compilation was attempted.
+
+Therefore this package has a source compatibility edit but no successful
+local compilation result. The existing GitHub Actions workflow may verify
+the source on a complete checkout, but no CI run was launched in this work
+package.
+
+No substantial mathematical proof, general library extension, or additional
+economic assumption was required for the applied import/namespace edit.
 - Correct repository URL:
   `https://github.com/andreasloe/formal-mathfin`
 - DCF run 51786273666 and commit 79e82b15b are recorded.

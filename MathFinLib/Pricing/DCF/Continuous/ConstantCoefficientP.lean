@@ -6,6 +6,7 @@ Authors: Andreas Löffler
 import FiniteLiquidation
 import MathFinLib.Pricing.FTAP.ContinuousFTAP
 import MathFinLib.Pricing.Girsanov
+import Mathlib
 
 /-!
 # Constant-coefficient P-side reinvested-wealth martingale
@@ -23,7 +24,7 @@ remain real-valued. The stopped process equals the pre-distribution value at
 
 open MathFinLib.ItoIntegralL2 (natFiltration)
 open MathFinLib.FilteredIto.CommonPredictable (trimMeasureT)
-open MeasureTheory ProbabilityTheory MathFinLib.ItoIntegralCLM
+open MeasureTheory ProbabilityTheory
 open scoped NNReal
 noncomputable section
 

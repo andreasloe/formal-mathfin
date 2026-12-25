@@ -43,14 +43,14 @@ The current sources contain proofs of the following conditional results:
 
 - ContinuousGains and ConditionalPayments: cutoff valuation from discounted gains, conditional Fubini, and the conditional mean differential equation under integrability and continuous-version hypotheses.
 - TCFFromGains: the adjusted risk-neutral cutoff from the gains equation, including real-time variants on a general filtered probability space.
-- FiniteLiquidation: the current local compile of `FiniteLiquidation.lean` verifies the stopped discounted-gains/reinvested-wealth equivalence and the revised `finite_liquidation_from_gains_nnreal` interface. The latter assumes a common Q for both firms' discounted gains, retains the P-side wealth martingale, and derives the Q-side unlevered wealth martingale under explicit regularity conditions. The all-files workflow for this increment is pending.
+- FiniteLiquidation: the current local compile verifies the stopped discounted-gains/reinvested-wealth equivalence and the revised `finite_liquidation_from_gains_nnreal` interface. Workflow run `51769432425` compiled all eight files and checked the axiom reports. The valuation theorem assumes a common Q for both firms' discounted gains, retains the P-side wealth martingale, and derives the Q-side unlevered wealth martingale under explicit regularity conditions.
 - ConstantCoefficientP: the constant-coefficient P-side and finite-horizon Q-side proofs use the same nonnegative-time value process and compiled in the same CI run.
 - ContinuousTCF and FiniteLiquidation: scalar TCF and WACC cost adjustments under the stated drift and payout hypotheses.
 - TCFUniqueness: the infinite-horizon uniqueness and transversality analysis.
 
 `stopped_discounted_gains_iff_reinvested_wealth` proves both directions under explicit adaptedness, integrability, payout-increment and conditional-integration assumptions. The reverse direction currently assumes the conditional payout-flow identity directly; deriving it from product-integrability hypotheses using `conditional_payment_integral` remains open. `gbmValue_discounted_gains_isEMM_Q_nonneg` connects the Girsanov-constructed Q to the unlevered gains EMM, conditional on its stated flow and integrability conditions. This is not a common EMM construction for the levered firm. `finite_liquidation_from_gains_nnreal` retains the common gains EMM, P-side wealth martingale, common terminal payment and valuation regularity conditions. Process-level drift relations, levered P-side TCF valuation including liquidation, APV and FTE are future work. The scalar zero-terminal-value theorem is a separate special case. The short-period limit concerns rates, not processes.
 
-See [README.md](README.md), especially Section 8, for the mathematical inventory. CI run `51754485661` compiled the previous revision; the current all-files workflow and Brownian application axiom report remain pending.
+See [README.md](README.md), especially Section 8, for the mathematical inventory. Workflow run `51769432425` compiled the current eight research files and reported only `propext`, `Classical.choice` and `Quot.sound` for the new declarations.
 
 ## Completion plan — internal, not part of the proposed PR text
 
@@ -188,7 +188,7 @@ Do not begin APV or FTE development as part of this stage.
 
 - [ ] Check whether the explicit continuous unlevered conditional versions supplied by `discounted_price` can discharge `hp`, `hq` and their part of `hc`, while retaining the separate Fubini and levered-version conditions.
 - [x] The existing real-indexed `finite_liquidation_from_gains` derives the adjusted Q-cutoff from discounted gains and conditional integration.
-- [x] Prior CI run `51754485661` compiled `finite_liquidation_from_gains_nnreal`. The current local compile confirms its revised Q-side wealth derivation and axiom list; the complete current workflow is pending.
+- [x] Workflow run `51769432425` compiled and axiom-checked `finite_liquidation_from_gains_nnreal`, the martingale-equivalence declarations and the Brownian gains bridge.
 - [ ] Model the terminal distribution explicitly and justify the process-level deterministic value ratio and drift relation.
 - [ ] Keep the deterministic unlevered payout yield as an explicit assumption of the main model; distinguish its motivation from a formal derivation.
 - [ ] For the conventional single-exponential WACC expression, establish interval integrability of k and b or retain the separate factors in the formal statement.

@@ -2,7 +2,7 @@
 
 We study discounted cash flow valuation in continuous time under market-value financing. The main model has finite lifetime, a common liquidation payment and deterministic unlevered payout yield. We distinguish assumptions about the market from conclusions of the valuation argument.
 
-**Current status.** The prior CI run `51754485661` compiled all eight continuous DCF research files with only `propext`, `Classical.choice` and `Quot.sound`. The current increment locally compiles `FiniteLiquidation.lean` and adds a stopped equivalence between discounted gains and reinvested wealth; the Brownian gains application and full workflow check are pending. `finite_liquidation_from_gains_nnreal` assumes one common Q is an EMM for both firms' discounted gains, derives the unlevered Q reinvested-wealth martingale from the unlevered gains EMM, and retains the P-side wealth martingale and explicit regularity conditions. No market completeness or uniqueness is assumed. APV and FTE remain out of scope. See Section 8 for dependencies and open steps.
+**Current status.** Workflow run `51769432425` compiled all eight continuous DCF research files and checked their axiom reports; the new declarations depend only on `propext`, `Classical.choice` and `Quot.sound`. The current increment locally compiles `FiniteLiquidation.lean` and proves a stopped equivalence between discounted gains and reinvested wealth. `finite_liquidation_from_gains_nnreal` assumes one common Q is an EMM for both firms' discounted gains, derives the unlevered Q reinvested-wealth martingale from the unlevered gains EMM, and retains the P-side wealth martingale and explicit regularity conditions. The Brownian gains bridge compiles but its conditional-flow and integrability conditions remain premises. No market completeness or uniqueness is assumed. APV and FTE remain out of scope. See Section 8 for dependencies and open steps.
 
 [Work plan](PR_DRAFT.md) · [Research notes](PaperNotes.md). This is a separate development from the merged discrete-time theory. The workflow checks the eight research files and their pricing imports, not a fresh build of the entire repository.
 
@@ -615,9 +615,10 @@ measurable space. `gbmValue_relative_drift` reuses `ito_formula_gbm`.
 to this same Q, value process and filtration, provided the cumulative
 payments are adapted and integrable and the pathwise and conditional flow
 conditions hold. The pathwise cumulative-payment increment is derived from
-the integral representation. The conditional flow identity and remaining
-integrability/measurability premises are not yet discharged from the GBM
-model. This does not establish a levered-firm gains EMM or a common EMM.
+the integral representation. The theorem compiles and is axiom-checked;
+the conditional flow identity and remaining integrability/measurability
+premises are not yet discharged from the GBM model. This does not establish
+a levered-firm gains EMM or a common EMM.
 
 **Nonnegative-time interface.**
 `FiniteLiquidation.lean` adds `discounted_price_nnreal`,
@@ -628,8 +629,8 @@ reinvested-wealth martingale as a separate premise, and derives the stopped
 Q-side unlevered wealth martingale using the new equivalence and explicit
 regularity hypotheses. It states the finite-horizon result using `ℝ≥0`
 values and filtrations; conditional versions and deterministic integrals
-remain real-indexed. The prior CI run compiled the files before this
-increment; the current full workflow is pending. The
+remain real-indexed. Workflow run `51769432425` compiled the eight files and
+checked their axiom reports. The
 finite-horizon P/Q GBM results do not by themselves discharge the general
 conditional-integration, measurability, integrability, and continuous-version
 conditions. The new constant-coefficient theorem states the payout formula
@@ -816,10 +817,10 @@ reinvested-wealth martingale is derived from its gains EMM under the
 regularity conditions above. The conclusion is at one fixed date,
 Q-almost surely.
 
-**Verification status.** CI run `51754485661` compiled the previous
-revision. The current `FiniteLiquidation.lean` compile and axiom reports
-succeed locally; the Brownian application and all-eight-file workflow have
-not yet passed on this increment. The theorem retains explicit
+**Verification status.** CI run `51769432425` compiled and axiom-checked
+all eight research files, including the new Brownian bridge. The new
+declarations depend only on `propext`, `Classical.choice` and `Quot.sound`.
+The theorem retains explicit
 conditional-integrability, measurability, continuous-version and
 true-martingale hypotheses. A simultaneous process identity requires an
 additional common-version argument. Positivity for signed payout rates is

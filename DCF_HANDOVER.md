@@ -2556,3 +2556,153 @@ Per the bounded stopping rule, no further proof attempt or CI retry was
 made. The fixed-date lemma and its axiom-report entry were removed from
 the source; this return commit restores the previously verified
 source state. The conditional payout-flow identity remains unimplemented.
+
+#### 24.3.1 Exact failed Lean proof preserved verbatim
+
+The implementation attempt was:
+
+```lean
+/-- Fixed-date conditional means of a constant-coefficient GBM value under
+the reinvested-wealth unit martingale. No positivity of `V₀` is assumed. -/
+theorem gbmValue_conditional_mean_Q_nonneg
+    {Ω : Type*} {m : MeasurableSpace Ω} {Q : Measure Ω}
+    [IsProbabilityMeasure Q] {F : Filtration ℝ≥0 m}
+    {X : ℝ≥0 → Ω → ℝ} (V₀ μ σ d r : ℝ) {T s u : ℝ≥0}
+    (hsu : s ≤ u) (huT : u ≤ T)
+    (hM : Martingale
+      (fun v : ℝ≥0 => fun ω =>
+        Real.exp (-(r-d) * ((min v T : ℝ≥0) : ℝ)) *
+          gbmValue 1 μ σ X (min v T) ω) F Q) :
+    Q[gbmValue V₀ μ σ X u | F s] =ᵐ[Q]
+      fun ω => Real.exp ((r-d) * ((u : ℝ)-(s : ℝ))) *
+        gbmValue V₀ μ σ X s ω := by
+  have hsT : s ≤ T := hsu.trans huT
+  have hu : (min u T : ℝ≥0) = u := min_eq_left huT
+  have hs : (min s T : ℝ≥0) = s := min_eq_left hsT
+  have hcond := hM.condExp_ae_eq hsu
+  simp only [hu, hs] at hcond
+  have hpull : Q[(fun ω =>
+      Real.exp (-((r-d)*(u : ℝ))) *
+        gbmValue 1 μ σ X u ω) | F s] =ᵐ[Q]
+      fun ω => Real.exp (-((r-d)*(u : ℝ))) *
+        Q[gbmValue 1 μ σ X u | F s] ω :=
+    condExp_smul (μ := Q) (Real.exp (-((r-d)*(u : ℝ))))
+      (gbmValue 1 μ σ X u) (F s)
+  have hunit :
+      Q[gbmValue 1 μ σ X u | F s] =ᵐ[Q]
+        fun ω => Real.exp ((r-d)*((u : ℝ)-(s : ℝ))) *
+          gbmValue 1 μ σ X s ω := by
+    filter_upwards [hcond, hpull] with ω hc hp
+    calc
+      Q[gbmValue 1 μ σ X u | F s] ω
+        = Real.exp ((r-d)*(u : ℝ)) *
+            (Real.exp (-((r-d)*(u : ℝ))) *
+              Q[gbmValue 1 μ σ X u | F s] ω) := by
+                rw [show Real.exp ((r-d)*(u : ℝ)) *
+                    Real.exp (-((r-d)*(u : ℝ))) = 1 by
+                  rw [← Real.exp_add,
+                    show (r-d)*(u:ℝ)+-((r-d)*(u:ℝ))=0 by ring,
+                    Real.exp_zero]
+                  ring]
+      _ = Real.exp ((r-d)*(u : ℝ)) *
+            (Real.exp (-((r-d)*(s : ℝ))) *
+              gbmValue 1 μ σ X s ω) := by rw [hp, hc]
+      _ = Real.exp ((r-d)*((u : ℝ)-(s : ℝ))) *
+            gbmValue 1 μ σ X s ω := by
+              rw [Real.exp_add]
+              congr 1
+              ring
+  have hsmul := condExp_smul (μ := Q) (V₀)
+    (gbmValue 1 μ σ X u) (F s)
+  have hgbm : gbmValue V₀ μ σ X u =
+      fun ω => V₀ * gbmValue 1 μ σ X u ω := by
+    funext ω
+    simp [gbmValue]
+  calc
+    Q[gbmValue V₀ μ σ X u | F s]
+      =ᵐ[Q] V₀ • Q[gbmValue 1 μ σ X u | F s] :=
+        (condExp_congr_ae hgbm).trans hsmul.symm
+    _ =ᵐ[Q] fun ω => V₀ *
+        (Real.exp ((r-d)*((u:ℝ)-(s:ℝ))) *
+          gbmValue 1 μ σ X s ω) := hunit.const_mul V₀
+    _ =ᵐ[Q] fun ω => Real.exp ((r-d)*((u:ℝ)-(s:ℝ))) *
+        gbmValue V₀ μ σ X s ω := by
+          filter_upwards with ω
+          simp [gbmValue]
+          ring
+```
+
+## 25. Work package 3b.1 — Correct fixed-date conditional mean
+
+### 25.1 Diagnosis
+
+The previous proof failed by introducing a redundant unit-value conditional
+calculation around `condExp_smul`. The exact `hcond` already has the
+right discounted unit martingale shape:
+
+```lean
+Q[(fun ω => exp(-(r-d)*u*? ) * gbmValue 1 ... u ω) | F s]
+  = exp(-(r-d)*s) * gbmValue 1 ... s
+```
+
+The more reliable route is the specialization already proved in
+`FiniteLiquidation.lean:423–460`:
+
+1. Use `hM.condExp_ae_eq hsu` to obtain the discounted unit conditional mean.
+2. Rewrite `gbmValue 1 u` as a deterministic scalar times that discounted
+   unit process with `condExp_smul`.
+3. Combine the two event-wise equalities and pull out `V₀` with
+   `condExp_smul`.
+
+This avoids the failed construction that tried to identify
+`Q[gbmValue 1 u |F s]` by multiplying the discounted conditional expectation
+by an inverse exponential and then using `condExp_congr_ae`.
+
+### 25.2 Implementation in this work package
+
+The corrected declaration specializes the existing pattern and retains the
+signed initial value. It is inserted next to
+`gbmValue_reinvested_martingale_Q_nonneg`.
+
+## 26. Work package 3b.1 — Corrected fixed-date conditional mean
+
+### 26.1 Source status
+
+The corrected `gbmValue_conditional_mean_Q_nonneg` implementation follows
+the exact pattern in `FiniteLiquidation.lean:423–460`:
+
+1. Obtain
+   \[
+   Q[e^{-ρu}V^1_u\mid F_s]
+   =e^{-ρs}V^1_s
+   \]
+   by specializing `hM.condExp_ae_eq hsu`.
+2. Rewrite
+   `V^1_u = exp(ρu) • exp(-ρu)V^1_u`.
+3. Apply `condExp_smul` at scalar `exp(ρu)`.
+4. Combine pointwise with `hMcond` and exponential algebra.
+5. Use `gbmValue V₀ = V₀ * gbmValue 1` and
+   `condExp_smul V₀` for arbitrary signed `V₀`.
+
+The old attempted proof used a separate inverse-scaling construction and
+was not specialized to the established lemma pattern. The corrected proof
+does not use that construction.
+
+### 26.2 Preservation
+
+- The conditional payout-flow wrapper is not implemented.
+- `gbmValue_discounted_gains_isEMM_Q_nonneg` is unchanged.
+- No process-level proportionality or levered dynamics is added.
+- No positivity assumption or general-purpose library extension is used.
+- No upstream or discrete-time DCF file is modified.
+
+The source is currently unverified after this implementation and will receive
+at most one concrete verification attempt under this work package.
+
+The proof contains only:
+
+- `hM.condExp_ae_eq`;
+- `condExp_smul`;
+- `condExp_congr_ae`;
+- `Real.exp_add` and ring algebra;
+- no positivity or new measure assumption.

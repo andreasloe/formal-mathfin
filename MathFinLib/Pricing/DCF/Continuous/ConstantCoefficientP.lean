@@ -216,7 +216,7 @@ theorem gbmValue_discounted_gains_isEMM_Q_nonneg
       (fun u ω => V₀ * Real.exp
         ((μ - ρ - σ ^ 2 / 2) * (u : ℝ) + σ * X u ω)) T Q := by
     rw [hQ]
-        simpa [ρ] using hq.1
+    simpa [ρ] using hq.1
   have hM : Martingale
       (fun u : ℝ≥0 => fun ω =>
         Real.exp (-ρ * ((min u T : ℝ≥0) : ℝ)) * V (min u T) ω) 𝓕 Q := by

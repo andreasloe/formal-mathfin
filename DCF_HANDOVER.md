@@ -812,18 +812,17 @@ changed, no build or CI was run, and no proof was attempted.
 
 ### 17.1 Refs inspected
 
-- Current upstream `formal-applied-math/mathfinlib/main`:
-  `fddf6a255053c5fe99b3c03f35d20bea0bd52a88`
+- Current authoritative upstream `formal-applied-math/mathfinlib/main`:
+  `01eb42bab7bf56bebcf56877094f72120dc58a34`
 - Current pushed `feat/dcf-continuous` before this documentation update:
   `19033432db0b9c278e1eeed237192004ba955e2a`
-- Upstream is an ancestor of the DCF branch: `0` commits behind, `1073`
-  commits ahead in the fetched Git graph.
+- Upstream is an ancestor of the DCF branch: `0` commits behind, `102`
+  commits ahead at that branch tip.
 - The deleted old theorem was inspected at parent of deletion commit
   `7a8c4e464a2be9758b767cc893812d23464f705a`.
-- The intermediate upstream snapshot `01eb42bab7bf56bebcf56877094f72120dc58a34`
-  contained `ito_formula_brownian_itoProcessCLM`. That declaration is absent
-  from the current authoritative `main`; the current module instead exposes
-  `ito_formula_brownian_localItoMod`, described in Section 17.10.
+- `origin/main` on the fork was at
+  `fddf6a255053c5fe99b3c03f35d20bea0bd52a88`; it is not the authoritative
+  upstream ref.
 - The full `origin/main...origin/feat/dcf-continuous` diff has 963 changed
   paths. Within `MathFinLib/Pricing/DCF/`, the only changes are 12 added files
   under `Continuous/`; no discrete-time DCF path is added, removed, or
@@ -882,14 +881,12 @@ theorem ito_formula_gbm (hBmeas : ∀ t, Measurable (B t))
               ∂ItoIntegralL2.timeMeasure)
 ```
 
-### 17.4 Intermediate replacement declaration (not current main)
+### 17.4 Replacement declaration on authoritative upstream `main`
 
 Source:
 `MathFinLib/Probability/Brownian/Ito/Filtered/LocalItoFormulaScalar.lean:220`
-at upstream commit
-`01eb42bab7bf56bebcf56877094f72120dc58a34`. This is the exact interim API
-that motivated this migration package, but it is no longer declared by the
-current upstream module. Its contextual variables are:
+at authoritative upstream commit
+`01eb42bab7bf56bebcf56877094f72120dc58a34`. Its contextual variables are:
 
 ```lean
 variable {Ω : Type*} [mΩ : MeasurableSpace Ω]
@@ -984,7 +981,7 @@ needs the fixed endpoint `T`.
 
 ### 17.6 Regularity / growth premises
 
-The interim L² API in Section 17.4 adds the exponential-growth premise for
+The L² API in Section 17.4 adds the exponential-growth premise for
 `f_x`, which is not an additional economic assumption. For `0 ≤ t ≤ T`, a
 valid bound is
 
@@ -1007,19 +1004,18 @@ consequences of differentiability/continuity of `Real.exp` and
 multiplication. The existing assumptions already supply a probability
 measure, measurable Brownian sections, and continuous paths. The measurable
 sections also induce the filtered Brownian instance for
-`natFiltration hXmeas`. The current upstream local-integral theorem has a
-different hypothesis profile; see Section 17.10.
+`natFiltration hXmeas`.
 
 ### 17.7 Stochastic-integral API adaptation
 
-The interim replacement formula concludes with
+The replacement formula concludes with
 `itoProcessCLM hB T t gfx`, while the old result returns a terminal integral.
-At the historical 01eb snapshot, upstream provided the endpoint bridge:
+Upstream provides the endpoint bridge:
 
 ```lean
 theorem itoProcessCLM_terminal_eq (T : ℝ≥0)
     (φ : Lp ℝ 2 (trimMeasureT (μ := μ) T ℱ)) :
-    itoProcessCLM hB T T φ = itoIntegralCLM hB T φ
+    itoProcessCLM hB T T φ = itoIntegralCLMT hB T φ
 ```
 
 The current source location is
@@ -1040,17 +1036,13 @@ Proposed only; not implemented:
    - replace the deleted `ItoFormulaGBM` import with
      `MathFinLib.Probability.Brownian.Ito.Filtered.LocalItoFormulaScalar`;
    - open or qualify the current
-     `MathFinLib.FilteredIto.CommonIntegral.itoIntegralCLM` and
+     `MathFinLib.FilteredIto.CommonIntegral.itoIntegralCLMT` and
      `MathFinLib.FilteredIto.CommonProcessGeneral.itoProcessCLM` APIs;
    - preserve the theorem name and economic conclusion of
      `gbmValue_relative_drift`, updating only its integral API if required;
-   - the theorem `ito_formula_brownian_itoProcessCLM` available at the
-     intermediate 01eb snapshot is no longer in current upstream `main`;
-     use the current local-integral API documented in Section 17.10 instead;
-   - instantiate the current Brownian formula with the exponential `f`,
-     its partial derivatives, and its measurable/pathwise-integrable
-     stochastic integrand, then bridge the local integral to the current
-     terminal L² integral at `T`.
+   - instantiate `ito_formula_brownian_itoProcessCLM` with the exponential
+     `f`, its partial derivatives, and the finite-horizon growth bound;
+     specialize at `T` and use `itoProcessCLM_terminal_eq`.
 2. In `.github/workflows/dcf-continuous.yml:28`, replace the deleted target
    `MathFinLib.Probability.Brownian.Ito.ItoFormulaGBM` with
    `MathFinLib.Probability.Brownian.Ito.Filtered.LocalItoFormulaScalar`.
@@ -1059,36 +1051,21 @@ Proposed only; not implemented:
 ### 17.9 Unresolved technical points
 
 - No compilation was run, so no part of the migration is verified.
-- The current theorem requires the time-zero σ-algebra to contain all
-  `P`-null sets (`nullsAlg m P ≤ natFiltration hXmeas 0`). This premise is
-  absent from `gbmValue_relative_drift`; whether it follows from the current
-  natural-filtration Brownian assumptions is unresolved. Changing to a
-  completed filtration would also change the filtration in the theorem's
-  L²-space and is not an automatic drop-in replacement.
-- The current local-integral theorem requires
-  `PathwiseSquareIntegrable ℱ T g` and a.e. agreement of `g` with `f_x(·,B)`.
-  For the GBM integrand these are expected to follow from path continuity,
-  adaptedness, and continuity of `f_x`, but the formal instantiation is
-  unverified.
-- To recover the existing L²-integral conclusion, the integrand must also
-  be in `MemLp 2 (trimMeasureT ...)`; mathematically this requires a finite
-  second moment over the finite horizon. The corresponding GBM exponential
-  moment is finite, but the current helper/API and proof have not been
-  established in this inspection-only package.
+- The GBM integrand must satisfy the theorem's exponential-growth bound.
+  The finite-horizon bound in Section 17.6 is mathematically valid; the
+  exact Lean proof and coercion details remain unverified.
 - The equality of the endpoint process and `itoIntegralCLMT` is available
   via `itoProcessCLM_terminal_eq`; the exact theorem-level rewrites have not
   been checked by compilation.
-- The interim exponential-growth bound in Section 17.6 is sufficient for
-  the historical L² theorem, but that theorem is absent from current `main`.
 - This migration is independent of and does not solve the conditional
   payout-flow obligation in Section 14.
 - The failed merged-branch CI status described in Section 13 remains
   historical until the source and workflow migration are implemented and a
   later workflow succeeds.
 
-### 17.10 Current upstream Brownian formula (fetched `main`)
+### 17.10 Fork-only newer Brownian formula (not authoritative upstream)
 
-At current upstream commit
+At the fork's `origin/main` commit
 `fddf6a255053c5fe99b3c03f35d20bea0bd52a88`, the relevant declaration is
 `MathFinLib.FilteredIto.CommonIto.ito_formula_brownian_localItoMod` in
 `MathFinLib/Probability/Brownian/Ito/Filtered/LocalItoFormulaScalar.lean:114`.
@@ -1118,7 +1095,8 @@ theorem ito_formula_brownian_localItoMod
           + localItoMod hB hg t ω
 ```
 
-The formula now uses the localized continuous stochastic integral
+This variant is not present on the feature branch or authoritative upstream
+`main`. It uses the localized continuous stochastic integral
 `localItoMod`, not an L² integral, and has no exponential-growth premise.
 In the GBM specialization choose
 `g s ω = f_x s (X s ω) = σ * gbmValue V₀ μ σ X s ω`.
@@ -1129,7 +1107,7 @@ different: it requires all `P`-null sets in the time-zero σ-algebra, and is
 not an explicit assumption in the current `gbmValue_relative_drift`
 statement.
 
-The current L² bridge is
+The fork's L² bridge is
 `MathFinLib.FilteredIto.CommonIto.localItoMod_ae_eq_itoProcessCLM`
 in `Filtered/PredictableItoFormula.lean:321`. Given
 `h : MemLp (Function.uncurry g) 2 (trimMeasureT (μ := P) T ℱ)`, it identifies
@@ -1147,12 +1125,11 @@ finite exponential moments of Brownian motion; the proof must establish the
 corresponding `MemLp 2` fact in the current library. The exact API route has
 not been determined here.
 
-Current workflow implication: the existing `.github/workflows/dcf-continuous.yml`
+The existing feature-branch `.github/workflows/dcf-continuous.yml`
 still explicitly builds the deleted `MathFinLib.Probability.Brownian.Ito.ItoFormulaGBM`.
 Replacing that build target with
 `MathFinLib.Probability.Brownian.Ito.Filtered.LocalItoFormulaScalar` remains
-the minimal workflow correction, but it cannot by itself fix the source
-migration or discharge `h0` and the L² bridge.
+the minimal workflow correction if the declaration is retained/migrated.
 
 ### 17.11 Work package completion and persistence
 
@@ -1175,8 +1152,194 @@ migration or discharge `h0` and the L² bridge.
   compilation because it tried to build the deleted `ItoFormulaGBM` module.
 - No pull request was opened. The worktree was clean immediately after the
   successful push.
-- Smallest next step, only when separately assigned: resolve whether the
-  natural filtration in `gbmValue_relative_drift` can supply
-  `nullsAlg m P ≤ ℱ 0`; independently identify/prove the finite-horizon
-  `MemLp 2` fact for `σV`. Do not begin the source migration until the
-  time-zero null-set premise and filtration compatibility are settled.
+- Smallest next step, only when separately assigned: decide whether to
+  retain and port the unused `gbmValue_relative_drift` theorem or remove it
+  as an isolated result while restoring CI. The time-zero null-set issue
+  recorded in Section 17.10 is not part of the authoritative upstream or
+  feature-branch API.
+
+## 18. Work package 0b — Is the Itô migration necessary? (2026-12-25)
+
+This package is a read-only source/dependency investigation. No Lean source
+or workflow file was modified, and no build or CI was run.
+
+### 18.1 Corrected repository/API provenance
+
+The authoritative upstream required by the permanent preservation rule was
+fetched directly from `formal-applied-math/mathfinlib`:
+
+- `upstream/main` = `01eb42bab7bf56bebcf56877094f72120dc58a34`
+- Feature branch at start = `85b2f71658315776e4cda1568c8d2e11ce484242`
+- Upstream is an ancestor; the feature branch is 104 commits ahead and 0
+  behind.
+
+`origin/main` is the fork's `andreasloe/formal-mathfin/main`, not the
+authoritative upstream. Its tip `fddf6a255053c5fe99b3c03f35d20bea0bd52a88`
+contains a later variant of the filtered Itô API that requires a time-zero
+null-set premise. An earlier inspection mistakenly treated this fork ref as
+the authoritative upstream; Section 17.10 now labels that formula as
+fork-only. The feature branch and authoritative upstream use the API from
+`01eb42b`. Do not use the fork's `origin/main` as the API authority for
+this project.
+
+On both authoritative `upstream/main` and the current feature branch,
+`MathFinLib/Probability/Brownian/Ito/Filtered/LocalItoFormulaScalar.lean`
+contains both `ito_formula_brownian_localItoMod` (line 121) and
+`ito_formula_brownian_itoProcessCLM` (line 220). The latter is the L²
+formula described in Sections 17.4–17.7. It has no
+`nullsAlg mΩ μ ≤ ℱ 0` hypothesis. The former also has no `h0` parameter in
+these refs. Therefore the time-zero completion issue is not an obstacle to
+the migration against the actual project API. If a future task chooses the
+fork-only `fddf6a2` local-integral variant, its `h0` premise must not be
+assumed to follow from `IsFilteredPreBrownian`: the natural-filtration
+constructor below proves only that filtered Brownian property.
+
+### 18.2 Consumers of `gbmValue_relative_drift`
+
+Repository-wide search on `feat/dcf-continuous` found the declaration only
+in `MathFinLib/Pricing/DCF/Continuous/ConstantCoefficientP.lean:658` and its
+own `#print axioms` command at line 704. There are no Lean references to it
+from any existing valuation theorem, martingale proof, or EMM construction.
+The remaining mentions are documentation and handover text.
+
+In particular:
+
+- `gbmValue_discounted_price` uses
+  `gbmValue_reinvested_martingale`; it does not use
+  `gbmValue_relative_drift`.
+- `gbmValue_discounted_gains_isEMM_Q_nonneg` and its continuous-path
+  wrapper obtain their Q-side result from the constructed Girsanov measure,
+  cumulative payouts, and the stated payout-flow/integrability premises.
+  They do not use the P-side Itô decomposition.
+- `finite_liquidation_from_gains_nnreal` keeps the P-side wealth martingale
+  as a general theorem hypothesis. Its comment at
+  `FiniteLiquidation.lean:1043` says that results in
+  `ConstantCoefficientP.lean` can discharge a specialization; it is not an
+  import or a proof dependency on `gbmValue_relative_drift`.
+
+`ConstantCoefficientP.lean` is not imported by another DCF Lean source
+file. It is one of the eight files explicitly checked by
+`.github/workflows/dcf-continuous.yml`; `FiniteLiquidation.lean` mentions
+the filename only in documentation.
+
+### 18.3 Relevance to planned levered dynamics
+
+There is no existing levered process-dynamics theorem or proof that consumes
+`gbmValue_relative_drift`. The roadmap in `PR_DRAFT.md` lists process-level
+value-ratio/drift relations as future work; that relation has not yet been
+proved. The P-side GBM Itô identity could be a useful input once a future
+task derives levered dynamics from a process-level relation, but it is not
+currently required by the valuation or EMM architecture. In particular,
+the current common-market theorem does not assume or derive a levered drift.
+
+Thus the answer is:
+
+- **Current theory:** the declaration is unused and not needed.
+- **Future levered-dynamics proof:** potentially useful, but not yet a
+  formal dependency; its necessity depends on the eventual derivation
+  strategy and process-level proportionality result.
+
+### 18.4 Can the DCF files compile without it?
+
+The old Itô dependency is isolated:
+
+- `ConstantCoefficientP.lean:9` is the only Lean import of the deleted
+  `MathFinLib.Probability.Brownian.Ito.ItoFormulaGBM` module in the
+  feature-branch source.
+- `ito_formula_gbm` is called only in the body of
+  `gbmValue_relative_drift` (line 669).
+- No feature-branch Lean source imports the deleted
+  `ItoFormulaItoProcess` module.
+- The workflow still names the deleted `ItoFormulaGBM` module in its
+  `lake build` command at `.github/workflows/dcf-continuous.yml:28`.
+
+Therefore, by static dependency inspection, the eight DCF source files can
+be checked without the obsolete formula **if** the isolated
+`gbmValue_relative_drift` declaration and its `#print axioms` line are
+removed along with the obsolete import, and the deleted `ItoFormulaGBM`
+workflow build target is removed. No replacement Itô module needs to be
+added for the remaining DCF declarations. This is a source-graph conclusion,
+not a compilation result; this package deliberately did not build or run CI.
+Removing the theorem would, however, drop a standalone previously
+formalized result, so that tradeoff should be explicit in any implementation
+package.
+
+### 18.5 L² condition from the explicit GBM model
+
+For
+
+```math
+V_s^U=V_0\exp\!\left((\mu-\tfrac12\sigma^2)s+\sigma X_s\right),
+\qquad X_s\sim N(0,s),
+```
+
+the Brownian exponential moment gives
+
+```math
+\mathbb E^P[(V_s^U)^2]
+=V_0^2 e^{(2\mu+\sigma^2)s}.
+```
+
+The diffusion integrand in the Itô formula is `g_s = σ V_s^U`, so on a
+finite horizon
+
+```math
+\mathbb E^P\!\left[\int_0^T |g_s|^2\,ds\right]
+=\sigma^2 V_0^2\int_0^T e^{(2\mu+\sigma^2)s}\,ds
+<\infty.
+```
+
+This does not require `V₀ ≥ 0`; it uses only `V₀²`. It discharges the
+mathematical finite-horizon L² requirement and supports the
+`MemLp 2 (trimMeasureT ...)` premise of
+`ito_formula_brownian_itoProcessCLM`. A formal Lean proof of this estimate
+has not been attempted in this package. The theorem's exponential-growth
+bound is also available for `f_x=σf` with
+`C=|σV₀| exp(|μ-σ²/2|T)` and `c=|σ|`, subject to proving the routine
+finite-horizon exponential inequality and coercions.
+
+### 18.6 Time-zero null-set premise
+
+The current feature-branch `ito_formula_brownian_itoProcessCLM` does not
+require a time-zero null-set premise. The API it uses is directly
+`IsFilteredPreBrownian B ℱ μ`, continuous paths, partial derivatives,
+continuity of `f` and its derivatives, and the exponential-growth bound.
+
+For completeness, the upstream natural filtration constructor in
+`MathFinLib/Probability/Brownian/Ito/IntegralBase.lean:85–100` is:
+
+```lean
+noncomputable def natFiltration
+    (hBmeas : ∀ t, Measurable (B t)) : Filtration ℝ≥0 mΩ :=
+  Filtration.natural B (fun t ↦ (hBmeas t).stronglyMeasurable)
+
+theorem IsPreBrownianReal.isFilteredPreBrownian_natFiltration
+    (hB : IsPreBrownianReal B μ) (hBmeas : ∀ t, Measurable (B t)) :
+    IsFilteredPreBrownian B (natFiltration hBmeas) μ :=
+  hB.isFilteredPreBrownian hBmeas
+```
+
+This constructor establishes the Brownian/filtration relationship, not
+`nullsAlg mΩ μ ≤ natFiltration hBmeas 0`. The fork-only later local formula
+that asks for `h0` would therefore need a separate completeness proof or a
+completed filtration. That premise is neither implied by the constructor
+nor needed by the current branch's L² Brownian formula.
+
+### 18.7 Recommendation and status
+
+Do not migrate `gbmValue_relative_drift` solely to support the current
+valuation or EMM results: no such result consumes it. If the immediate
+goal is restoring the eight-file CI check, the smallest dependency change
+is to remove the isolated theorem, its obsolete import/axiom-report line,
+and the deleted-module build target, while preserving the other
+`ConstantCoefficientP` declarations. This should be a separately
+authorized source/workflow increment because it removes a standalone
+previously verified theorem. If retaining that theorem is desired for
+future levered-dynamics work, use
+`ito_formula_brownian_itoProcessCLM` from the actual branch/upstream API;
+the supplied second-moment identity resolves the mathematical L²
+obligation, and no `h0` completion assumption is needed.
+
+No choice between dropping and migrating the standalone result was
+implemented here. Last successful verification remains `e1e33dbe9`
+(workflow `51774793727`); no claim of current branch verification is made.

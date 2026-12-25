@@ -2004,9 +2004,11 @@ Lean implementation difficulty:
 - `hFubini`-style transport, restricted-product integrability,
   measurable versions of conditional expectations, and exact interval
   measure conversions are not yet discharged.
-- `ConstantCoefficientP.lean` currently does not compile against
-  authoritative upstream, so even the known-theory proof cannot be
-  instantiated in the present active source.
+- At the time this earlier handover paragraph was written,
+  `ConstantCoefficientP.lean` had not yet been verified against
+  authoritative upstream. That status was superseded by workflow
+  `51790462552`, which verified all eight modules at branch head
+  `74d841375e0729437f402851954f993d33b3b112`.
 - Conditional Fubini infrastructure exists in
   `conditional_payment_integral`; the missing specialized proof is a
   GBM instantiation plus restricted-product and measurability discharge,
@@ -2167,3 +2169,312 @@ hypothesis was not implemented.
 
 No upstream or discrete-time DCF file was changed. The work package objective
 is complete, and no further implementation is authorized here.
+
+## 23. Work package 3a — Conditional payout-flow proof plan
+
+### 23.1 Exact remaining identity
+
+For fixed real `s,u` with `0 ≤ s ≤ u ≤ T`,
+
+\[
+\mathbb E^Q\!\left[
+\int_s^u e^{-rz}d\,V_z^U\,dz\mid\mathcal F_s
+\right]
+=
+\int_s^u d\,e^{-d(z-s)}e^{-rs}V_s^U\,dz
+\quad\text{Q-a.s.}
+\]
+
+The Lean statement keeps the integral form and does not divide by `d`,
+so it remains valid for `d=0`.
+
+At every real `z≥s`,
+
+\[
+\mathbb E^Q[V_z^U\mid\mathcal F_s]
+=e^{(r-d)(z-s)}V_s^U,
+\]
+
+and therefore
+
+\[
+\mathbb E^Q[e^{-rz}dV_z^U\mid\mathcal F_s]
+=d\,e^{-rz}e^{(r-d)(z-s)}V_s^U
+=d\,e^{-d(z-s)}e^{-rs}V_s^U.
+\]
+
+The proof uses conditional Fubini in time but no stochastic calculus,
+positivity assumption, Itô product rule, or additional economic assumption.
+
+### 23.2 Existing fixed-date conditional identity
+
+In the verified
+`gbmValue_discounted_gains_isEMM_Q_nonneg` proof, the exact object already
+built is:
+
+```lean
+have hM : Martingale
+    (fun u : ℝ≥0 => fun ω =>
+      Real.exp (-ρ * ((min u T : ℝ≥0) : ℝ)) *
+        gbmValue V₀ μ σ X (min u T) ω) 𝓕 Q
+```
+
+where `ρ=r-d`. In the continuous-path wrapper, the corresponding unit
+initial-value stopped martingale is:
+
+```lean
+have hM : Martingale
+    (fun u : ℝ≥0 => fun ω =>
+      Real.exp (-(r-d) * ((min u T : ℝ≥0) : ℝ)) *
+        gbmValue 1 μ σ X (min u T) ω) 𝓕 Q
+```
+
+Mathlib supplies:
+
+```lean
+theorem condExp_ae_eq
+    (hf : Martingale f ℱ μ) {i j : ι} (hij : i ≤ j) :
+    μ[f j | ℱ i] =ᵐ[μ] f i
+```
+
+For `s≤u≤T`, this gives
+
+\[
+\mathbb E^Q[
+\exp(-(r-d)u)V_u\mid\mathcal F_s]
+=\exp(-(r-d)s)V_s.
+\]
+
+Applying scalar conditional-expectation pullout and integrability gives
+
+\[
+\mathbb E^Q[V_u\mid\mathcal F_s]
+=\exp((r-d)(u-s))V_s.
+\]
+
+No positivity of `V₀` is needed; only signed GBM integrability is used.
+
+### 23.3 Proposed genuinely missing intermediate lemma
+
+No general-purpose conditional-Fubini result is missing. The only clean
+GBM-specific missing declaration is a fixed-date conditional-mean lemma:
+
+```lean
+theorem gbmValue_conditional_mean_Q_nonneg
+    {Ω : Type*} {m : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P]
+    {𝓕 : Filtration ℝ≥0 m} {X : ℝ≥0 → Ω → ℝ}
+    [IsFilteredPreBrownian X 𝓕 P] {Q : Measure Ω} [IsProbabilityMeasure Q]
+    (V₀ μ σ d r : ℝ) {T s u : ℝ≥0}
+    (hsu : s ≤ u) (huT : u ≤ T)
+    (hM : Martingale
+      (fun v : ℝ≥0 => fun ω =>
+        Real.exp (-(r-d) * ((min v T : ℝ≥0) : ℝ)) *
+          gbmValue 1 μ σ X (min v T) ω) 𝓕 Q) :
+    Q[gbmValue V₀ μ σ X u | 𝓕 s] =ᵐ[Q]
+      fun ω => Real.exp ((r-d) * ((u : ℝ)-(s : ℝ))) *
+        gbmValue V₀ μ σ X s ω
+```
+
+The stopped martingale may be passed as its unit-value form. The value
+`V₀` is pulled out as a signed scalar, so no positivity assumption enters.
+
+Alternative implementation: derive this inline using
+`hM.condExp_ae_eq`, `condExp_smul`, `gbmValue_integrable_of_martingale`,
+and algebraic exponential identities. A named lemma is preferable because
+the conditional-Fubini implementation can call it for all `z.toNNReal`.
+
+There may also be a small local product-measure restriction lemma, but this
+is routine measure restriction, not a general library extension.
+
+### 23.4 Instantiation of `conditional_payment_integral`
+
+Proposed local arguments for a fixed `s,u`:
+
+```lean
+I := 𝓕 s
+ν := volume.restrict (Set.Ioc (s : ℝ) (u : ℝ))
+
+x z ω :=
+  Real.exp (-r*z) *
+    (d*gbmValue V₀ μ σ X z.toNNReal ω)
+
+p z ω :=
+  d*(Real.exp (-d*(z-(s : ℝ))) *
+    (Real.exp (-r*(s : ℝ)) *
+      gbmValue V₀ μ σ X s ω))
+```
+
+The Lean theorem call is:
+
+```lean
+conditional_payment_integral
+  (I := 𝓕 s) (Q := Q)
+  (ν := volume.restrict (Set.Ioc (s : ℝ) (u : ℝ)))
+  x p
+  hs hx hp hm hprod
+```
+
+#### 23.4.1 Match `hs`
+
+Required:
+
+```lean
+∀ᵐ z ∂ν,
+  Integrable (x z) Q ∧ p z =ᵐ[Q] Q[x z | I]
+```
+
+The integrability part follows by applying
+`gbmValue_integrable_of_martingale` to each `z.toNNReal≤T`, using
+the unit martingale `hM`, with `ρ=r-d`.
+
+The equality part follows by:
+
+1. `gbmValue_conditional_mean_Q_nonneg` for `z.toNNReal`;
+2. `condExp_smul` with scalar
+   `d*Real.exp(-r*z)`;
+3. exponential algebra
+   `-r*z+(r-d)*(z-s)=-d*(z-s)-r*s`;
+4. `Filter.EventuallyEq` congruence and measure restriction to `Ioc`.
+
+This is the key intermediate proof. It is no additional assumption.
+
+#### 23.4.2 Match `hx`
+
+Required:
+
+```lean
+Integrable (fun ω => ∫ z, x z ω ∂ν) Q
+```
+
+This is exactly `hQflowInt s u hsu huT` when `ν` is expanded to the
+real interval. The existing `gbmValue_flow_integrable_of_martingale`
+already proves this interval integral integrable.
+
+#### 23.4.3 Match `hp`
+
+Required:
+
+```lean
+Integrable (fun ω => ∫ z, p z ω ∂ν) Q
+```
+
+The integrated `p` is a real scalar multiple of
+`gbmValue V₀ μ σ X s`. The scalar is:
+
+\[
+d\,e^{-rs}\int_s^u e^{-d(z-s)}dz.
+\]
+
+Required facts:
+
+- `V s` is integrable under `Q`;
+- `V s` is strongly measurable for `F s`;
+- `ν` is finite;
+- the scalar integral is finite.
+
+The first follows from `gbmValue_integrable_of_martingale`.
+The second follows from `hVadapt s` or direct `hEMM.adapted`.
+The finite scalar integral follows from continuity of the exponential
+and compact interval integration.
+
+#### 23.4.4 Match `hm`
+
+Required:
+
+```lean
+AEStronglyMeasurable[I] (fun ω => ∫ z,p z ω ∂ν) Q
+```
+
+The function is scalar multiplication of `V s`, and `V s` is
+strongly measurable for `I=F s`. The integrated scalar can be handled
+by rewriting the restricted integral as
+`(d*e^-rs*∫ e^-d(z-s) dz) • V s`.
+
+#### 23.4.5 Match `hprod`
+
+For every `A` measurable under `I=F s`, the theorem requires:
+
+```lean
+Integrable (uncurry x) ((Q.restrict A).prod ν)
+Integrable (uncurry p) ((Q.restrict A).prod ν)
+```
+
+For `x`, the existing `gbmValue_flow_integrable_prod` proves
+integrability on `Q.prod ν`:
+
+```lean
+gbmValue_flow_integrable_prod
+  V₀ μ σ d r huT hXm hXc hVint hMom
+```
+
+Restriction from `Q.prod ν` to `(Q.restrict A).prod ν` is standard
+measure restriction. No new function integrability lemma is needed.
+
+For `p`, use the integrability of `V s` together with finiteness of
+`ν`. This is a product of a measurable function in `ω` and a continuous
+bounded exponent in `z` on the finite interval. It can be proved using
+the standard product integrability theorem or the existing
+`integrable_prod_iff'` pattern.
+
+No new economic assumption or general-purpose extension is required.
+
+### 23.5 Suggested Lean implementation sequence
+
+1. Add `gbmValue_conditional_mean_Q_nonneg` beside
+   `gbmValue_reinvested_martingale_Q_nonneg`.
+
+2. In `gbmValue_discounted_gains_isEMM_Q_of_continuous_paths`, replace
+   the explicit `hQflowCond` argument with a local proof:
+
+   - establish `hXm`, `hX0Q`, and `hM`;
+   - establish `hVint` and `hMom` by
+     `gbmValue_integrable_of_martingale` and
+     `gbmValue_abs_moment_of_martingale`;
+   - call `conditional_payment_integral` for every fixed `s,u`;
+   - pass the result to
+     `gbmValue_discounted_gains_isEMM_Q_nonneg`.
+
+3. If a future implementation retains the general theorem signature
+   unchanged, leave `hQflowCond` explicit there. The GBM-specific wrapper
+   is responsible for discharging it.
+
+4. No separate proof of `hcondCont` is needed for this reverse implication
+   or for `conditional_payment_integral`. It remains relevant only to the
+   existing Volterra and reinvested-wealth derivations in
+   `FiniteLiquidation.lean`.
+
+### 23.6 Mathematical versus Lean obstacles
+
+Mathematical:
+
+- The fixed-date GBM conditional mean must be transferred from the
+  reinvested-wealth martingale at stopped times.
+- Restricted product integrability must hold for every conditioning event.
+- Conditional expectation versions must agree with continuous GBM paths.
+
+Lean:
+
+- Interpreting real interval times through `z.toNNReal` and back;
+- proving restricted-product integrability for `p`;
+- proving `AEStronglyMeasurable[I]` of the integrated scalar times `V s`;
+- choosing the exact standard `integrable_prod_iff'` or restriction lemma.
+
+None requires a general-purpose library extension or economic assumption.
+
+### 23.7 Work package 3a status
+
+This package is documentation-only. No Lean source, workflow, dependency,
+toolchain or CI operation was performed. The proposed proof uses:
+
+- `Martingale.condExp_ae_eq`;
+- `condExp_smul`;
+- `conditional_payment_integral`;
+- `gbmValue_flow_integrable_prod`;
+- `gbmValue_integrable_of_martingale`;
+- `gbmValue_abs_moment_of_martingale`.
+
+This plan supersedes the earlier handover text that described
+`ConstantCoefficientP.lean` as not compiling. Workflow `51790462552`
+verified all eight continuous DCF modules, including
+`ConstantCoefficientP.lean`, at branch head
+`74d841375e0729437f402851954f993d33b3b112`.

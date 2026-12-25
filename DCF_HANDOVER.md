@@ -2518,3 +2518,41 @@ the restricted-product and conditional-measurability hypotheses for
 `conditional_payment_integral` were not yet fully discharged. It contained
 no accepted theorem and no `sorry`; it was reverted so the branch contains
 only the fixed-date lemma.
+
+### 24.3 Verification failure and source rollback
+
+Commit `777b3b5498d36bb353186b1839106e6d37818904` added the fixed-date
+lemma and was checked once with workflow run
+https://github.com/andreasloe/formal-mathfin/actions/runs/51793402295.
+
+The result was a failure, not a successful partial proof:
+
+```text
+ConstantCoefficientP.lean:440:20
+  Tactic rewrite failed: Did not find occurrence of
+  Real.exp ((r-d)*↑u)*Real.exp (-((r-d)*↑u))
+
+ConstantCoefficientP.lean:447:46
+  Tactic rewrite failed: Did not find occurrence of
+  Q[fun ω=>Real.exp(-((r-d)*↑u))*gbmValue...|F s]ω
+
+ConstantCoefficientP.lean:450:18
+  Tactic rewrite failed: Did not find occurrence of
+  Real.exp (?x+?y)
+
+ConstantCoefficientP.lean:462:26
+  Application type mismatch for condExp_congr_ae
+
+gbmValue_conditional_mean_Q_nonneg
+  depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+```
+
+The Lean errors occur in the fixed-date unit conditional mean proof:
+the martingale conditional equality and scalar `condExp_smul` need to be
+combined through a simpler pointwise equality, and the
+`condExp_congr_ae`/signed scalar step has a type mismatch.
+
+Per the bounded stopping rule, no further proof attempt or CI retry was
+made. The fixed-date lemma and its axiom-report entry were removed from
+the source; this return commit restores the previously verified
+source state. The conditional payout-flow identity remains unimplemented.

@@ -2954,3 +2954,347 @@ The proof contains only:
 - `condExp_congr_ae`;
 - `Real.exp_add` and ring algebra;
 - no positivity or new measure assumption.
+
+## 30. Work package 4a — Simultaneous proportionality preparation
+
+### 30.1 Fixed-date valuation result
+
+The exact fixed-`t` proportionality is provided by
+`finite_liquidation_from_gains_nnreal` in
+`MathFinLib/Pricing/DCF/Continuous/FiniteLiquidation.lean:1045`.
+Its conclusion for the specified `t≤T` is:
+
+```lean
+∀ᵐ ω ∂Q,
+  L t ω =
+    multiple (fun _ : ℝ => d) (fun _ : ℝ => τ*r*l)
+      (T : ℝ) (t : ℝ) * V t ω
+```
+
+The deterministic factor is:
+
+```lean
+def multiple (d b : ℝ → ℝ) (T t : ℝ) : ℝ :=
+  (uplift (b-d) 0 T + ∫ s in t..T, uplift (b-d) 0 s * d s) /
+    uplift (b-d) 0 t
+```
+
+The existing `multiple_formula` declaration gives:
+
+```lean
+multiple d b T t =
+  (∫ s in t..T, uplift (b-d) t s * d s) + uplift (b-d) t T
+```
+
+For constant `d` and `b=τ*r*l`, this specializes to:
+
+```math
+F(t)=
+\int_t^T e^{(b-d)(s-t)}d\,ds+e^{(b-d)(T-t)},
+```
+
+where `b=τ*r*l`. Equivalently:
+
+```lean
+F t = multiple (fun _ : ℝ => d)
+    (fun _ : ℝ => τ*r*l) (T : ℝ) (t : ℝ)
+```
+
+The factor is only evaluated on real-valued deterministic time for the
+existing `multiple` and `uplift` declarations.
+
+### 30.2 Continuity of the deterministic factor
+
+`multiple_deriv` proves:
+
+```lean
+HasDerivAt (multiple d b T) ((d t-b t)*multiple d b T t-d t) t
+```
+
+for continuous `d` and `b`. It follows by `uplift_deriv` and
+interval differentiation. Constants are continuous, so
+`multiple (fun _ => d) (fun _ => τ*r*l) T` is continuous on the relevant
+real interval.
+
+Lean conclusion:
+
+```lean
+Continuous fun t : ℝ => F t
+```
+
+No extra economic or mathematical assumption is needed for factor
+continuity: it follows from the existing representation and
+`multiple_deriv`.
+
+### 30.3 Existing path regularity
+
+The unlevered process in the explicit constant-coefficient model is
+
+```lean
+gbmValue V₀ μ σ X u ω =
+  V₀*Real.exp((μ-σ^2/2)*(u:ℝ)+σ*X u ω).
+```
+
+Given `hXcont : ∀ ω, Continuous fun u : ℝ≥0 => X u ω`, every explicit
+`gbmValue V₀ μ σ X · ω` path is continuous. The existing
+`gbmValue_flow_path` declaration already proves continuous real-valued
+integrands in the payout terms, but it does not itself prove process-level
+continuity of the levered value.
+
+The general `finite_liquidation_from_gains_nnreal` statement does not
+contain:
+
+- `∀ ω, Continuous (fun t => L t ω)`;
+- `∀ ω, Continuous (fun t => V t ω)`;
+- a continuous modification of `L`;
+- an `IsCadlag` or `IsContinuous` process hypothesis.
+
+The only path assumptions in that theorem are:
+
+- `hQflowPath` for the unlevered payout;
+- `hpath` for the cumulative levered-flow integrand;
+- `hcy : ∀ᵐ ω, Continuous (fun s => y s ω)`;
+- `hc : ∀ᵐ ω, Continuous (fun s => p s ω) ∧ Continuous (fun s => q s ω)`;
+- terminal equality `L T =ᵐ[Q] V T`;
+- fixed-time adaptedness and integrability.
+
+`y`, `p`, and `q` are continuous versions of conditional or discounted
+conditional expressions. They do not establish continuity of the original
+`L` process.
+
+### 30.4 Existing countable-dense argument
+
+The fixed-`t` theorem `liquidation_from_cutoff_nnreal` first obtains:
+
+```lean
+obtain ⟨D, hD, hsub, hdense⟩ :=
+  TopologicalSpace.exists_countable_dense_subset
+    (Set.Icc (t:ℝ) (T:ℝ))
+```
+
+It then proves:
+
+```lean
+∀ᵐ ω ∂Q, ∀ s ∈ D,
+  p s ω = q s ω ∧
+  q s ω = uplift (-d) (t:ℝ) s * V t ω
+```
+
+using `ae_ball_iff hD` to exchange a countable set and the exceptional
+null set.
+
+The closure argument on the continuous paths `p` and `q` proves
+
+```lean
+p s ω = q s ω
+q s ω = uplift (-d) (t:ℝ) s * V t ω
+```
+
+for every real `s∈Icc t T`, outside the fixed-`t` null set.
+
+This proves simultaneous equality on the full compact time interval for
+one fixed valuation date `t`. It does not prove an identity with a
+different valuation date at all simultaneous dates.
+
+### 30.5 Simultaneous extension
+
+Let
+
+```math
+C(t,\omega)=F(t)V_t^U(\omega),
+\qquad F(t)=multiple(d,\tau rl,T,t).
+```
+
+Suppose there is a fixed-date proportionality theorem for every
+`t≤T`:
+
+```lean
+(hfixed : ∀ t≤T, ∀ᵐ ω ∂Q,
+  L t ω = F t * V t ω)
+```
+
+The countable-dense step can combine the countably many dense fixed-date
+equalities if the dense set is countable and the fixed proof is
+instantiated for each dense date.
+
+However, `hfixed` itself is not present as a simultaneous hypothesis:
+the present fixed-`t` theorem must be instantiated at each date. It is
+conclusion-framed and may have parameter-dependent hypotheses.
+
+Even if
+
+```text
+∀t≤T, L_t=F(t)V_t  Q-a.e.
+```
+
+is obtained, simultaneity on all `t` still requires path regularity.
+
+For a uniform null set:
+
+1. Let `D` be countable and dense in `[0,T]`.
+2. Obtain a common null set for all `q∈D` using `ae_ball_iff`.
+3. If `L` and `C` are continuous paths outside that null set, the dense
+   equalities extend to every `t≤T`.
+
+Without continuity of `L`, the dense set alone does not identify
+intermediate times.
+
+### 30.6 Indistinguishability versus modification
+
+Mathlib provides:
+
+```lean
+def ProbabilityTheory.Indistinguishable
+    (P : Measure Ω) (X Y : ι→Ω→E) : Prop :=
+  ∀ᵐ ω ∂P, ∀ t, X t ω = Y t ω
+```
+
+with notation `X ≡ᵐ[P] Y`.
+
+It is appropriate for the desired conclusion:
+
+```lean
+L ≡ᵐ[Q] fun t ω => F t * V t ω
+```
+
+For fixed times, `Indistinguishable.ae_eq_eval` is useful.
+There is no existing DCF declaration establishing this process-level
+identity. A small local dense-continuity lemma would suffice once the
+required path continuity is available.
+
+A modification is weaker:
+
+```text
+for each t, L t = C t Q-a.e.
+```
+
+Indistinguishability is stronger:
+
+```text
+outside one null set, L t=C t for every t.
+```
+
+A continuous modification can make a process continuous but does not by
+itself repair a missing fixed-date proportionality proof. Conversely,
+indistinguishability alone does not prove that an arbitrary process has
+continuous paths; it must use or construct continuous versions.
+
+### 30.7 Levered continuity obstruction
+
+Continuity of `L` is not an explicitly available result.
+
+The current model supplies:
+
+- `hA_L` as a cumulative integral representation;
+- `hpath` as interval integrability of the cumulative integrand;
+- `hcy` and `hc` as continuity of conditional versions;
+- `hterminal` only at time `T`;
+- no `∀ω, Continuous (fun t=>L tω)`;
+- no guaranteed continuous modification of `L`.
+
+Consequently, the explicit GBM value gives unlevered path continuity,
+and `F` is continuous, but neither implies continuity of `L`.
+The cumulative integral `A_L` could become continuous if `V` and `L`,
+and the integrand, had appropriate path regularity, but this is not
+established here.
+
+Therefore the present exact Lean plan should not silently add
+`∀ω, Continuous (fun t=>L tω)`.
+
+### 30.8 Concrete Lean implementation plan
+
+A future implementation, after a separate authorization, could add:
+
+1. `multiple_continuous_const` in `FiniteLiquidation.lean`:
+
+```lean
+theorem multiple_continuous_const (d b : ℝ) (T : ℝ) :
+    Continuous fun t : ℝ =>
+      multiple (fun _ : ℝ => d) (fun _ : ℝ => b) T t
+```
+
+derive by `multiple_deriv` and
+`continuous_iff_continuousAt`.
+
+2. `gbmValue_continuous` in `ConstantCoefficientP.lean`:
+
+```lean
+theorem gbmValue_continuous {X : ℝ≥0→Ω→ℝ}
+    (hXc : ∀ω, Continuous fun t:ℝ≥0=>X tω)
+    (V₀ μ σ:ℝ) :
+    ∀ω, Continuous fun t:ℝ≥0=>gbmValue V₀ μ σ X t ω
+```
+
+This is established from the explicit exponential representation.
+
+3. `continuous_process_agree_dense` in `FiniteLiquidation.lean`:
+
+```lean
+theorem continuous_process_agree_dense
+    {X Y : ℝ≥0→Ω→ℝ} {T : ℝ≥0}
+    (hX : ∀ω, Continuous fun t:ℝ≥0=>X tω)
+    (hY : ∀ω, Continuous fun t:ℝ≥0=>Y tω)
+    (D : Set ℝ≥0) (hDcount : D.Countable)
+    (hDense : Dense D)
+    (hDenseEq : ∀ᵐω∂Q, ∀t∈D, t≤T→X tω=Y tω) :
+    ∀ᵐω∂Q, ∀t≤T, X tω=Y tω
+```
+
+Use `ae_ball_iff` for a common null set and the same dense-closure
+pattern already used in `liquidation_from_cutoff_nnreal`.
+
+4. `levered_proportional_process_nnreal`, only if continuity or a proved
+continuous modification of `L` is supplied:
+
+```lean
+theorem levered_proportional_process_nnreal
+    (V L : ℝ≥0→Ω→ℝ) {T : ℝ≥0} (d b : ℝ)
+    (hV : ∀ω, Continuous fun t:ℝ≥0=>V tω)
+    (hL : ∀ω, Continuous fun t:ℝ≥0=>L tω)
+    (hfixed : ∀t≤T, ∀ᵐω∂Q,
+      L tω=multiple (fun _:ℝ=>d) (fun _:ℝ=>b) T t*V tω) :
+    ∀ᵐω∂Q, ∀t≤T,
+      L tω=multiple (fun _:ℝ=>d) (fun _:ℝ=>b) T t*V tω
+```
+
+The `hfixed` premise is not currently proved simultaneously. It must be
+obtained from the parameterized fixed-date theorem and checked for every
+needed `t`.
+
+If a continuous modification `Lc` is proved instead of path continuity,
+the plan becomes:
+
+```text
+Lc ≡ᵐ[Q] L
+hfixed for L or equivalently for Lc
+Lc and C are continuous
+agree on a dense set
+Lc ≡ᵐ[Q] C
+L ≡ᵐ[Q] C
+```
+
+This is the appropriate `Indistinguishable` route, but it requires:
+
+- a result proving `Lc` is a modification/continuous modification;
+- transfer of the fixed-date relation to `Lc`;
+- no silent assumption of `L` continuity.
+
+### 30.9 Obstacle and stopping point
+
+No new mathematical proof or Lean implementation was performed. The
+obstacle to simultaneous proportionality is precise:
+
+> The current fixed-date result establishes the proportionality identity
+> one valuation date at a time. It supplies continuous conditional versions
+> and a dense-subset argument for fixed `t`, but it supplies neither
+> simultaneous fixed-date proportionality nor continuity of the original
+> levered process `L`.
+
+Without one of
+
+- `∀ω, Continuous (fun t=>L tω)`;
+- a proved continuous modification of `L`;
+- or a separate theorem deriving path continuity of `L`,
+
+the countable-dense argument cannot strengthen fixed-date identities to
+the required indistinguishability result.

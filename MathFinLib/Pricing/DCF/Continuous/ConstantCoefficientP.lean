@@ -148,6 +148,98 @@ theorem gbmValue_abs_moment_of_martingale
   simp_rw [hpoint]
   rw [integral_const_mul, ← hmean, mul_one]
 
+/-- Integrability of a signed GBM value follows from the discounted
+unit-initial-value martingale. -/
+theorem gbmValue_integrable_of_martingale {Ω : Type*} {m : MeasurableSpace Ω}
+    {Q : Measure Ω} [IsProbabilityMeasure Q] {F : Filtration ℝ≥0 m}
+    {X : ℝ≥0 → Ω → ℝ} (V₀ μ σ ρ : ℝ) {T s : ℝ≥0} (hs : s ≤ T)
+    (hM : Martingale (fun u : ℝ≥0 => fun ω =>
+      Real.exp (-ρ * ((min u T : ℝ≥0) : ℝ)) *
+        gbmValue 1 μ σ X (min u T) ω) F Q) :
+    Integrable (gbmValue V₀ μ σ X s) Q := by
+  have hZ := hM.integrable s
+  simp only [min_eq_left hs] at hZ
+  have heq : gbmValue V₀ μ σ X s = fun ω =>
+      (V₀ * Real.exp (ρ * (s : ℝ))) *
+        (Real.exp (-ρ * (s : ℝ)) * gbmValue 1 μ σ X s ω) := by
+    funext ω
+    simp only [gbmValue, one_mul]
+    have hExp : Real.exp (ρ * (s : ℝ)) * Real.exp (-ρ * (s : ℝ)) = 1 := by
+      rw [← Real.exp_add, show ρ * (s : ℝ) + -ρ * (s : ℝ) = 0 by ring,
+        Real.exp_zero]
+    calc
+      _ = V₀ * ((Real.exp (ρ * (s : ℝ)) * Real.exp (-ρ * (s : ℝ))) *
+          Real.exp ((μ - σ ^ 2 / 2) * (s : ℝ) + σ * X s ω)) := by rw [hExp, one_mul]
+      _ = _ := by ring
+  rw [heq]
+  exact hZ.const_mul _
+
+/-- Joint payout integrability on a finite interval follows from its
+pointwise first moment and the integrability of each value. -/
+theorem gbmValue_flow_integrable_prod {Ω : Type*} {m : MeasurableSpace Ω}
+    {Q : Measure Ω} [IsProbabilityMeasure Q]
+    {X : ℝ≥0 → Ω → ℝ} (V₀ μ σ d r : ℝ) {T s u : ℝ≥0}
+    (huT : u ≤ T) (hXm : ∀ t, Measurable (X t))
+    (hXc : ∀ ω, Continuous fun t => X t ω)
+    (hVint : ∀ v ≤ T, Integrable (gbmValue V₀ μ σ X v) Q)
+    (hMom : ∀ v ≤ T, (∫ ω, |gbmValue V₀ μ σ X v ω| ∂Q) =
+      |V₀| * Real.exp ((r - d) * (v : ℝ))) :
+    Integrable (fun z : Ω × ℝ => Real.exp (-r * z.2) *
+      (d * gbmValue V₀ μ σ X z.2.toNNReal z.1))
+      (Q.prod (volume.restrict (Set.Ioc (s : ℝ) (u : ℝ)))) := by
+  let ν : Measure ℝ := volume.restrict (Set.Ioc (s : ℝ) (u : ℝ))
+  have hj := (gbmValue_flow_joint hXm hXc V₀ μ σ d r).aestronglyMeasurable
+      (μ := Q.prod ν)
+  apply (integrable_prod_iff' hj).2
+  have hmem : ∀ᵐ z ∂ν, z ∈ Set.Ioc (s : ℝ) (u : ℝ) :=
+    ae_restrict_mem measurableSet_Ioc
+  constructor
+  · filter_upwards [hmem] with z hz
+    have hzT : z.toNNReal ≤ T := Real.toNNReal_le_iff_le_coe.mpr
+      (hz.2.trans (NNReal.coe_le_coe.mpr huT))
+    exact ((hVint z.toNNReal hzT).const_mul d).const_mul (Real.exp (-r * z))
+  · have heq : (fun z => ∫ ω, ‖Real.exp (-r * z) *
+        (d * gbmValue V₀ μ σ X z.toNNReal ω)‖ ∂Q) =ᵐ[ν]
+        fun z => |d| * |V₀| * Real.exp (-d * z) := by
+      filter_upwards [hmem] with z hz
+      have hz0 : 0 ≤ z := le_trans s.coe_nonneg (le_of_lt hz.1)
+      have hzT : z.toNNReal ≤ T := Real.toNNReal_le_iff_le_coe.mpr
+        (hz.2.trans (NNReal.coe_le_coe.mpr huT))
+      have hzreal : (z.toNNReal : ℝ) = z := Real.coe_toNNReal z hz0
+      simp_rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _)]
+      simp_rw [← mul_assoc]
+      rw [integral_const_mul, hMom z.toNNReal hzT, hzreal]
+      rw [show -d * z = -r * z + (r - d) * z by ring, Real.exp_add]
+      ring
+    apply (Integrable.congr ?_ heq.symm)
+    have hc : Continuous (fun z : ℝ => |d| * |V₀| * Real.exp (-d * z)) := by
+      fun_prop
+    exact hc.integrableOn_Ioc
+
+/-- Finite-horizon interval payouts are integrable under the discounted
+unit-value martingale and continuous-path hypotheses. -/
+theorem gbmValue_flow_integrable_of_martingale {Ω : Type*} {m : MeasurableSpace Ω}
+    {Q : Measure Ω} [IsProbabilityMeasure Q] {F : Filtration ℝ≥0 m}
+    {X : ℝ≥0 → Ω → ℝ} (V₀ μ σ d r : ℝ) {T s u : ℝ≥0}
+    (hsu : s ≤ u) (huT : u ≤ T)
+    (hXm : ∀ t, Measurable (X t))
+    (hXc : ∀ ω, Continuous fun t => X t ω)
+    (hX0 : ∀ᵐ ω ∂Q, X 0 ω = 0)
+    (hM : Martingale (fun u : ℝ≥0 => fun ω =>
+      Real.exp (-(r - d) * ((min u T : ℝ≥0) : ℝ)) *
+        gbmValue 1 μ σ X (min u T) ω) F Q) :
+    Integrable (fun ω => ∫ z in (s : ℝ)..(u : ℝ),
+      Real.exp (-r * z) * (d * gbmValue V₀ μ σ X z.toNNReal ω)) Q := by
+  have hVint : ∀ v ≤ T, Integrable (gbmValue V₀ μ σ X v) Q :=
+    fun _ hv => gbmValue_integrable_of_martingale V₀ μ σ (r - d) hv hM
+  have hMom : ∀ v ≤ T, (∫ ω, |gbmValue V₀ μ σ X v ω| ∂Q) =
+      |V₀| * Real.exp ((r - d) * (v : ℝ)) :=
+    fun _ hv => gbmValue_abs_moment_of_martingale V₀ μ σ (r - d) hv hX0 hM
+  have hp := gbmValue_flow_integrable_prod V₀ μ σ d r (s := s) huT hXm hXc hVint hMom
+  have hi := hp.integral_prod_left
+  simp_rw [intervalIntegral.integral_of_le (NNReal.coe_le_coe.mpr hsu)]
+  exact hi
+
 theorem gbmValue_zero {Ω : Type*} (V₀ μ σ : ℝ) (X : ℝ≥0 → Ω → ℝ) (ω : Ω) :
     gbmValue V₀ μ σ X 0 ω = V₀ * Real.exp (σ * X 0 ω) := by
   simp [gbmValue]
@@ -438,10 +530,9 @@ theorem gbmValue_discounted_gains_isEMM_Q_nonneg
     V A r d hEMM.toIsEquivProbMeasure hM hVadapt hVint hAadapt hAint
     hAincrement hQflowInt hQflowCond
 
-/-- With continuous Brownian paths, payout adaptedness and pathwise
-integrability follow from the model, while interval-flow integrability
-implies cumulative-payment integrability. The remaining interval-flow
-integrability and conditional-flow premises are stated explicitly. -/
+/-- With continuous Brownian paths, payout adaptedness and integrability
+follow from the model. The conditional-flow identity remains an explicit
+premise. -/
 theorem gbmValue_discounted_gains_isEMM_Q_of_continuous_paths
     {Ω : Type*} {m : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P]
     {𝓕 : Filtration ℝ≥0 m} [SigmaFiniteFiltration P 𝓕]
@@ -455,9 +546,6 @@ theorem gbmValue_discounted_gains_isEMM_Q_of_continuous_paths
     (A : ℝ≥0 → Ω → ℝ)
     (hAform : ∀ u ω, A u ω = ∫ z in (0 : ℝ)..(u : ℝ),
       Real.exp (-r * z) * (d * gbmValue V₀ μ σ X z.toNNReal ω))
-    (hQflowInt : ∀ s u, s ≤ u → u ≤ T →
-      Integrable (fun ω => ∫ z in (s : ℝ)..(u : ℝ),
-        Real.exp (-r * z) * (d * gbmValue V₀ μ σ X z.toNNReal ω)) Q)
     (hQflowCond : ∀ s u, s ≤ u → u ≤ T →
       Q[(fun ω => ∫ z in (s : ℝ)..(u : ℝ),
         Real.exp (-r * z) * (d * gbmValue V₀ μ σ X z.toNNReal ω)) | 𝓕 s] =ᵐ[Q]
@@ -467,6 +555,33 @@ theorem gbmValue_discounted_gains_isEMM_Q_of_continuous_paths
     IsEMM 𝓕 P
       (fun u ω => Real.exp (-r * (u : ℝ)) * gbmValue V₀ μ σ X u ω + A u ω)
       T Q := by
+  have hq := gbmValue_reinvested_martingale_Q_nonneg
+    (P := P) (𝓕 := 𝓕) (X := X) 1 μ σ d r 0 hσ T
+  have hQprob : IsProbabilityMeasure Q := by
+    rw [hQ]
+    exact hq.1.isProb
+  letI : IsProbabilityMeasure Q := hQprob
+  have hX0 : ∀ᵐ ω ∂P, X 0 ω = 0 :=
+    (IsFilteredPreBrownian.toIsPreBrownianReal (X := X) (𝓕 := 𝓕)
+      (P := P)).eval_zero_ae_eq_zero
+  have hX0Q : ∀ᵐ ω ∂Q, X 0 ω = 0 := by
+    rw [hQ]
+    exact (withDensity_absolutelyContinuous P _).ae_le hX0
+  have hM : Martingale (fun u : ℝ≥0 => fun ω =>
+      Real.exp (-(r - d) * ((min u T : ℝ≥0) : ℝ)) *
+        gbmValue 1 μ σ X (min u T) ω) 𝓕 Q := by
+    rw [hQ]
+    convert hq.2 using 1
+    funext u ω
+    rw [uplift_neg_const r 0 ((min u T : ℝ≥0) : ℝ),
+      uplift_neg_const d 0 ((min u T : ℝ≥0) : ℝ)]
+    simp only [Pi.smul_apply, smul_eq_mul]
+    rw [← Real.exp_sub]
+    congr 1
+    ring
+  have hXm : ∀ t, Measurable (X t) := fun t =>
+    (((IsFilteredPreBrownian.stronglyAdapted (P := P)) t).mono
+      (𝓕.le t)).measurable
   have hAadapt : ∀ s ≤ T, StronglyMeasurable[𝓕 s] (A s) := by
     intro s _
     have heq : A s = fun ω => ∫ z in (0 : ℝ)..(s : ℝ),
@@ -481,6 +596,12 @@ theorem gbmValue_discounted_gains_isEMM_Q_of_continuous_paths
           (d * gbmValue V₀ μ σ X z.toNNReal ω)) volume (s : ℝ) (u : ℝ) := by
     intro s u _ _ ω
     exact gbmValue_flow_path hXc V₀ μ σ d r (s : ℝ) (u : ℝ) ω
+  have hQflowInt : ∀ s u, s ≤ u → u ≤ T →
+      Integrable (fun ω => ∫ z in (s : ℝ)..(u : ℝ),
+        Real.exp (-r * z) * (d * gbmValue V₀ μ σ X z.toNNReal ω)) Q := by
+    intro s u hsu huT
+    exact gbmValue_flow_integrable_of_martingale V₀ μ σ d r
+      hsu huT hXm hXc hX0Q hM
   have hAint : ∀ s ≤ T, Integrable (A s) Q := by
     intro s hs
     have heq : A s = fun ω => ∫ z in (0 : ℝ)..(s : ℝ),
@@ -530,6 +651,9 @@ end MathFinLib.DCF.ContinuousTCF
 #print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_flow_joint
 #print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_payments_adapted
 #print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_abs_moment_of_martingale
+#print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_integrable_of_martingale
+#print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_flow_integrable_prod
+#print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_flow_integrable_of_martingale
 #print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_reinvested_martingale
 #print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_reinvested_martingale_Q_nonneg
 #print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_abs_moment_Q_nonneg

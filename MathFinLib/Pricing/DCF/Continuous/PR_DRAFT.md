@@ -164,8 +164,10 @@ The current proof sequence and status are:
   and full module await CI. `IsFilteredPreBrownian` does not itself assert
   continuous paths. The absolute-moment argument for the constructed Q
   allows signed initial value. Cumulative-payment integrability follows
-  from interval-flow integrability, but proving interval-flow integrability
-  from the model and establishing conditional Fubini remain open.
+  from interval-flow integrability. A subsequent isolated proof derives
+  product and interval-flow integrability from the model; the latest module
+  revision still requires CI. Establishing the conditional flow identity
+  by conditional Fubini remains open.
 - [x] Connect the common-market gains theorem to a constant-coefficient
   economic specialization, including the fixed-date formula with explicit
   `τ*r*l`; its valuation proof compiled in CI run `51754485661`. The P-side

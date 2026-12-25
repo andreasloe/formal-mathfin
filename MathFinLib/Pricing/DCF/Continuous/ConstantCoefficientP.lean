@@ -53,6 +53,11 @@ defined only on the economically relevant nonnegative time domain. -/
 def gbmValue {Ω : Type*} (V₀ μ σ : ℝ) (X : ℝ≥0 → Ω → ℝ) (u : ℝ≥0) (ω : Ω) : ℝ :=
   V₀ * Real.exp ((μ - σ ^ 2 / 2) * (u : ℝ) + σ * X u ω)
 
+def gbmGirsanovMeasure {Ω : Type*} (P : Measure Ω)
+    (X : ℝ≥0 → Ω → ℝ) (μ σ ρ : ℝ) (T : ℝ≥0) : Measure Ω :=
+  P.withDensity fun ω => ENNReal.ofReal
+    (Real.exp (-((μ - ρ) / σ) * X T ω - ((μ - ρ) / σ) ^ 2 * (T : ℝ) / 2))
+
 theorem gbmValue_zero {Ω : Type*} (V₀ μ σ : ℝ) (X : ℝ≥0 → Ω → ℝ) (ω : Ω) :
     gbmValue V₀ μ σ X 0 ω = V₀ * Real.exp (σ * X 0 ω) := by
   simp [gbmValue]
@@ -110,8 +115,7 @@ theorem gbmValue_reinvested_martingale_Q_nonneg
     {X : ℝ≥0 → Ω → ℝ} [IsFilteredPreBrownian X 𝓕 P]
     (V₀ μ σ d r t : ℝ) (hσ : σ ≠ 0) (T : ℝ≥0) :
     let ρ := r - d
-    let Q := P.withDensity fun ω ↦ ENNReal.ofReal
-      (Real.exp (-((μ - ρ) / σ) * X T ω - ((μ - ρ) / σ) ^ 2 * (T : ℝ) / 2))
+    let Q := gbmGirsanovMeasure P X μ σ ρ T
     IsEMM 𝓕 P
         (fun u : ℝ≥0 ↦ fun ω ↦ V₀ * Real.exp
           ((μ - ρ - σ ^ 2 / 2) * (u : ℝ) + σ * X u ω))
@@ -123,8 +127,7 @@ theorem gbmValue_reinvested_martingale_Q_nonneg
             gbmValue V₀ μ σ X (min u T))
         𝓕 Q := by
   let ρ : ℝ := r - d
-  let Q : Measure Ω := P.withDensity fun ω ↦ ENNReal.ofReal
-    (Real.exp (-((μ - ρ) / σ) * X T ω - ((μ - ρ) / σ) ^ 2 * (T : ℝ) / 2))
+  let Q : Measure Ω := gbmGirsanovMeasure P X μ σ ρ T
   have hEMM := bs_discounted_isEMM (P := P) (𝓕 := 𝓕) (X := X)
     V₀ ρ μ σ hσ T
   have hQ : Martingale
@@ -172,6 +175,117 @@ theorem gbmValue_reinvested_martingale_Q_nonneg
               rw [Real.exp_add]
               ring
 
+/-- The Girsanov-constructed Q makes the unlevered discounted gains a true
+martingale provided the cumulative payout has the stated pathwise and
+conditional-integrability properties. The remaining conditional-flow
+identity is a separate regularity premise; this theorem does not assert a
+levered gains EMM or a common EMM for two firms. -/
+theorem gbmValue_discounted_gains_isEMM_Q_nonneg
+    {Ω : Type*} {m : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P]
+    {𝓕 : Filtration ℝ≥0 m} [SigmaFiniteFiltration P 𝓕]
+    {X : ℝ≥0 → Ω → ℝ} [IsFilteredPreBrownian X 𝓕 P]
+    (V₀ μ σ d r : ℝ) (hσ : σ ≠ 0) (T : ℝ≥0)
+    (Q : Measure Ω)
+    (hQ : Q = gbmGirsanovMeasure P X μ σ (r - d) T)
+    (A : ℝ≥0 → Ω → ℝ)
+    (hAform : ∀ u ω, A u ω = ∫ z in (0 : ℝ)..(u : ℝ),
+      Real.exp (-r * z) * (d * gbmValue V₀ μ σ X z.toNNReal ω))
+    (hAadapt : ∀ s ≤ T, StronglyMeasurable[𝓕 s] (A s))
+    (hAint : ∀ s ≤ T, Integrable (A s) Q)
+    (hQflowPath : ∀ s u, s ≤ u → u ≤ T → ∀ ω,
+      IntervalIntegrable
+        (fun z => Real.exp (-r * z) *
+          (d * gbmValue V₀ μ σ X z.toNNReal ω)) volume (s : ℝ) (u : ℝ))
+    (hQflowInt : ∀ s u, s ≤ u → u ≤ T →
+      Integrable (fun ω => ∫ z in (s : ℝ)..(u : ℝ),
+        Real.exp (-r * z) * (d * gbmValue V₀ μ σ X z.toNNReal ω))
+        Q)
+    (hQflowCond : ∀ s u, s ≤ u → u ≤ T →
+      Q[(fun ω => ∫ z in (s : ℝ)..(u : ℝ),
+        Real.exp (-r * z) * (d * gbmValue V₀ μ σ X z.toNNReal ω)) | 𝓕 s] =ᵐ[Q]
+      fun ω => ∫ z in (s : ℝ)..(u : ℝ),
+        d * (Real.exp (-d * (z - (s : ℝ))) *
+          (Real.exp (-r * (s : ℝ)) * gbmValue V₀ μ σ X s ω))) :
+    IsEMM 𝓕 P
+      (fun u ω => Real.exp (-r * (u : ℝ)) * gbmValue V₀ μ σ X u ω + A u ω)
+      T Q := by
+  let ρ : ℝ := r - d
+  let V : ℝ≥0 → Ω → ℝ := fun u ω => gbmValue V₀ μ σ X u ω
+  have hq := gbmValue_reinvested_martingale_Q_nonneg
+    (𝓕 := 𝓕) (X := X) V₀ μ σ d r 0 hσ T
+  have hEMM : IsEMM 𝓕 P
+      (fun u ω => V₀ * Real.exp
+        ((μ - ρ - σ ^ 2 / 2) * (u : ℝ) + σ * X u ω)) T Q := by
+    rw [hQ]
+    simpa [ρ] using hq.1
+  have hM : Martingale
+      (fun u : ℝ≥0 => fun ω =>
+        Real.exp (-ρ * ((min u T : ℝ≥0) : ℝ)) * V (min u T) ω) 𝓕 Q := by
+    rw [hQ]
+    convert hq.2 using 1
+    funext u ω
+    rw [uplift_neg_const r 0 ((min u T : ℝ≥0) : ℝ),
+      uplift_neg_const d 0 ((min u T : ℝ≥0) : ℝ)]
+    simp only [Pi.smul_apply, smul_eq_mul]
+    rw [← Real.exp_sub]
+    congr 1
+    dsimp [ρ]
+    ring
+  have hVdiscounted (s : ℝ≥0) :
+      (fun ω => V₀ * Real.exp
+        ((μ - ρ - σ ^ 2 / 2) * (s : ℝ) + σ * X s ω)) =
+      fun ω => Real.exp (-ρ * (s : ℝ)) * V s ω := by
+    funext ω
+    simp only [V, gbmValue]
+    rw [← Real.exp_add]
+    congr 1
+    dsimp [ρ]
+    ring
+  have hVadapt : ∀ s ≤ T, StronglyMeasurable[𝓕 s] (V s) := by
+    intro s hs
+    have hdisc := hEMM.adapted hs
+    rw [hVdiscounted s] at hdisc
+    have heq : V s =
+        (fun ω => Real.exp (ρ * (s : ℝ)) *
+          (Real.exp (-ρ * (s : ℝ)) * V s ω)) := by
+      funext ω
+      rw [← Real.exp_add]
+      congr 1
+      ring
+    rw [heq]
+    exact hdisc.const_mul _
+  have hVint : ∀ s ≤ T,
+      Integrable (fun ω => Real.exp (-r * (s : ℝ)) * V s ω) Q := by
+    intro s hs
+    have hdisc := hEMM.integrable hs
+    rw [hVdiscounted s] at hdisc
+    have heq :
+        (fun ω => Real.exp (-r * (s : ℝ)) * V s ω) =
+          fun ω => Real.exp (-d * (s : ℝ)) *
+            (Real.exp (-ρ * (s : ℝ)) * V s ω) := by
+      funext ω
+      rw [← Real.exp_add]
+      congr 1
+      dsimp [ρ]
+      ring
+    rw [heq]
+    exact hdisc.const_mul _
+  have hAincrement : ∀ s u, s ≤ u → u ≤ T →
+      A u =ᵐ[Q] fun ω => A s ω +
+        ∫ z in (s : ℝ)..(u : ℝ),
+          Real.exp (-r * z) * (d * V z.toNNReal ω) := by
+    intro s u hsu huT
+    apply Filter.Eventually.of_forall
+    intro ω
+    rw [hAform u ω, hAform s ω]
+    have h0s := hQflowPath 0 s bot_le (hsu.trans huT) ω
+    have hsuPath := hQflowPath s u hsu huT ω
+    have hsplit := intervalIntegral.integral_add_adjacent_intervals h0s hsuPath
+    simpa [V] using hsplit.symm
+  exact reinvested_martingale_discounted_gains_emm
+    V A r d hEMM.toIsEquivProbMeasure hM hVadapt hVint hAadapt hAint
+    hAincrement hQflowInt hQflowCond
+
 /-- `μ` is the relative drift of `gbmValue`: by `ito_formula_gbm`,
 `dV = σ V dB + μ V dt` on `[0, T]`, with `V` the ex-dividend value. -/
 theorem gbmValue_relative_drift {Ω : Type*} {m : MeasurableSpace Ω} {P : Measure Ω}
@@ -209,5 +323,6 @@ end MathFinLib.DCF.ContinuousTCF
 #print axioms MathFinLib.DCF.ContinuousTCF.uplift_neg_cost_div
 #print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_reinvested_martingale
 #print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_reinvested_martingale_Q_nonneg
+#print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_discounted_gains_isEMM_Q_nonneg
 #print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_relative_drift
 #print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_discounted_price

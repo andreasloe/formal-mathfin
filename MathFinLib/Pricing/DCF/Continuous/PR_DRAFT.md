@@ -14,8 +14,10 @@ yield `d`. The unlevered cost of capital is defined by the ex-payment price
 drift plus the payout yield, `kᵁ = μᵁ + d`; determinism of `kᵁ` is a
 separate model assumption, not a martingale definition. Under a common
 equivalent martingale measure for both firms' discounted gains and
-additional true reinvested-wealth and regularity conditions, the gains
-equation and an integrating factor eliminate future debt balances. With a
+explicit regularity conditions, the gains equation and an integrating
+factor eliminate future debt balances. The Q-side unlevered
+reinvested-wealth martingale is derived from the unlevered gains EMM; the
+P-side wealth martingale remains an assumption. With a
 common pre-distribution liquidation payment, the fixed-date result is a
 deterministic value multiple and the P-side payout formula with discount
 `exp(-(kᵁ-τ*r*l)(s-t))`. No process-level identity or levered drift is
@@ -41,14 +43,14 @@ The current sources contain proofs of the following conditional results:
 
 - ContinuousGains and ConditionalPayments: cutoff valuation from discounted gains, conditional Fubini, and the conditional mean differential equation under integrability and continuous-version hypotheses.
 - TCFFromGains: the adjusted risk-neutral cutoff from the gains equation, including real-time variants on a general filtered probability space.
-- FiniteLiquidation: the real-indexed results and nonnegative-time `finite_liquidation_from_gains_nnreal` compiled in CI run `51754485661`. The latter assumes a common Q for both firms' discounted gains and derives the fixed-date multiple and explicit `τ*r*l` payout formula.
+- FiniteLiquidation: the current local compile of `FiniteLiquidation.lean` verifies the stopped discounted-gains/reinvested-wealth equivalence and the revised `finite_liquidation_from_gains_nnreal` interface. The latter assumes a common Q for both firms' discounted gains, retains the P-side wealth martingale, and derives the Q-side unlevered wealth martingale under explicit regularity conditions. The all-files workflow for this increment is pending.
 - ConstantCoefficientP: the constant-coefficient P-side and finite-horizon Q-side proofs use the same nonnegative-time value process and compiled in the same CI run.
 - ContinuousTCF and FiniteLiquidation: scalar TCF and WACC cost adjustments under the stated drift and payout hypotheses.
 - TCFUniqueness: the infinite-horizon uniqueness and transversality analysis.
 
-`finite_liquidation_from_gains_nnreal` derives the adjusted Q-cutoff and combines it with finite liquidation. Its common EMM, P- and Q-reinvested-wealth martingales, common terminal payment and regularity conditions remain hypotheses. The Brownian results match the unlevered martingale premises for the constructed Q, but do not prove a levered gains EMM or those premises for an arbitrary common Q. The unlevered gains EMM is used only for measure absolute continuity, and the unlevered cumulative-payment identity is not used by the proof; both remain explicit market-model assumptions. Process-level drift relations, levered P-side TCF valuation including liquidation, APV and FTE are future work. The scalar zero-terminal-value theorem is a separate special case. The short-period limit concerns rates, not processes.
+`stopped_discounted_gains_iff_reinvested_wealth` proves both directions under explicit adaptedness, integrability, payout-increment and conditional-integration assumptions. The reverse direction currently assumes the conditional payout-flow identity directly; deriving it from product-integrability hypotheses using `conditional_payment_integral` remains open. `gbmValue_discounted_gains_isEMM_Q_nonneg` connects the Girsanov-constructed Q to the unlevered gains EMM, conditional on its stated flow and integrability conditions. This is not a common EMM construction for the levered firm. `finite_liquidation_from_gains_nnreal` retains the common gains EMM, P-side wealth martingale, common terminal payment and valuation regularity conditions. Process-level drift relations, levered P-side TCF valuation including liquidation, APV and FTE are future work. The scalar zero-terminal-value theorem is a separate special case. The short-period limit concerns rates, not processes.
 
-See [README.md](README.md), especially Section 8, for the mathematical inventory. CI run `51754485661` compiled the eight continuous DCF research files and checked their axiom reports; it does not derive the market assumptions.
+See [README.md](README.md), especially Section 8, for the mathematical inventory. CI run `51754485661` compiled the previous revision; the current all-files workflow and Brownian application axiom report remain pending.
 
 ## Completion plan — internal, not part of the proposed PR text
 
@@ -118,9 +120,9 @@ README.md, Section 8.2. Relevant sources include:
   `finite_liquidation_from_gains`, and `finite_liquidation_from_gains_nnreal`
   (`MathFinLib/Pricing/DCF/Continuous/FiniteLiquidation.lean`): existing
   gains and valuation interfaces. The new nonnegative-time theorem explicitly
-  assumes one Q is an EMM for both firms' discounted gains; true
-  reinvested-wealth martingales and conditional-version regularity remain
-  separate premises.
+  assumes one Q is an EMM for both firms' discounted gains, keeps the P-side
+  reinvested-wealth martingale as a premise, and derives the unlevered
+  Q-side wealth martingale under conditional-integration regularity.
 - `MathFinLib.ItoFormulaAdapted.localItoProcess`,
   `ito_formula_adapted_unbounded_process`,
   `exists_localMartingale_ito_formula`,
@@ -148,26 +150,30 @@ The current proof sequence and status are:
   `gbmValue_reinvested_martingale_Q_nonneg`. This uses the same underlying
   space, filtration, and value process as the P-side result; the measure
   is constructed from the P Brownian model, not assumed. CI run
-  `51754485661` compiled the full current module and reported only
-  `propext`, `Classical.choice` and `Quot.sound`. Local full-module compilation is blocked
-  because the restored verification image lacks
-  `MathFinLib.Pricing.Girsanov.olean`; available disk space is under 300 MB,
-  so no local build is attempted.
+  `51754485661` compiled the prior module revision. Current local compilation
+  is blocked because the restored verification image lacks
+  `MathFinLib.Pricing.Girsanov.olean`; disk space is about 180 MB, so no
+  dependency restoration is attempted.
+- [x] Add `gbmValue_discounted_gains_isEMM_Q_nonneg`, applying the stopped
+  equivalence to the constructed Q. Its conditional-flow identity and
+  cumulative-payment measurability/integrability remain explicit conditions
+  to verify and discharge; no levered EMM is claimed.
 - [x] Connect the common-market gains theorem to a constant-coefficient
   economic specialization, including the fixed-date formula with explicit
-  `τ*r*l`; its valuation proof compiled in CI run `51754485661`. The P/Q
-  wealth premises match the Brownian results for the constructed Q, but the
-  common gains EMM and regularity hypotheses remain separate assumptions.
+  `τ*r*l`; its valuation proof compiled in CI run `51754485661`. The P-side
+  wealth premise remains separate. The common gains EMM and regularity
+  hypotheses remain assumptions, and the unlevered Brownian Q result does
+  not establish a levered gains EMM.
 - [ ] Next test whether the existing Itô product rule and
   `itoProcess_isMartingale` prove the time-varying case from an actual
   square-integrability condition on the discounted stochastic
   integrand. Keep the drift-defined `kᵁ = μᵁ + d` separate from those
   technical conditions; do not assume the target true martingale.
-- [ ] For the general gains-based Q route, use an existing EMM for unlevered discounted gains and prove
-  the deterministic finite-variation reinvestment transform is a true
-  martingale, with the required conditional integration and terminal
-  conventions. `hQgain` for levered gains alone is insufficient. This
-  general gains argument does not require Brownian motion.
+- [x] Derive the stopped unlevered Q reinvested-wealth martingale from the
+  unlevered discounted-gains EMM in the nonnegative-time valuation theorem.
+  The reverse direction currently uses an explicit conditional payout-flow
+  identity; reduce this to product-integrability hypotheses through
+  `conditional_payment_integral`.
 - [ ] Preserve the mathematically sufficient locally integrable-rate
   assumptions. If the current continuous-coefficient Itô API cannot
   express the absolutely continuous discount factor, present that
@@ -182,7 +188,7 @@ Do not begin APV or FTE development as part of this stage.
 
 - [ ] Check whether the explicit continuous unlevered conditional versions supplied by `discounted_price` can discharge `hp`, `hq` and their part of `hc`, while retaining the separate Fubini and levered-version conditions.
 - [x] The existing real-indexed `finite_liquidation_from_gains` derives the adjusted Q-cutoff from discounted gains and conditional integration.
-- [x] Compile and inspect the axioms of `finite_liquidation_from_gains_nnreal` in CI run `51754485661`; it retains common-Q EMM, reinvested-wealth and conditional regularity premises.
+- [x] Prior CI run `51754485661` compiled `finite_liquidation_from_gains_nnreal`. The current local compile confirms its revised Q-side wealth derivation and axiom list; the complete current workflow is pending.
 - [ ] Model the terminal distribution explicitly and justify the process-level deterministic value ratio and drift relation.
 - [ ] Keep the deterministic unlevered payout yield as an explicit assumption of the main model; distinguish its motivation from a formal derivation.
 - [ ] For the conventional single-exponential WACC expression, establish interval integrability of k and b or retain the separate factors in the formal statement.
@@ -190,7 +196,7 @@ Do not begin APV or FTE development as part of this stage.
 - [x] Classify the legacy theorem hypotheses and document the assumptions of the new common-Q statement in README.md, Section 8.5.
 - [x] Verify the legacy `finite_liquidation_from_gains` and constant-coefficient Q-side result; CI run 51633885755 compiled all eight continuous DCF files and reported only `propext`, `Classical.choice` and `Quot.sound`.
 - [x] Compile and inspect axioms for all new nonnegative-time declarations through `dcf-continuous.yml` in CI run `51754485661`.
-- [x] Trace the gains-to-valuation proof dependencies; the unlevered EMM contributes absolute continuity and `hA_U` is unused in the proof.
+- [x] Trace the gains-to-valuation proof dependencies; the unlevered EMM contributes absolute continuity and its cumulative-payment identity derives the interval payout increment.
 - [x] Document the drift-defined cost of capital, general-space Q-side argument, local-versus-true distinction, potential circularity, existing stochastic-analysis infrastructure and discount-factor integrability in README.md Section 8.2 and 8.5; these mathematical arguments are not yet Lean theorems.
 - [ ] Check whether the Miles–Ezzell adjustment, deterministic unlevered payout yield and finite liquidation form a complete argument, including the terminal conditions.
 - [ ] Distinguish deterministic capital costs from deterministic payout yields and avoid assuming the desired valuation equivalence in its proof.

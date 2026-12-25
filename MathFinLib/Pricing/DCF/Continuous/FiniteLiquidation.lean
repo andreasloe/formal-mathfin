@@ -78,6 +78,492 @@ theorem payout_split {d : ℝ → ℝ} (hd : Continuous d) (t T v : ℝ) :
   rw [h, show uplift (-d) t t = 1 by simp [uplift]]
   ring
 
+/-- A continuous version satisfying the constant-coefficient Volterra
+equation is uniquely determined by its value at the initial date. -/
+theorem continuous_volterra_const_eq_exp
+    {Ω : Type*} {m : MeasurableSpace Ω} {Q : Measure Ω} [IsProbabilityMeasure Q]
+    {t T d : ℝ} {y : ℝ → Ω → ℝ}
+    (hcont : ∀ᵐ ω ∂Q, Continuous (fun s => y s ω))
+    (hvolterra : ∀ s ∈ Set.Icc t T, ∀ᵐ ω ∂Q,
+      y t ω = y s ω + ∫ u in t..s, d * y u ω) :
+    ∀ s ∈ Set.Icc t T, y s =ᵐ[Q]
+      fun ω => Real.exp (-d * (s - t)) * y t ω := by
+  have hpaths := MathFinLib.DCF.Continuous.conditional_tcf_paths
+    (Q := Q) t T (fun _ _ => 0) y (fun _ => d) continuous_const
+    (hcont.mono fun _ h => ⟨continuous_const, h⟩)
+    (by
+      intro s hs
+      filter_upwards [hvolterra s hs] with ω hω
+      simpa only [zero_add] using hω)
+  intro s hs
+  filter_upwards [hpaths] with ω hω
+  obtain ⟨z, hz, hderiv⟩ := hω
+  have hcut := tcf_cutoff (a := fun _ => d) (q := fun _ => (0 : ℝ))
+    (y := z) (t := t) (T := s) continuous_const continuous_const
+    (by
+      intro u hu
+      have hu' : u ∈ Set.Icc t s := by
+        simpa [Set.uIcc_of_le hs.1] using hu
+      exact hderiv u ⟨hu'.1, hu'.2.trans hs.2⟩)
+  have hzt : z t = y t ω := hz ⟨le_rfl, hs.1.trans hs.2⟩
+  have hzs : z s = y s ω := hz hs
+  rw [hzt, hzs] at hcut
+  simp only [mul_zero, intervalIntegral.integral_zero, zero_add] at hcut
+  have hexp : uplift (fun _ : ℝ => d) t s = Real.exp (d * (s - t)) := by
+    unfold uplift
+    rw [intervalIntegral.integral_const]
+    congr 1
+    ring
+  rw [hexp] at hcut
+  have hsolve : y s ω = Real.exp (-d * (s - t)) * y t ω := by
+    have hinv : Real.exp (-d * (s - t)) * Real.exp (d * (s - t)) = 1 := by
+      rw [← Real.exp_add]
+      rw [show -d * (s - t) + d * (s - t) = 0 by ring, Real.exp_zero]
+    have hright := congrArg (fun z => Real.exp (-d * (s - t)) * z) hcut
+    calc
+      y s ω = (Real.exp (-d * (s - t)) * Real.exp (d * (s - t))) * y s ω := by
+        rw [hinv, one_mul]
+      _ = Real.exp (-d * (s - t)) * y t ω := by
+        calc
+          _ = Real.exp (-d * (s - t)) *
+              (Real.exp (d * (s - t)) * y s ω) := by ring
+          _ = _ := hright.symm
+  exact hsolve
+
+/-- A discounted-gains EMM and conditional Fubini give the Volterra equation
+for the discounted conditional mean of the value process. `hFubini` is the
+conditional-integration regularity premise, not a martingale assumption. -/
+theorem discounted_gains_conditional_volterra
+    {Ω : Type*} {m : MeasurableSpace Ω} {Q P : Measure Ω}
+    [IsProbabilityMeasure Q] {F : Filtration ℝ≥0 m}
+    (V A : ℝ≥0 → Ω → ℝ) (a d : ℝ) {T : ℝ≥0}
+    (hG : IsEMM F P
+      (fun u ω => Real.exp (-a * (u : ℝ)) * V u ω + A u ω) T Q)
+    (hVadapt : ∀ s ≤ T, StronglyMeasurable[F s] (V s))
+    (hVint : ∀ s ≤ T, Integrable
+      (fun ω => Real.exp (-a * (s : ℝ)) * V s ω) Q)
+    (hAadapt : ∀ s ≤ T, StronglyMeasurable[F s] (A s))
+    (hAint : ∀ s ≤ T, Integrable (A s) Q)
+    (hAincrement : ∀ s u, s ≤ u → u ≤ T →
+      A u =ᵐ[Q] fun ω => A s ω +
+        ∫ z in (s : ℝ)..(u : ℝ),
+          Real.exp (-a * z) * (d * V z.toNNReal ω))
+    (hFlowInt : ∀ s u, s ≤ u → u ≤ T →
+      Integrable (fun ω => ∫ z in (s : ℝ)..(u : ℝ),
+        Real.exp (-a * z) * (d * V z.toNNReal ω)) Q)
+    (hFubini : ∀ s u (hsu : s ≤ u) (huT : u ≤ T),
+      Q[(fun ω => ∫ z in (s : ℝ)..(u : ℝ),
+        Real.exp (-a * z) * (d * V z.toNNReal ω)) | F s] =ᵐ[Q]
+        fun ω => ∫ z in (s : ℝ)..(u : ℝ),
+          d * (condExp (F s) Q
+            (fun ω => Real.exp (-a * z) * V z.toNNReal ω) ω)) :
+    ∀ s u, s ≤ u → u ≤ T →
+      Q[(fun ω => Real.exp (-a * (s : ℝ)) * V s ω) | F s] =ᵐ[Q]
+        fun ω => Q[(fun ω => Real.exp (-a * (u : ℝ)) * V u ω) | F s] ω +
+          ∫ z in (s : ℝ)..(u : ℝ),
+            d * (condExp (F s) Q
+              (fun ω => Real.exp (-a * z) * V z.toNNReal ω) ω) := by
+  intro s u hsu huT
+  have hGcond := hG.condExp_eq hsu huT
+  have hUint := hG.integrable huT
+  have hVsu := hVint s (hsu.trans huT)
+  have hVuu := hVint u huT
+  have hAs := hAadapt s (hsu.trans huT)
+  have hAsint := hAint s (hsu.trans huT)
+  have hAuint := hAint u huT
+  have hFlow := hFlowInt s u hsu huT
+  have hAinc := hAincrement s u hsu huT
+  have hsum :
+      (fun ω => Real.exp (-a * (u : ℝ)) * V u ω + A u ω) =ᵐ[Q]
+        (fun ω => Real.exp (-a * (u : ℝ)) * V u ω + A s ω +
+          ∫ z in (s : ℝ)..(u : ℝ),
+            Real.exp (-a * z) * (d * V z.toNNReal ω)) := by
+    filter_upwards [hAinc] with ω hω
+    rw [hω]
+    ring
+  have hGcond' :
+      Q[(fun ω => Real.exp (-a * (u : ℝ)) * V u ω + A s ω +
+        ∫ z in (s : ℝ)..(u : ℝ),
+          Real.exp (-a * z) * (d * V z.toNNReal ω)) | F s] =ᵐ[Q]
+        fun ω => Real.exp (-a * (s : ℝ)) * V s ω + A s ω := by
+    exact (condExp_congr_ae (m := F s) hsum).symm.trans hGcond
+  have hleft := condExp_add hVuu hAsint (F s)
+  have hright := condExp_add (hVuu.add hAsint) hFlow (F s)
+  have hAcond := condExp_of_stronglyMeasurable (F.le s) hAs hAsint
+  have hVcond := condExp_of_stronglyMeasurable (F.le s)
+    ((hVadapt s (hsu.trans huT)).const_mul _) hVsu
+  have hFub := hFubini s u hsu huT
+  filter_upwards [hGcond', hright, hleft, hFub] with ω hGω hrω hlω hFω
+  rw [hVcond]
+  have hGω' :
+      Q[((fun ω => Real.exp (-a * (u : ℝ)) * V u ω) + A s) +
+        (fun ω => ∫ z in (s : ℝ)..(u : ℝ),
+          Real.exp (-a * z) * (d * V z.toNNReal ω)) | F s] ω =
+        Real.exp (-a * (s : ℝ)) * V s ω + A s ω := by
+    change Q[(fun ω => Real.exp (-a * (u : ℝ)) * V u ω + A s ω +
+      ∫ z in (s : ℝ)..(u : ℝ),
+        Real.exp (-a * z) * (d * V z.toNNReal ω)) | F s] ω = _
+    exact hGω
+  rw [hrω] at hGω'
+  simp only [Pi.add_apply] at hGω'
+  rw [hlω] at hGω'
+  rw [hAcond, hFω] at hGω'
+  simp only [Pi.add_apply] at hGω'
+  linarith
+
+/-- A stopped discounted-gains EMM implies the corresponding conditional
+reinvested-wealth identity when the conditional discounted-value means have
+continuous versions. -/
+theorem discounted_gains_reinvested_condExp
+    {Ω : Type*} {m : MeasurableSpace Ω} {Q P : Measure Ω}
+    [IsProbabilityMeasure Q] {F : Filtration ℝ≥0 m}
+    (V A : ℝ≥0 → Ω → ℝ) (a d : ℝ) {T : ℝ≥0}
+    (hG : IsEMM F P
+      (fun u ω => Real.exp (-a * (u : ℝ)) * V u ω + A u ω) T Q)
+    (hVadapt : ∀ s ≤ T, StronglyMeasurable[F s] (V s))
+    (hVint : ∀ s ≤ T, Integrable
+      (fun ω => Real.exp (-a * (s : ℝ)) * V s ω) Q)
+    (hAadapt : ∀ s ≤ T, StronglyMeasurable[F s] (A s))
+    (hAint : ∀ s ≤ T, Integrable (A s) Q)
+    (hAincrement : ∀ s u, s ≤ u → u ≤ T →
+      A u =ᵐ[Q] fun ω => A s ω +
+        ∫ z in (s : ℝ)..(u : ℝ),
+          Real.exp (-a * z) * (d * V z.toNNReal ω))
+    (hFlowInt : ∀ s u, s ≤ u → u ≤ T →
+      Integrable (fun ω => ∫ z in (s : ℝ)..(u : ℝ),
+        Real.exp (-a * z) * (d * V z.toNNReal ω)) Q)
+    (hFubini : ∀ s u (hsu : s ≤ u) (huT : u ≤ T),
+      Q[(fun ω => ∫ z in (s : ℝ)..(u : ℝ),
+        Real.exp (-a * z) * (d * V z.toNNReal ω)) | F s] =ᵐ[Q]
+        fun ω => ∫ z in (s : ℝ)..(u : ℝ),
+          d * (condExp (F s) Q
+            (fun ω => Real.exp (-a * z) * V z.toNNReal ω) ω))
+    (hcondCont : ∀ s ≤ T, ∀ᵐ ω ∂Q,
+      Continuous (fun z => condExp (F s) Q
+        (fun ω => Real.exp (-a * z) * V z.toNNReal ω) ω)) :
+    ∀ s u, s ≤ u → u ≤ T →
+      Q[(fun ω => Real.exp (-(a - d) * (u : ℝ)) * V u ω) | F s] =ᵐ[Q]
+        fun ω => Real.exp (-(a - d) * (s : ℝ)) * V s ω := by
+  intro s u hsu huT
+  let y : ℝ → Ω → ℝ := fun z ω =>
+    condExp (F s) Q (fun ω => Real.exp (-a * z) * V z.toNNReal ω) ω
+  have hcut : ∀ z ∈ Set.Icc (s : ℝ) (u : ℝ), ∀ᵐ ω ∂Q,
+      y s ω = y z ω + ∫ v in (s : ℝ)..z, d * y v ω := by
+    intro z hz
+    have hsT : s ≤ T := hsu.trans huT
+    have hs0 : (0 : ℝ) ≤ (s : ℝ) := NNReal.coe_nonneg s
+    have hz0 : 0 ≤ z := hs0.trans hz.1
+    have hsz : s ≤ z.toNNReal := by
+      change (s : ℝ) ≤ (z.toNNReal : ℝ)
+      rw [Real.coe_toNNReal _ hz0]
+      exact hz.1
+    have hzu : z.toNNReal ≤ u := Real.toNNReal_le_iff_le_coe.mpr hz.2
+    have hzt := discounted_gains_conditional_volterra V A a d hG
+      hVadapt hVint hAadapt hAint hAincrement hFlowInt hFubini
+      s z.toNNReal hsz (hzu.trans huT)
+    filter_upwards [hzt] with ω hω
+    rw [Real.coe_toNNReal _ hz0] at hω
+    simpa [y] using hω
+  have hsol := continuous_volterra_const_eq_exp (hcondCont s (hsu.trans huT)) hcut
+  have hsolu := hsol u ⟨hsu, le_rfl⟩
+  have hy0 : Q[(fun ω => Real.exp (-a * (s : ℝ)) * V s ω) | F s] =
+      fun ω => Real.exp (-a * (s : ℝ)) * V s ω :=
+    condExp_of_stronglyMeasurable (F.le s)
+      ((hVadapt s (hsu.trans huT)).const_mul (Real.exp (-a * (s : ℝ))))
+      (hVint s (hsu.trans huT))
+  have harg : (fun ω => Real.exp (-(a - d) * (u : ℝ)) * V u ω) =
+      Real.exp (d * (u : ℝ)) •
+        (fun ω => Real.exp (-a * (u : ℝ)) * V u ω) := by
+    funext ω
+    change Real.exp (-(a - d) * (u : ℝ)) * V u ω =
+      Real.exp (d * (u : ℝ)) *
+        (Real.exp (-a * (u : ℝ)) * V u ω)
+    calc
+      _ = (Real.exp (d * (u : ℝ)) * Real.exp (-a * (u : ℝ))) * V u ω := by
+        congr 1
+        rw [← Real.exp_add]
+        congr 1
+        ring
+      _ = _ := by ring
+  have hce := condExp_smul (μ := Q) (Real.exp (d * (u : ℝ)))
+    (fun ω => Real.exp (-a * (u : ℝ)) * V u ω) (F s)
+  rw [← harg] at hce
+  have hsolu' : Q[(fun ω => Real.exp (-a * (u : ℝ)) * V u ω) | F s] =ᵐ[Q]
+      fun ω => Real.exp (-d * ((u : ℝ) - (s : ℝ))) *
+        Q[(fun ω => Real.exp (-a * (s : ℝ)) * V s ω) | F s] ω := by
+    simpa [y] using hsolu
+  filter_upwards [hce, hsolu'] with ω hc hs
+  simp only [Pi.smul_apply, smul_eq_mul] at hc
+  have hexp : Real.exp (d * (u : ℝ)) *
+      Real.exp (-d * ((u : ℝ) - (s : ℝ))) *
+      Real.exp (-a * (s : ℝ)) =
+        Real.exp (-(a - d) * (s : ℝ)) := by
+    rw [← Real.exp_add, ← Real.exp_add]
+    congr 1
+    ring
+  calc
+    Q[(fun ω => Real.exp (-(a - d) * (u : ℝ)) * V u ω) | F s] ω =
+        Real.exp (d * (u : ℝ)) *
+          Q[(fun ω => Real.exp (-a * (u : ℝ)) * V u ω) | F s] ω := hc
+    _ = Real.exp (-(a - d) * (s : ℝ)) * V s ω := by
+      rw [hs, hy0]
+      calc
+        _ = (Real.exp (d * (u : ℝ)) *
+              Real.exp (-d * ((u : ℝ) - (s : ℝ))) *
+              Real.exp (-a * (s : ℝ))) * V s ω := by ring
+        _ = _ := by rw [hexp]
+
+/-- A stopped discounted-gains EMM yields a stopped reinvested-wealth
+martingale under the conditional-Fubini and conditional-mean regularity
+conditions above. -/
+theorem discounted_gains_reinvested_martingale
+    {Ω : Type*} {m : MeasurableSpace Ω} {Q P : Measure Ω}
+    [IsProbabilityMeasure Q] {F : Filtration ℝ≥0 m}
+    (V A : ℝ≥0 → Ω → ℝ) (a d : ℝ) {T : ℝ≥0}
+    (hG : IsEMM F P
+      (fun u ω => Real.exp (-a * (u : ℝ)) * V u ω + A u ω) T Q)
+    (hVadapt : ∀ s ≤ T, StronglyMeasurable[F s] (V s))
+    (hVint : ∀ s ≤ T, Integrable
+      (fun ω => Real.exp (-a * (s : ℝ)) * V s ω) Q)
+    (hAadapt : ∀ s ≤ T, StronglyMeasurable[F s] (A s))
+    (hAint : ∀ s ≤ T, Integrable (A s) Q)
+    (hAincrement : ∀ s u, s ≤ u → u ≤ T →
+      A u =ᵐ[Q] fun ω => A s ω +
+        ∫ z in (s : ℝ)..(u : ℝ),
+          Real.exp (-a * z) * (d * V z.toNNReal ω))
+    (hFlowInt : ∀ s u, s ≤ u → u ≤ T →
+      Integrable (fun ω => ∫ z in (s : ℝ)..(u : ℝ),
+        Real.exp (-a * z) * (d * V z.toNNReal ω)) Q)
+    (hFubini : ∀ s u (hsu : s ≤ u) (huT : u ≤ T),
+      Q[(fun ω => ∫ z in (s : ℝ)..(u : ℝ),
+        Real.exp (-a * z) * (d * V z.toNNReal ω)) | F s] =ᵐ[Q]
+        fun ω => ∫ z in (s : ℝ)..(u : ℝ),
+          d * (condExp (F s) Q
+            (fun ω => Real.exp (-a * z) * V z.toNNReal ω) ω))
+    (hcondCont : ∀ s ≤ T, ∀ᵐ ω ∂Q,
+      Continuous (fun z => condExp (F s) Q
+        (fun ω => Real.exp (-a * z) * V z.toNNReal ω) ω)) :
+    Martingale
+      (fun u : ℝ≥0 =>
+        fun ω => Real.exp (-(a - d) * ((min u T : ℝ≥0) : ℝ)) *
+          V (min u T) ω) F Q := by
+  let M : ℝ≥0 → Ω → ℝ := fun u ω =>
+    Real.exp (-(a - d) * (u : ℝ)) * V u ω
+  have hM_eq (u : ℝ≥0) :
+      M u = Real.exp (d * (u : ℝ)) •
+        (fun ω => Real.exp (-a * (u : ℝ)) * V u ω) := by
+    funext ω
+    change Real.exp (-(a - d) * (u : ℝ)) * V u ω =
+      Real.exp (d * (u : ℝ)) *
+        (Real.exp (-a * (u : ℝ)) * V u ω)
+    calc
+      _ = (Real.exp (d * (u : ℝ)) * Real.exp (-a * (u : ℝ))) * V u ω := by
+        congr 1
+        rw [← Real.exp_add]
+        congr 1
+        ring
+      _ = _ := by ring
+  have hMadapt : ∀ u ≤ T, StronglyMeasurable[F u] (M u) := by
+    intro u hu
+    rw [hM_eq]
+    exact ((hVadapt u hu).const_mul (Real.exp (-a * (u : ℝ)))).const_mul
+      (Real.exp (d * (u : ℝ)))
+  have hMint : ∀ u ≤ T, Integrable (M u) Q := by
+    intro u hu
+    rw [hM_eq]
+    exact (hVint u hu).const_mul (Real.exp (d * (u : ℝ)))
+  refine martingale_min_iff.mpr ⟨hMadapt, hMint, ?_⟩
+  intro s u hsu huT
+  have hcond := discounted_gains_reinvested_condExp
+    V A a d hG hVadapt hVint hAadapt hAint hAincrement hFlowInt hFubini
+    hcondCont s u hsu huT
+  simpa [M] using hcond.symm
+
+/-- A stopped reinvested-wealth martingale yields a discounted-gains EMM
+when conditional Fubini is available for the payout flow. -/
+theorem reinvested_martingale_discounted_gains_emm
+    {Ω : Type*} {m : MeasurableSpace Ω} {Q P : Measure Ω}
+    [IsProbabilityMeasure Q] {F : Filtration ℝ≥0 m}
+    (V A : ℝ≥0 → Ω → ℝ) (a d : ℝ) {T : ℝ≥0}
+    (hEquiv : IsEquivProbMeasure P Q)
+    (hM : Martingale
+      (fun u : ℝ≥0 => fun ω =>
+        Real.exp (-(a - d) * ((min u T : ℝ≥0) : ℝ)) * V (min u T) ω) F Q)
+    (hVadapt : ∀ s ≤ T, StronglyMeasurable[F s] (V s))
+    (hVint : ∀ s ≤ T, Integrable
+      (fun ω => Real.exp (-a * (s : ℝ)) * V s ω) Q)
+    (hAadapt : ∀ s ≤ T, StronglyMeasurable[F s] (A s))
+    (hAint : ∀ s ≤ T, Integrable (A s) Q)
+    (hAincrement : ∀ s u, s ≤ u → u ≤ T →
+      A u =ᵐ[Q] fun ω => A s ω +
+        ∫ z in (s : ℝ)..(u : ℝ),
+          Real.exp (-a * z) * (d * V z.toNNReal ω))
+    (hFlowInt : ∀ s u, s ≤ u → u ≤ T →
+      Integrable (fun ω => ∫ z in (s : ℝ)..(u : ℝ),
+        Real.exp (-a * z) * (d * V z.toNNReal ω)) Q)
+    (hFlowCond : ∀ s u, s ≤ u → u ≤ T →
+      Q[(fun ω => ∫ z in (s : ℝ)..(u : ℝ),
+        Real.exp (-a * z) * (d * V z.toNNReal ω)) | F s] =ᵐ[Q]
+        fun ω => ∫ z in (s : ℝ)..(u : ℝ),
+          d * (Real.exp (-d * (z - (s : ℝ))) *
+            (Real.exp (-a * (s : ℝ)) * V s ω))) :
+    IsEMM F P
+      (fun u ω => Real.exp (-a * (u : ℝ)) * V u ω + A u ω) T Q := by
+  have hGadapt : ∀ s ≤ T,
+      StronglyMeasurable[F s]
+        (fun ω => Real.exp (-a * (s : ℝ)) * V s ω + A s ω) := by
+    intro s hs
+    exact ((hVadapt s hs).const_mul (Real.exp (-a * (s : ℝ)))).add (hAadapt s hs)
+  have hGint : ∀ s ≤ T,
+      Integrable (fun ω => Real.exp (-a * (s : ℝ)) * V s ω + A s ω) Q := by
+    intro s hs
+    exact (hVint s hs).add (hAint s hs)
+  refine ⟨hEquiv, martingale_min_iff.mpr ⟨hGadapt, hGint, ?_⟩⟩
+  intro s u hsu huT
+  have hMcond :
+      Q[(fun ω => Real.exp (-(a - d) * (u : ℝ)) * V u ω) | F s] =ᵐ[Q]
+        fun ω => Real.exp (-(a - d) * (s : ℝ)) * V s ω := by
+    have h := hM.condExp_ae_eq hsu
+    simpa only [min_eq_left huT, min_eq_left (hsu.trans huT)] using h
+  have hVarg :
+      (fun ω => Real.exp (-a * (u : ℝ)) * V u ω) =
+        Real.exp (-d * (u : ℝ)) •
+          (fun ω => Real.exp (-(a - d) * (u : ℝ)) * V u ω) := by
+    funext ω
+    have hexp : Real.exp (-a * (u : ℝ)) =
+        Real.exp (-d * (u : ℝ)) * Real.exp (-(a - d) * (u : ℝ)) := by
+      rw [← Real.exp_add]
+      congr 1
+      ring
+    simp only [Pi.smul_apply, smul_eq_mul]
+    rw [hexp]
+    ring
+  have hVce := condExp_smul (μ := Q) (Real.exp (-d * (u : ℝ)))
+    (fun ω => Real.exp (-(a - d) * (u : ℝ)) * V u ω) (F s)
+  rw [← hVarg] at hVce
+  have hVcond :
+      Q[(fun ω => Real.exp (-a * (u : ℝ)) * V u ω) | F s] =ᵐ[Q]
+        fun ω => Real.exp (-d * ((u : ℝ) - (s : ℝ))) *
+          (Real.exp (-a * (s : ℝ)) * V s ω) := by
+    have hexp : Real.exp (-d * (u : ℝ)) *
+        Real.exp (-(a - d) * (s : ℝ)) =
+          Real.exp (-d * ((u : ℝ) - (s : ℝ))) *
+            Real.exp (-a * (s : ℝ)) := by
+      rw [← Real.exp_add, ← Real.exp_add]
+      congr 1
+      ring
+    filter_upwards [hVce, hMcond] with ω hce hm
+    simp only [Pi.smul_apply, smul_eq_mul] at hce
+    calc
+      Q[(fun ω => Real.exp (-a * (u : ℝ)) * V u ω) | F s] ω =
+          Real.exp (-d * (u : ℝ)) *
+            Q[(fun ω => Real.exp (-(a - d) * (u : ℝ)) * V u ω) | F s] ω := hce
+      _ = Real.exp (-d * (u : ℝ)) *
+          (Real.exp (-(a - d) * (s : ℝ)) * V s ω) := by rw [hm]
+      _ = _ := by
+        calc
+          _ = (Real.exp (-d * (u : ℝ)) *
+                Real.exp (-(a - d) * (s : ℝ))) * V s ω := by ring
+          _ = (Real.exp (-d * ((u : ℝ) - (s : ℝ))) *
+                Real.exp (-a * (s : ℝ))) * V s ω := by rw [hexp]
+          _ = _ := by ring
+  have hflow := hFlowCond s u hsu huT
+  have hAinc := hAincrement s u hsu huT
+  have hFlow := hFlowInt s u hsu huT
+  have hVintU := hVint u huT
+  have hAsAdapt := hAadapt s (hsu.trans huT)
+  have hAsInt := hAint s (hsu.trans huT)
+  have hAuint := hAint u huT
+  have hsum :
+      (fun ω => Real.exp (-a * (u : ℝ)) * V u ω + A u ω) =ᵐ[Q]
+        (fun ω => Real.exp (-a * (u : ℝ)) * V u ω + A s ω +
+          ∫ z in (s : ℝ)..(u : ℝ),
+            Real.exp (-a * z) * (d * V z.toNNReal ω)) := by
+    filter_upwards [hAinc] with ω hω
+    rw [hω]
+    ring
+  have hleft := condExp_add hVintU hAsInt (F s)
+  have hright := condExp_add (hVintU.add hAsInt) hFlow (F s)
+  have hAcond := condExp_of_stronglyMeasurable (F.le s) hAsAdapt hAsInt
+  have hsumcond :
+      Q[(fun ω => Real.exp (-a * (u : ℝ)) * V u ω + A s ω +
+        ∫ z in (s : ℝ)..(u : ℝ),
+          Real.exp (-a * z) * (d * V z.toNNReal ω)) | F s] =ᵐ[Q]
+        fun ω => Real.exp (-a * (s : ℝ)) * V s ω + A s ω := by
+    filter_upwards [hright, hleft, hVcond, hflow] with ω hr hl hv hf
+    change Q[(fun ω => Real.exp (-a * (u : ℝ)) * V u ω) + A s +
+      (fun ω => ∫ z in (s : ℝ)..(u : ℝ),
+        Real.exp (-a * z) * (d * V z.toNNReal ω)) | F s] ω = _
+    have ha := congrArg (fun f => f ω) hAcond
+    simp only [Pi.add_apply] at hr hl
+    rw [hr, hl, ha, hv, hf]
+    have hpayout :
+        (∫ z in (s : ℝ)..(u : ℝ),
+          d * (Real.exp (-d * (z - (s : ℝ))) *
+            (Real.exp (-a * (s : ℝ)) * V s ω))) +
+          Real.exp (-d * ((u : ℝ) - (s : ℝ))) *
+            (Real.exp (-a * (s : ℝ)) * V s ω) =
+          Real.exp (-a * (s : ℝ)) * V s ω := by
+      simpa [uplift, intervalIntegral.integral_const, mul_assoc, mul_comm,
+        mul_left_comm] using
+        payout_split (d := fun _ : ℝ => d) continuous_const (s : ℝ) (u : ℝ)
+          (Real.exp (-a * (s : ℝ)) * V s ω)
+    linarith
+  have hGcond :
+      Q[(fun ω => Real.exp (-a * (u : ℝ)) * V u ω + A u ω) | F s] =ᵐ[Q]
+        fun ω => Real.exp (-a * (s : ℝ)) * V s ω + A s ω := by
+    exact (condExp_congr_ae (m := F s) hsum).trans hsumcond
+  exact hGcond.symm
+
+/-- Equivalence of stopped discounted-gains and reinvested-wealth
+martingales, with the two conditional-integration requirements stated
+explicitly. -/
+theorem stopped_discounted_gains_iff_reinvested_wealth
+      {Ω : Type*} {m : MeasurableSpace Ω} {Q P : Measure Ω}
+      [IsProbabilityMeasure Q] {F : Filtration ℝ≥0 m}
+      (V A : ℝ≥0 → Ω → ℝ) (a d : ℝ) {T : ℝ≥0}
+      (hEquiv : IsEquivProbMeasure P Q)
+      (hVadapt : ∀ s ≤ T, StronglyMeasurable[F s] (V s))
+      (hVint : ∀ s ≤ T, Integrable
+        (fun ω => Real.exp (-a * (s : ℝ)) * V s ω) Q)
+      (hAadapt : ∀ s ≤ T, StronglyMeasurable[F s] (A s))
+      (hAint : ∀ s ≤ T, Integrable (A s) Q)
+      (hAincrement : ∀ s u, s ≤ u → u ≤ T →
+        A u =ᵐ[Q] fun ω => A s ω +
+          ∫ z in (s : ℝ)..(u : ℝ),
+            Real.exp (-a * z) * (d * V z.toNNReal ω))
+      (hFlowInt : ∀ s u, s ≤ u → u ≤ T →
+        Integrable (fun ω => ∫ z in (s : ℝ)..(u : ℝ),
+          Real.exp (-a * z) * (d * V z.toNNReal ω)) Q)
+      (hFubini : ∀ s u (_hsu : s ≤ u) (_huT : u ≤ T),
+        Q[(fun ω => ∫ z in (s : ℝ)..(u : ℝ),
+          Real.exp (-a * z) * (d * V z.toNNReal ω)) | F s] =ᵐ[Q]
+          fun ω => ∫ z in (s : ℝ)..(u : ℝ),
+            d * (condExp (F s) Q
+              (fun ω => Real.exp (-a * z) * V z.toNNReal ω) ω))
+      (hcondCont : ∀ s ≤ T, ∀ᵐ ω ∂Q,
+        Continuous (fun z => condExp (F s) Q
+          (fun ω => Real.exp (-a * z) * V z.toNNReal ω) ω))
+      (hFlowCond : ∀ s u, s ≤ u → u ≤ T →
+        Q[(fun ω => ∫ z in (s : ℝ)..(u : ℝ),
+          Real.exp (-a * z) * (d * V z.toNNReal ω)) | F s] =ᵐ[Q]
+          fun ω => ∫ z in (s : ℝ)..(u : ℝ),
+            d * (Real.exp (-d * (z - (s : ℝ))) *
+              (Real.exp (-a * (s : ℝ)) * V s ω))) :
+      IsEMM F P
+        (fun u ω => Real.exp (-a * (u : ℝ)) * V u ω + A u ω) T Q ↔
+      Martingale
+        (fun u : ℝ≥0 =>
+          fun ω => Real.exp (-(a - d) * ((min u T : ℝ≥0) : ℝ)) *
+            V (min u T) ω) F Q := by
+    constructor
+    · intro hG
+      exact discounted_gains_reinvested_martingale V A a d hG
+        hVadapt hVint hAadapt hAint hAincrement hFlowInt hFubini hcondCont
+    · intro hM
+      exact reinvested_martingale_discounted_gains_emm V A a d hEquiv hM
+        hVadapt hVint hAadapt hAint hAincrement hFlowInt hFlowCond
+
 /-- At any date before the common horizon, a common terminal value fixes the price. -/
 theorem finite_unique {a q y z : ℝ → ℝ} {t T : ℝ}
     (ha : Continuous a) (hq : Continuous q)
@@ -573,6 +1059,27 @@ theorem finite_liquidation_from_gains_nnreal
       ∫ z in (0 : ℝ)..(s : ℝ),
         uplift (-(fun _ : ℝ => r)) 0 (z.toNNReal : ℝ) *
           (d * V z.toNNReal ω))
+    (hQvalueAdapt : ∀ s ≤ T, StronglyMeasurable[F s] (V s))
+    (hQvalueInt : ∀ s ≤ T, Integrable
+      (fun ω => Real.exp (-r * (s : ℝ)) * V s ω) Q)
+    (hQpaymentsAdapt : ∀ s ≤ T, StronglyMeasurable[F s] (A_U s))
+    (hQpaymentsInt : ∀ s ≤ T, Integrable (A_U s) Q)
+    (hQflowPath : ∀ s u, s ≤ u → u ≤ T → ∀ ω,
+      IntervalIntegrable
+        (fun z => Real.exp (-r * z) * (d * V z.toNNReal ω))
+        volume (s : ℝ) (u : ℝ))
+    (hQflowInt : ∀ s u, s ≤ u → u ≤ T →
+      Integrable (fun ω => ∫ z in (s : ℝ)..(u : ℝ),
+        Real.exp (-r * z) * (d * V z.toNNReal ω)) Q)
+    (hQconditionalFubini : ∀ s u (hsu : s ≤ u) (huT : u ≤ T),
+      Q[(fun ω => ∫ z in (s : ℝ)..(u : ℝ),
+        Real.exp (-r * z) * (d * V z.toNNReal ω)) | F s] =ᵐ[Q]
+        fun ω => ∫ z in (s : ℝ)..(u : ℝ),
+          d * (condExp (F s) Q
+            (fun ω => Real.exp (-r * z) * V z.toNNReal ω) ω))
+    (hQconditionalMeanContinuous : ∀ s ≤ T, ∀ᵐ ω ∂Q,
+      Continuous (fun z => condExp (F s) Q
+        (fun ω => Real.exp (-r * z) * V z.toNNReal ω) ω))
     (ha : StronglyMeasurable[F t] (A_L t)) (hi : Integrable (A_L t) Q)
     (hA : ∀ s ω, A_L s ω =
       ∫ z in (0 : ℝ)..(s : ℝ),
@@ -638,11 +1145,7 @@ theorem finite_liquidation_from_gains_nnreal
             (t : ℝ) ((min u T : ℝ≥0) : ℝ) /
           uplift (-(fun _ : ℝ => d)) (t : ℝ) ((min u T : ℝ≥0) : ℝ)) •
           V (min u T)) F P)
-    (hQwealth : Martingale
-      (fun u : ℝ≥0 =>
-        (uplift (-(fun _ : ℝ => r)) (t : ℝ) ((min u T : ℝ≥0) : ℝ) /
-          uplift (-(fun _ : ℝ => d)) (t : ℝ) ((min u T : ℝ≥0) : ℝ)) •
-          V (min u T)) F Q) :
+    :
     ∀ᵐ ω ∂Q,
       L t ω = multiple (fun _ : ℝ => d) (fun _ : ℝ => τ * r * l)
         (T : ℝ) (t : ℝ) * V t ω ∧
@@ -663,6 +1166,97 @@ theorem finite_liquidation_from_gains_nnreal
   let v : ℝ≥0 → Ω → ℝ := fun s ω => uplift (-rfun) 0 (s : ℝ) * L s ω
   let qx : ℝ → Ω → ℝ := fun s ω =>
     uplift (-rfun) 0 (t : ℝ) * (d * q s ω)
+  have hconstExp (c t s : ℝ) :
+      uplift (-(fun _ : ℝ => c)) t s = Real.exp (-c * (s - t)) := by
+    unfold uplift
+    simp only [Pi.neg_apply]
+    rw [intervalIntegral.integral_const]
+    congr 1
+    ring
+  have hA_U_form (s : ℝ≥0) (ω : Ω) :
+      A_U s ω = ∫ z in (0 : ℝ)..(s : ℝ),
+        Real.exp (-r * z) * (d * V z.toNNReal ω) := by
+    rw [hA_U s ω]
+    apply intervalIntegral.integral_congr
+    intro z hz
+    have hs0 : (0 : ℝ) ≤ (s : ℝ) := NNReal.coe_nonneg s
+    have hz0 : 0 ≤ z := by
+      rw [Set.uIcc_of_le hs0] at hz
+      exact hz.1
+    change uplift (-(fun _ : ℝ => r)) 0 (z.toNNReal : ℝ) *
+        (d * V z.toNNReal ω) =
+      Real.exp (-r * z) * (d * V z.toNNReal ω)
+    rw [Real.coe_toNNReal _ hz0]
+    have hExp : uplift (-(fun _ : ℝ => r)) 0 z = Real.exp (-r * z) := by
+      simpa only [sub_zero] using hconstExp r 0 z
+    rw [hExp]
+  have hQpaymentsIncrement : ∀ s u, s ≤ u → u ≤ T →
+      A_U u =ᵐ[Q] fun ω => A_U s ω +
+        ∫ z in (s : ℝ)..(u : ℝ),
+          Real.exp (-r * z) * (d * V z.toNNReal ω) := by
+    intro s u hsu huT
+    apply Filter.Eventually.of_forall
+    intro ω
+    have h0s := hQflowPath 0 s bot_le (hsu.trans huT) ω
+    have hsuPath := hQflowPath s u hsu huT ω
+    change A_U u ω = A_U s ω +
+      ∫ z in (s : ℝ)..(u : ℝ),
+        Real.exp (-r * z) * (d * V z.toNNReal ω)
+    rw [hA_U_form u ω, hA_U_form s ω]
+    have hsplit := intervalIntegral.integral_add_adjacent_intervals h0s hsuPath
+    simpa using hsplit.symm
+  have hGeq (u : ℝ≥0) :
+      MathFinLib.DCF.Continuous.gains
+          (fun s => uplift (-(fun _ : ℝ => r)) 0 (s : ℝ) • V s) A_U
+          (min u T) =
+        (fun ω => Real.exp (-r * ((min u T : ℝ≥0) : ℝ)) * V (min u T) ω +
+            A_U (min u T) ω) := by
+    funext ω
+    change uplift (-(fun _ : ℝ => r)) 0 ((min u T : ℝ≥0) : ℝ) *
+        V (min u T) ω + A_U (min u T) ω =
+      Real.exp (-r * ((min u T : ℝ≥0) : ℝ)) *
+        V (min u T) ω + A_U (min u T) ω
+    rw [hconstExp r 0 ((min u T : ℝ≥0) : ℝ)]
+    congr 1
+    ring
+  have hGadapt : ∀ u,
+      StronglyMeasurable[F u]
+        (fun ω => Real.exp (-r * ((min u T : ℝ≥0) : ℝ)) *
+          V (min u T) ω + A_U (min u T) ω) := by
+    intro u
+    rw [← hGeq u]
+    exact hQmarket.1.martingale.stronglyMeasurable u
+  have hQmarketExp : IsEMM F P
+      (fun u ω => Real.exp (-r * (u : ℝ)) * V u ω + A_U u ω) T Q := by
+    refine ⟨hQmarket.1.toIsEquivProbMeasure, ?_⟩
+    have hmart := hQmarket.1.martingale.congr hGadapt
+      (fun u => Filter.Eventually.of_forall fun ω =>
+        congrArg (fun f => f ω) (hGeq u))
+    exact hmart
+  have hQwealthGlobal := discounted_gains_reinvested_martingale
+    V A_U r d hQmarketExp hQvalueAdapt hQvalueInt hQpaymentsAdapt hQpaymentsInt
+    hQpaymentsIncrement hQflowInt hQconditionalFubini hQconditionalMeanContinuous
+  have hQwealth : Martingale
+      (fun u : ℝ≥0 =>
+        (uplift (-(fun _ : ℝ => r)) (t : ℝ) ((min u T : ℝ≥0) : ℝ) /
+          uplift (-(fun _ : ℝ => d)) (t : ℝ) ((min u T : ℝ≥0) : ℝ)) •
+          V (min u T)) F Q := by
+    have hscale := hQwealthGlobal.smul (Real.exp ((r - d) * (t : ℝ)))
+    convert hscale using 1
+    funext u ω
+    simp only [Pi.smul_apply, smul_eq_mul]
+    rw [hconstExp r (t : ℝ) ((min u T : ℝ≥0) : ℝ),
+      hconstExp d (t : ℝ) ((min u T : ℝ≥0) : ℝ)]
+    have hratio :
+        Real.exp (-r * (((min u T : ℝ≥0) : ℝ) - (t : ℝ))) /
+          Real.exp (-d * (((min u T : ℝ≥0) : ℝ) - (t : ℝ))) =
+        Real.exp ((r - d) * (t : ℝ)) *
+          Real.exp (-(r - d) * ((min u T : ℝ≥0) : ℝ)) := by
+      rw [← Real.exp_sub, ← Real.exp_add]
+      congr 1
+      ring
+    rw [hratio]
+    ring
   have hsplit (s : ℝ) :
       uplift (-rfun) 0 s =
         uplift (-rfun) 0 (t : ℝ) * uplift (-rfun) (t : ℝ) s := by
@@ -837,6 +1431,12 @@ theorem finite_liquidation_from_gains_nnreal
 
 end MathFinLib.DCF.ContinuousTCF
 
+#print axioms MathFinLib.DCF.ContinuousTCF.continuous_volterra_const_eq_exp
+#print axioms MathFinLib.DCF.ContinuousTCF.discounted_gains_conditional_volterra
+#print axioms MathFinLib.DCF.ContinuousTCF.discounted_gains_reinvested_condExp
+#print axioms MathFinLib.DCF.ContinuousTCF.discounted_gains_reinvested_martingale
+#print axioms MathFinLib.DCF.ContinuousTCF.reinvested_martingale_discounted_gains_emm
+#print axioms MathFinLib.DCF.ContinuousTCF.stopped_discounted_gains_iff_reinvested_wealth
 #print axioms MathFinLib.DCF.ContinuousTCF.multiple_end
 #print axioms MathFinLib.DCF.ContinuousTCF.multiple_deriv
 #print axioms MathFinLib.DCF.ContinuousTCF.multiple_formula

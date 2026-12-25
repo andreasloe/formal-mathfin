@@ -1153,3 +1153,30 @@ Replacing that build target with
 `MathFinLib.Probability.Brownian.Ito.Filtered.LocalItoFormulaScalar` remains
 the minimal workflow correction, but it cannot by itself fix the source
 migration or discharge `h0` and the L² bridge.
+
+### 17.11 Work package completion and persistence
+
+- Work package 0a is complete as a documentation-only migration analysis.
+  No Lean source, workflow, dependency, or toolchain file was changed.
+- The findings were committed and fast-forward-pushed to
+  `feat/dcf-continuous` as commit
+  `0bb38b9cd79fcb90c715c424cc47dd67da27457f`
+  (`Document filtered Ito migration path`). The remote branch was at
+  `19033432db0b9c278e1eeed237192004ba955e2a` before the push, and the push
+  succeeded without force.
+- Before pushing, current `main` was fetched at
+  `fddf6a255053c5fe99b3c03f35d20bea0bd52a88`. It is an ancestor of the
+  pushed branch. The full DCF-path diff against it contains only added
+  files in `Continuous/`; existing discrete-time DCF files are unchanged.
+- No local Lean build or GitHub Actions run was performed, as required for
+  this inspection-only package. The current branch remains unverified:
+  the last successful continuous DCF check is still commit `e1e33dbe9`
+  (workflow `51774793727`), while workflow `51776118067` failed before DCF
+  compilation because it tried to build the deleted `ItoFormulaGBM` module.
+- No pull request was opened. The worktree was clean immediately after the
+  successful push.
+- Smallest next step, only when separately assigned: resolve whether the
+  natural filtration in `gbmValue_relative_drift` can supply
+  `nullsAlg m P ≤ ℱ 0`; independently identify/prove the finite-horizon
+  `MemLp 2` fact for `σV`. Do not begin the source migration until the
+  time-zero null-set premise and filtration compatibility are settled.

@@ -764,3 +764,43 @@ No attempt to solve this obligation was made in this work package.
   in Section 13 remain unresolved for DCF imports and CI configuration.
 - The original checkout at `/root/mathfinlib` remains on its divergent
   local branch. The sparse worktree is the pushed remote tip and is clean.
+
+## 16. Permanent upstream preservation constraints
+
+Authoritative upstream was fetched before this work package:
+
+- Upstream repository: `formal-applied-math/mathfinlib`
+- Upstream branch: `main`
+- Fetched commit: `01eb42bab7bf56bebcf56877094f72120dc58a34`
+- DCF branch tip before this documentation update:
+  `3585afe893e1edafff3ac8241a7de7e5e5e9e681`
+- Merge base: `01eb42bab7bf56bebcf56877094f72120dc58a34`
+- Ancestry check: upstream `main` is an ancestor of the DCF branch.
+- Divergence at fetch time: branch is 101 commits ahead and 0 commits behind.
+
+The following constraints are permanent for continuous-time DCF work:
+
+1. Fetch current `formal-applied-math/mathfinlib/main` before each new
+   development task. Check ancestry of the development branch against the
+   fetched main. If upstream is not contained, report the divergence and
+   integrate safely before proceeding.
+2. Keep continuous-time DCF changes within
+   `MathFinLib/Pricing/DCF/Continuous/`, except for explicitly authorized
+   integration, documentation, and build files.
+3. Do not modify, delete, replace, or revert discrete-time DCF declarations,
+   proofs, counterexamples, or documentation without explicit user approval.
+   Preserve existing author attribution and documentation.
+4. In particular, preserve the recently merged work on P/Q transversality
+   and next-payment equivalence, uniform integrability of discounted values,
+   bounded likelihood ratios, and exit-tree counterexamples formalized with
+   Mathlib conditional expectations.
+5. Never resolve conflicts by blindly choosing the local version over
+   upstream. Inspect both sides and preserve upstream work.
+6. Before every push or proposed pull request, inspect the complete diff
+   against the current upstream main and verify that no existing
+   discrete-time DCF result has been removed or altered.
+7. Do not force-push or create a pull request without explicit user approval.
+
+No source changes were made for this constraints-recording package. These
+rules supplement the branch/worktree handling and verification-state notes
+above; they do not mark the merged DCF branch as verified.

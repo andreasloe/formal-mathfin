@@ -53,12 +53,6 @@ defined only on the economically relevant nonnegative time domain. -/
 def gbmValue {Ω : Type*} (V₀ μ σ : ℝ) (X : ℝ≥0 → Ω → ℝ) (u : ℝ≥0) (ω : Ω) : ℝ :=
   V₀ * Real.exp ((μ - σ ^ 2 / 2) * (u : ℝ) + σ * X u ω)
 
-/-- Finite-horizon Girsanov tilt used for the constant-coefficient GBM. -/
-def gbmGirsanovMeasure {Ω : Type*} {m : MeasurableSpace Ω} (P : Measure Ω)
-    (X : ℝ≥0 → Ω → ℝ) (μ σ ρ : ℝ) (T : ℝ≥0) : Measure Ω :=
-  P.withDensity fun ω => ENNReal.ofReal
-    (Real.exp (-((μ - ρ) / σ) * X T ω - ((μ - ρ) / σ) ^ 2 * (T : ℝ) / 2))
-
 theorem gbmValue_zero {Ω : Type*} (V₀ μ σ : ℝ) (X : ℝ≥0 → Ω → ℝ) (ω : Ω) :
     gbmValue V₀ μ σ X 0 ω = V₀ * Real.exp (σ * X 0 ω) := by
   simp [gbmValue]
@@ -116,7 +110,8 @@ theorem gbmValue_reinvested_martingale_Q_nonneg
     {X : ℝ≥0 → Ω → ℝ} [IsFilteredPreBrownian X 𝓕 P]
     (V₀ μ σ d r t : ℝ) (hσ : σ ≠ 0) (T : ℝ≥0) :
     let ρ := r - d
-    let Q := gbmGirsanovMeasure P X μ σ ρ T
+    let Q := P.withDensity fun ω ↦ ENNReal.ofReal
+      (Real.exp (-((μ - ρ) / σ) * X T ω - ((μ - ρ) / σ) ^ 2 * (T : ℝ) / 2))
     IsEMM 𝓕 P
         (fun u : ℝ≥0 ↦ fun ω ↦ V₀ * Real.exp
           ((μ - ρ - σ ^ 2 / 2) * (u : ℝ) + σ * X u ω))
@@ -128,20 +123,20 @@ theorem gbmValue_reinvested_martingale_Q_nonneg
             gbmValue V₀ μ σ X (min u T))
         𝓕 Q := by
   let ρ : ℝ := r - d
-  let Q : Measure Ω := gbmGirsanovMeasure P X μ σ ρ T
+  let Q : Measure Ω := P.withDensity fun ω ↦ ENNReal.ofReal
+    (Real.exp (-((μ - ρ) / σ) * X T ω - ((μ - ρ) / σ) ^ 2 * (T : ℝ) / 2))
   have hEMM := bs_discounted_isEMM (P := P) (𝓕 := 𝓕) (X := X)
     V₀ ρ μ σ hσ T
   have hQ : Martingale
       (fun u : ℝ≥0 ↦ fun ω ↦ V₀ * Real.exp
         ((μ - ρ - σ ^ 2 / 2) * ((min u T : ℝ≥0) : ℝ) + σ * X (min u T) ω))
-      𝓕 Q := by
-    simpa [gbmGirsanovMeasure] using hEMM.martingale
+      𝓕 Q := hEMM.martingale
   refine ⟨?_, ?_⟩
   · change IsEMM 𝓕 P
       (fun u : ℝ≥0 ↦ fun ω ↦ V₀ * Real.exp
         ((μ - ρ - σ ^ 2 / 2) * (u : ℝ) + σ * X u ω))
       T Q
-    simpa [gbmGirsanovMeasure] using hEMM
+    exact hEMM
   ·
     have hscaled := hQ.smul (Real.exp (ρ * t))
     convert hscaled using 1
@@ -188,7 +183,9 @@ theorem gbmValue_discounted_gains_isEMM_Q_nonneg
     {X : ℝ≥0 → Ω → ℝ} [IsFilteredPreBrownian X 𝓕 P]
     (V₀ μ σ d r : ℝ) (hσ : σ ≠ 0) (T : ℝ≥0)
     (Q : Measure Ω)
-    (hQ : Q = gbmGirsanovMeasure P X μ σ (r - d) T)
+    (hQ : Q = P.withDensity fun ω => ENNReal.ofReal
+      (Real.exp (-((μ - (r - d)) / σ) * X T ω -
+        ((μ - (r - d)) / σ) ^ 2 * (T : ℝ) / 2)))
     (A : ℝ≥0 → Ω → ℝ)
     (hAform : ∀ u ω, A u ω = ∫ z in (0 : ℝ)..(u : ℝ),
       Real.exp (-r * z) * (d * gbmValue V₀ μ σ X z.toNNReal ω))
@@ -219,7 +216,7 @@ theorem gbmValue_discounted_gains_isEMM_Q_nonneg
       (fun u ω => V₀ * Real.exp
         ((μ - ρ - σ ^ 2 / 2) * (u : ℝ) + σ * X u ω)) T Q := by
     rw [hQ]
-    simpa [ρ, gbmGirsanovMeasure] using hq.1
+        simpa [ρ] using hq.1
   have hM : Martingale
       (fun u : ℝ≥0 => fun ω =>
         Real.exp (-ρ * ((min u T : ℝ≥0) : ℝ)) * V (min u T) ω) 𝓕 Q := by

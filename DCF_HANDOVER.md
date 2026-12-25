@@ -2101,3 +2101,33 @@ economic assumption was required for the applied import/namespace edit.
 - DCF run 51786273666 and commit 79e82b15b are recorded.
 - The upstream API and outstanding mathematical proof can be continued
   independently from this section.
+
+## 22. Work package 2b — Complete upstream compatibility and verification
+
+### 22.1 Current state
+
+- Starting commit: `e36aa727b8bfde1f95b723587e20ecb3909efb2b`
+- Branch: `feat/dcf-continuous`
+- Source scope: `MathFinLib/Pricing/DCF/Continuous/ConstantCoefficientP.lean`
+- The only compatibility source edit already present is:
+  - `import Mathlib`
+  - removal of `MathFinLib.ItoIntegralCLM` from the top open line
+- The temporary `gbmValue_relative_drift` removal remains in effect.
+- The conditional payout-flow hypothesis remains unchanged.
+- No upstream, discrete-time DCF, toolchain or dependency pin was changed.
+- Local disk: approximately 145 MB available; local sparse verification remains
+  impractical and no dependency restoration is planned.
+
+### 22.2 Verification strategy
+
+Use the existing `Continuous DCF research check` workflow once against the
+current feature-branch head. The workflow checks the eight continuous DCF
+files and prints axiom reports; it also builds the pricing imports without
+the deleted `ItoFormulaGBM` target.
+
+This package will not implement speculative source changes if CI identifies
+only one of the existing upstream-import compatibility issues. Any source
+failure will be classified as primary or cascading and documented exactly.
+
+No second CI run is justified unless a concrete source edit is made after
+the run reports an exact remaining obstacle.

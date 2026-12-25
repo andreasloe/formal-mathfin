@@ -2131,3 +2131,39 @@ failure will be classified as primary or cascading and documented exactly.
 
 No second CI run is justified unless a concrete source edit is made after
 the run reports an exact remaining obstacle.
+
+### 22.3 Verification result
+
+- Compatibility source commit: `e36aa727b8bfde1f95b723587e20ecb3909efb2b`
+- Handover/dispatch commit: `74b28024afe79fb0905bc3bd022dd43df6e9af41`
+- Branch: `feat/dcf-continuous`
+- Workflow: `Continuous DCF research check`
+- Run: https://github.com/andreasloe/formal-mathfin/actions/runs/51790462552
+- Job: `160110384889`
+- Result: **success**
+- Pricing-import build: **success**
+- Eight-file Lean/axiom check: **success**
+- Lean errors: none
+- No compiled theorem report contains `sorryAx`
+- Axiom reports captured: 73
+- All reports use only `propext`, `Classical.choice`, and `Quot.sound`
+
+All eight continuous DCF modules compiled against the authoritative upstream:
+
+1. `ContinuousTCF`
+2. `ContinuousGains`
+3. `ContinuousMilesEzzell`
+4. `ConditionalPayments`
+5. `TCFFromGains`
+6. `TCFUniqueness`
+7. `FiniteLiquidation`
+8. `ConstantCoefficientP`
+
+The compatibility changes preserved the existing declarations and economics:
+only `import Mathlib` was added and the removed `ItoIntegralCLM` namespace
+was dropped from the top open line. The temporarily removed
+`gbmValue_relative_drift` was not restored. The conditional payout-flow
+hypothesis was not implemented.
+
+No upstream or discrete-time DCF file was changed. The work package objective
+is complete, and no further implementation is authorized here.

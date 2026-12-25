@@ -2699,6 +2699,24 @@ does not use that construction.
 The source is currently unverified after this implementation and will receive
 at most one concrete verification attempt under this work package.
 
+### 26.3 First and second attempt record
+
+The first verification cycle failed on three concrete issues:
+
+1. the file contained two declarations with the same name;
+2. `hVarg` used an overly specific rewrite of `Real.exp` products;
+3. the signed-GBM equality was passed as a pointwise equality to
+   `condExp_congr_ae`, where an a.e. equality was required.
+
+The second implementation addresses all three:
+
+- only one `gbmValue_conditional_mean_Q_nonneg` declaration remains;
+- `hVarg` uses `exp(a)*exp(-a)=1` followed by `ring`;
+- the signed-GBM relation is `=ᵐ[Q]`;
+- the proof follows the established two-stage unit-martingale pattern.
+
+No payout-flow wrapper or gains-EMM change is included in this attempt.
+
 The proof contains only:
 
 - `hM.condExp_ae_eq`;

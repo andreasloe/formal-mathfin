@@ -624,6 +624,33 @@
       }
     },
     {
+      "id": "mf-first-order-dominance-real-laws",
+      "name": "First-Order Stochastic Dominance for Real Probability Laws",
+      "description": "For probability laws μ and ν on ℝ, the CDF of ν is pointwise at most that of μ exactly when the expectation under μ is at most that under ν for every bounded nondecreasing real-valued utility.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Choice.Utility.StochasticDominance\n\nopen MeasureTheory ProbabilityTheory MathFinLib\n\ntheorem first_order_dominance_real_laws (μ ν : Measure ℝ)\n    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] :\n    (∀ x, cdf ν x ≤ cdf μ x) ↔\n      ∀ u : ℝ → ℝ, Monotone u → (∃ C, ∀ x, |u x| ≤ C) → ∫ x, u x ∂μ ≤ ∫ x, u x ∂ν :=\n  cdf_le_cdf_iff_integral_monotone_le μ ν\n"
+      },
+      "metadata": {
+        "chapter": 15,
+        "reference": "Hadar and Russell (1969), first-order stochastic dominance",
+        "citations": [
+          {
+            "key": "HadarRussell1969"
+          }
+        ],
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "Both implications for probability measures on the real line and bounded nondecreasing real-valued utilities. Quantile comparison gives the forward implication and upper-half-line indicators give the converse.",
+        "provenance": {
+          "source": "ai-assisted",
+          "upstream": "https://github.com/formal-applied-math/mathfinlib/issues/957",
+          "note": "Uses the MathFinLib quantile transform and the proof outline in issue #957.",
+          "model": "OpenAI Codex"
+        }
+      }
+    },
+    {
       "id": "mf-relative-drawdown-scale-invariant",
       "name": "Relative Drawdown Is Invariant Under Scaling the Equity Curve",
       "description": "For an equity curve E on a finite time grid and c > 0, the relative drawdown 1 − E_t / max_{s≤t} E_s (running peak = Mathlib's partialSups) of c·E equals that of E at every time t, and so does the maximum relative drawdown up to every t; by contrast the absolute maximumDrawdown of c·E is c times that of E. The identity holds for every E; the value is a drawdown fraction only where the running peak is positive.",
@@ -1504,7 +1531,7 @@
       "id": "mf-gaussian-mean-abs-deviation",
       "name": "Mean Absolute Value of a Centred Gaussian: E|Z| = √(2v/π)",
       "domain": "mathematical_finance",
-      "description": "For Z ∼ N(0, v), E|Z| = √(2v/π). So the one-sample volatility estimator |Z| underestimates σ = √v by the exact factor √(2/π) ≈ 0.798. The n-sample constant √(2/n)·Γ((n+1)/2)/Γ(n/2) for n ≥ 2 is not covered.",
+      "description": "For Z ∼ N(0, v), E|Z| = √(2v/π). So the one-sample volatility estimator |Z| underestimates σ = √v by the exact factor √(2/π) ≈ 0.798. The n-sample constant √(2/n)·Γ((n+1)/2)/Γ(n/2) is mf-volatility-estimator-bias.",
       "code": {
         "lean": "import MathFinLib.Probability.Laws.Estimation\n\nopen MeasureTheory ProbabilityTheory Real\nopen scoped NNReal\nopen MathFinLib\n\n/-- **Mean absolute value of a centred Gaussian.** -/\ntheorem gaussian_mean_abs_deviation_thm (v : ℝ≥0) :\n    ∫ x, |x| ∂(gaussianReal 0 v) = √(2 * v / π) :=\n  MathFinLib.integral_abs_gaussianReal v\n"
       },
@@ -1520,6 +1547,32 @@
         "difficulty": "introductory",
         "formalization_status": "full",
         "formalization_scope": "Full formal proof. Re-export of MathFinLib.integral_abs_gaussianReal (MathFinLib/Probability/Laws/Estimation.lean): for v = 1, Mathlib's integral_comp_abs and the truncated first moment integral_id_mul_gaussianPDFReal_Ioi (MathFinLib/Probability/Gaussian/GaussianPartialMoments.lean) give E|Z| = 2φ(0); a general v by gaussianReal_map_const_mul. SCOPE: the one-sample (n = 1) case of the square-root bias."
+      }
+    },
+    {
+      "id": "mf-volatility-estimator-bias",
+      "name": "Bias and mean squared error of the sample volatility of Gaussian returns",
+      "description": "For n ≥ 1 independent N(0, σ²) returns with σ² > 0, the volatility estimator σ̂ = √((X₁² + ⋯ + Xₙ²)/n) has mean σ·√(2/n)·Γ((n+1)/2)/Γ(n/2), and mean squared error E[(σ̂ − σ)²] = 2σ²·(1 − √(2/n)·Γ((n+1)/2)/Γ(n/2)).",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Probability.Laws.Estimation\n\nopen MeasureTheory ProbabilityTheory Real\nopen scoped NNReal\nopen MathFinLib\n\n/-- The mean of the volatility estimated from `n` independent `N(0, v)` increments. -/\ntheorem volatility_estimator_mean {Ω ι : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}\n    [Fintype ι] [Nonempty ι] {X : ι → Ω → ℝ} {v : ℝ≥0}\n    (hX : ∀ i, HasLaw (X i) (gaussianReal 0 v) P) (hind : iIndepFun X P) :\n    ∫ ω, √((∑ i, X i ω ^ 2) / Fintype.card ι) ∂P\n      = √v * (√(2 / Fintype.card ι)\n          * (Gamma ((Fintype.card ι + 1) / 2) / Gamma (Fintype.card ι / 2))) :=\n  integral_sqrt_mean_sq_gaussianReal hX hind\n\n/-- Its mean squared error about `√v`. -/\ntheorem volatility_estimator_mean_sq_error {Ω ι : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}\n    [Fintype ι] [Nonempty ι] {X : ι → Ω → ℝ} {v : ℝ≥0}\n    (hX : ∀ i, HasLaw (X i) (gaussianReal 0 v) P) (hind : iIndepFun X P) :\n    ∫ ω, (√((∑ i, X i ω ^ 2) / Fintype.card ι) - √v) ^ 2 ∂P\n      = 2 * v * (1 - √(2 / Fintype.card ι)\n          * (Gamma ((Fintype.card ι + 1) / 2) / Gamma (Fintype.card ι / 2))) :=\n  integral_sqrt_mean_sq_sub_sq_gaussianReal hX hind\n"
+      },
+      "metadata": {
+        "chapter": 11,
+        "reference": "Bagaria (2026) ch. 21, eq. (21.3)",
+        "citations": [
+          {
+            "key": "BagariaFIDP",
+            "locator": "ch. 21, eq. (21.3)"
+          }
+        ],
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "The returns have mean zero, known to be zero (the estimator does not subtract a sample mean), equal variance and are independent. The sum of squares over σ² is chi-squared with n degrees of freedom, from the library's law of a sum of squared unit normals, and the mean of σ̂ is σ/√n times the moment of order 1/2 of that gamma law; the mean squared error follows from it and E[σ̂²] = σ². The large-n expansion 1 − 1/(4n) of the factor and noise in the observed price are not covered. Axioms-clean.",
+        "provenance": {
+          "model": "ZCode/GLM-5.3-flash, claude-opus-5-6",
+          "note": "First version drafted by ZCode/GLM-5.3-flash; statements and proofs revised by Claude (Opus 5.6), under the contributor's direction."
+        }
       }
     },
     {
@@ -1649,6 +1702,32 @@
       }
     },
     {
+      "id": "mf-market-pricing-kernel-covariance",
+      "name": "The Normalized Price Is a Mean Plus a Covariance",
+      "description": "For a market with a pricing measure Q up to T, a payoff X known at T, and the kernel M.sdf Q T (the density of Q against P on the events known at T, times the deflator N_0/N_T), with X and the kernel square integrable under P: the deflated price E_Q[(N_0/N_T) X] divided by the kernel mean equals E_P[X] + Cov_P(sdf, X)/E_P[sdf], the physical mean shifted by the covariance of the payoff with the kernel. If the kernel is proportional to marginal utility, u'(W) = mu*sdf with mu nonzero, the same price equals E_P[X] + Cov_P(u'(W), X)/E_P[u'(W)]. The proportionality is a hypothesis of the second statement.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Choice.Portfolio.MarketSDF\n\nopen MeasureTheory ProbabilityTheory MathFinLib\nopen scoped NNReal\n\ntheorem market_normalized_mean_covariance {ι Ω : Type*} {mΩ : MeasurableSpace Ω} (M : Market ι Ω)\n    [IsProbabilityMeasure M.P] {T : ℝ≥0} {Q : Measure Ω} (hQ : M.IsPricingMeasure T Q)\n    {X : Ω → ℝ} (hX : StronglyMeasurable[M.𝓕 T] X) (hsdf : MemLp (M.sdf Q T) 2 M.P)\n    (hX2 : MemLp X 2 M.P) :\n    (∫ ω, M.deflator T ω * X ω ∂Q) / ∫ ω, M.sdf Q T ω ∂M.P\n      = ∫ ω, X ω ∂M.P + cov[M.sdf Q T, X; M.P] / ∫ ω, M.sdf Q T ω ∂M.P :=\n  MathFinLib.Market.IsPricingMeasure.price_div_sdf_eq_expectation_add_cov hQ hX hsdf hX2\n\ntheorem market_normalized_mean_covariance_marginalUtility {ι Ω : Type*} {mΩ : MeasurableSpace Ω}\n    (M : Market ι Ω) [IsProbabilityMeasure M.P] {T : ℝ≥0} {Q : Measure Ω}\n    (hQ : M.IsPricingMeasure T Q) {X : Ω → ℝ} (hX : StronglyMeasurable[M.𝓕 T] X)\n    (hsdf : MemLp (M.sdf Q T) 2 M.P) (hX2 : MemLp X 2 M.P)\n    {u : ℝ → ℝ} {W : Ω → ℝ} {μ : ℝ} (hμ : μ ≠ 0) (hu : ∀ ω, deriv u (W ω) = μ * M.sdf Q T ω) :\n    (∫ ω, M.deflator T ω * X ω ∂Q) / ∫ ω, M.sdf Q T ω ∂M.P\n      = ∫ ω, X ω ∂M.P\n        + cov[fun ω ↦ deriv u (W ω), X; M.P] / ∫ ω, deriv u (W ω) ∂M.P :=\n  MathFinLib.Market.IsPricingMeasure.price_div_sdf_eq_expectation_add_cov_of_marginalUtility hQ hX\n    hsdf hX2 hμ hu\n"
+      },
+      "metadata": {
+        "chapter": 6,
+        "reference": "Bagaria, Notes on Fixed Income Derivative Pricing, ch. 6, eqs. (6.17)-(6.18)",
+        "citations": [
+          {
+            "key": "BagariaFIDP",
+            "locator": "ch. 6, eqs. (6.17)-(6.18)"
+          }
+        ],
+        "difficulty": "beginner",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof. MathFinLib.Market.IsPricingMeasure.price_div_sdf_eq_expectation_add_cov and price_div_sdf_eq_expectation_add_cov_of_marginalUtility in MathFinLib/Choice/Portfolio/MarketSDF.lean: the change of measure on the events known at T (integral_sdf_mul) turns the deflated price into E_P[sdf*X], Mathlib's covariance_eq_sub splits that into the product of the means plus the covariance, and integral_sdf_pos proves the kernel mean positive. SCOPE: square integrability of the kernel and of the payoff are hypotheses; the price is the deflated integral E_Q[(N_0/N_T)*X], not the value of a Contract; the marginal-utility statement assumes u'(W) = mu*sdf, which the library proves on a complete finite market at a local optimum of expected utility with positive terminal wealth and marginal utility (IsPricingMeasure.exists_deriv_eq_mul_sdf_of_isLocalMaxOn); the source calls the ratio a forward price, and no forward contract is constructed here. No axioms beyond Mathlib defaults.",
+        "provenance": {
+          "model": "ZCode/GLM-5.3, claude-opus-5-6",
+          "note": "Statements and proofs drafted by ZCode/GLM-5.3; integral_sdf_pos, the removal of the positivity hypothesis and the final prose drafted by Claude (Opus 5.6), under the contributor's direction."
+        }
+      }
+    },
+    {
       "id": "mf-marginal-utility-is-sdf",
       "name": "Marginal Utility Is the Stochastic Discount Factor of a Complete Market",
       "description": "In a market on a finite sample space Fin N with a pricing measure Q up to T, a probability measure P charging every state, deterministic initial prices pr and terminal payoffs spanning the states (no nonzero x has Σ_ω x_ω S_k(T)(ω) = 0 for every asset k): at a portfolio θ of cost w₀ > 0 with terminal wealth W > 0, u'(W) > 0 and Σ_ω P{ω} u'(W_ω) W^d_ω = 0 for every budget-neutral d, there is μ > 0 with μ w₀ = E_P[u'(W) W] and u'(W_ω) = μ·sdf(ω) in every state. Local maxima of ∫ u(W) dP on the budget set are stationary (a sibling theorem). The Euler equation is the library's finite one; completeness is a hypothesis; global optimality and incomplete markets are not covered.",
@@ -1731,7 +1810,7 @@
       "id": "mf-marchenko-pastur-edges",
       "name": "Marchenko-Pastur Support Edges: Closed Form, Width, Variance Sandwich, and Limits",
       "domain": "mathematical_finance",
-      "description": "Algebra of two closed-form functions, not the random-matrix theorem: nothing probabilistic is proved. The support endpoints of the Marchenko-Pastur law for the sample covariance S = X X^T / T of an N x T matrix of independent mean-zero entries with variance sigma^2, in the limit N, T -> infinity with aspect ratio c = N/T fixed, are lambda_+ = sigma^2 (1 + sqrt c)^2 and lambda_- = sigma^2 (1 - sqrt c)^2 (Marchenko and Pastur 1967; the atom of mass 1 - 1/c at zero when c > 1 is not treated). Proved here as facts about the closed forms mpUpperEdge and mpLowerEdge: the edges are ordered (lambda_- <= lambda_+) and their difference is the width 4 sigma^2 sqrt c; the variance sits between them, sigma^2 <= lambda_+ always and lambda_- <= sigma^2 for c <= 1, with lambda_+ = sigma^2 exactly in the degenerate cases sigma = 0 or c = 0; the upper edge diverges as c -> infinity for sigma > 0; in the module, not in the snippet: the product is lambda_+ lambda_- = sigma^4 (1 - c)^2 for c >= 0, the upper edge is strictly increasing in c (from any c >= 0) for sigma > 0, and the lower edge vanishes exactly at c = 1; as c -> 0+ both edges tend to sigma^2 (the noise bulk collapses to the variance when T >> N); as c -> 1 the lower edge tends to 0 (the bulk reaches zero at the rank boundary N = T); in Lopez de Prado's reciprocal parameter q = T/N the edges read sigma^2 (1 +- 1/sqrt q)^2, the eMin/eMax of Snippet 2.1 of Machine Learning for Asset Managers, where eMax is the cut separating noise eigenvalues from signal when denoising a correlation matrix; and the upper edge scales quadratically in the volatility scale, lambda_+(k sigma, c) = k^2 lambda_+(sigma, c) (the lower edge likewise, in the module). Two facts proved side by side in the snippet, with no logical link between them: against an equicorrelation kernel the equal-weight variance is rho + (1 - rho)/d (the diversification floor of QRM Ex. 6.16), and 1 lies in [lambda_-(1, c), lambda_+(1, c)] for c <= 1. The real link is the spectral statement: the average eigenvalue of a unit-diagonal Hermitian matrix is 1, so it lies in that interval for c <= 1. Disclosed out of scope: nothing probabilistic is proved - no random matrix, sample covariance, eigenvalue or convergence of the empirical spectral distribution appears; the statements are the exact algebraic, ordering, scaling and limiting facts about the closed-form endpoints. Spectral bridge: the eigenvalues of a real symmetric matrix with unit diagonal sum to its dimension, so their average is 1 = sigma^2 and lies in [lambda_-(1, c), lambda_+(1, c)] for c <= 1 (only the mean of the spectrum is placed in the support; nothing says each eigenvalue of a sample correlation matrix does).",
+      "description": "Algebra of two closed-form functions, not the random-matrix theorem: nothing probabilistic is proved. The support endpoints of the Marchenko-Pastur law for the sample covariance S = X X^T / T of an N x T matrix of independent mean-zero entries with variance sigma^2, in the limit N, T -> infinity with aspect ratio c = N/T fixed, are lambda_+ = sigma^2 (1 + sqrt c)^2 and lambda_- = sigma^2 (1 - sqrt c)^2 (Marchenko and Pastur 1967; the law itself, density and atom, is the entry mf-marchenko-pastur-law). Proved here as facts about the closed forms mpUpperEdge and mpLowerEdge: the edges are ordered (lambda_- <= lambda_+) and their difference is the width 4 sigma^2 sqrt c; the variance sits between them, sigma^2 <= lambda_+ always and lambda_- <= sigma^2 for c <= 1, with lambda_+ = sigma^2 exactly in the degenerate cases sigma = 0 or c = 0; the upper edge diverges as c -> infinity for sigma > 0; in the module, not in the snippet: the product is lambda_+ lambda_- = sigma^4 (1 - c)^2 for c >= 0, the upper edge is strictly increasing in c (from any c >= 0) for sigma > 0, and the lower edge vanishes exactly at c = 1; as c -> 0+ both edges tend to sigma^2 (the noise bulk collapses to the variance when T >> N); as c -> 1 the lower edge tends to 0 (the bulk reaches zero at the rank boundary N = T); in Lopez de Prado's reciprocal parameter q = T/N the edges read sigma^2 (1 +- 1/sqrt q)^2, the eMin/eMax of Snippet 2.1 of Machine Learning for Asset Managers, where eMax is the cut separating noise eigenvalues from signal when denoising a correlation matrix; and the upper edge scales quadratically in the volatility scale, lambda_+(k sigma, c) = k^2 lambda_+(sigma, c) (the lower edge likewise, in the module). Two facts proved side by side in the snippet, with no logical link between them: against an equicorrelation kernel the equal-weight variance is rho + (1 - rho)/d (the diversification floor of QRM Ex. 6.16), and 1 lies in [lambda_-(1, c), lambda_+(1, c)] for c <= 1. The real link is the spectral statement: the average eigenvalue of a unit-diagonal Hermitian matrix is 1, so it lies in that interval for c <= 1. Disclosed out of scope: nothing probabilistic is proved - no random matrix, sample covariance, eigenvalue or convergence of the empirical spectral distribution appears; the statements are the exact algebraic, ordering, scaling and limiting facts about the closed-form endpoints. Spectral bridge: the eigenvalues of a real symmetric matrix with unit diagonal sum to its dimension, so their average is 1 = sigma^2 and lies in [lambda_-(1, c), lambda_+(1, c)] for c <= 1 (only the mean of the spectrum is placed in the support; nothing says each eigenvalue of a sample correlation matrix does).",
       "code": {
         "lean": "import MathFinLib.Choice.Performance.MarchenkoPasturEdge\n\nopen Filter Matrix\nopen scoped Topology\nopen MathFinLib\n\n/-- The Marchenko-Pastur edges of the sample-covariance spectrum: the closed forms\nsigma^2 (1 + sqrt c)^2 and sigma^2 (1 - sqrt c)^2 with their width, variance sandwich\nand degeneracy characterization. -/\ntheorem marchenko_pastur_edges_thm (σ c : ℝ) (hc : 0 ≤ c) (hc1 : c ≤ 1) :\n    mpLowerEdge σ c ≤ σ ^ 2 ∧ σ ^ 2 ≤ mpUpperEdge σ c ∧\n      mpUpperEdge σ c - mpLowerEdge σ c = 4 * σ ^ 2 * √c ∧\n      (mpUpperEdge σ c = σ ^ 2 ↔ σ = 0 ∨ c = 0) :=\n  ⟨mpLowerEdge_le_variance_of_le_one σ c hc1, le_mpUpperEdge σ c,\n    mpUpperEdge_sub_mpLowerEdge σ c, mpUpperEdge_eq_variance_iff σ c hc⟩\n\n/-- The bulk collapses to the variance as the aspect ratio c = N/T tends to 0, and the\nlower edge reaches zero at the rank boundary c = 1. -/\ntheorem marchenko_pastur_limits_thm (σ : ℝ) :\n    Tendsto (mpUpperEdge σ) (𝓝[>] 0) (𝓝 (σ ^ 2)) ∧\n      Tendsto (mpLowerEdge σ) (𝓝[>] 0) (𝓝 (σ ^ 2)) ∧\n      Tendsto (mpLowerEdge σ) (𝓝 1) (𝓝 0) ∧\n      (0 < σ → Tendsto (mpUpperEdge σ) atTop atTop) :=\n  ⟨tendsto_mpUpperEdge_zero σ, tendsto_mpLowerEdge_zero σ, tendsto_mpLowerEdge_one σ,\n    fun hσ => tendsto_mpUpperEdge_atTop hσ⟩\n\n/-- Lopez de Prado's reciprocal parameterization q = T/N (Snippet 2.1): the noise cut\neMax = sigma^2 (1 + 1/sqrt q)^2 is the upper edge at c = 1/q, and the edges scale\nquadratically in the volatility. -/\ntheorem marchenko_pastur_deprado_thm (σ q k c : ℝ) :\n    mpUpperEdge σ q⁻¹ = σ ^ 2 * (1 + (√q)⁻¹) ^ 2 ∧\n      mpLowerEdge σ q⁻¹ = σ ^ 2 * (1 - (√q)⁻¹) ^ 2 ∧\n      mpUpperEdge (k * σ) c = k ^ 2 * mpUpperEdge σ c :=\n  ⟨mpUpperEdge_inv σ q, mpLowerEdge_inv σ q, mpUpperEdge_const_mul k σ c⟩\n\n/-- The bridge to the portfolio layer: against an equicorrelation kernel the equal-weight\nvariance is rho + (1 - rho)/d, the diversification floor of QRM Ex. 6.16, and the entry\nvariance 1 of a correlation matrix sits inside the Marchenko-Pastur support interval for\nevery aspect ratio c <= 1. -/\ntheorem marchenko_pastur_portfolio_bridge_thm (n : Type*) [Fintype n] [DecidableEq n]\n    [Nonempty n] (ρ c : ℝ) (hc : c ≤ 1) :\n    (fun _ ↦ (Fintype.card n : ℝ)⁻¹) ⬝ᵥ ((equicorrelationMatrix n ρ) *ᵥ (fun _ ↦ (Fintype.card n : ℝ)⁻¹)) =\n      ρ + (1 - ρ) / Fintype.card n ∧\n      mpLowerEdge 1 c ≤ 1 ∧ 1 ≤ mpUpperEdge 1 c :=\n  ⟨dotProduct_mulVec_equicorrelation_equal_weights,\n    by simpa using mpLowerEdge_le_variance_of_le_one 1 c hc,\n    by simpa using le_mpUpperEdge 1 c⟩\n\n/-- The average eigenvalue of a unit-diagonal Hermitian (correlation) matrix is `1`, so it lies\nin the Marchenko-Pastur support interval for every aspect ratio `c <= 1`. -/\ntheorem marchenko_pastur_average_eigenvalue_thm {n : Type*} [Fintype n] [DecidableEq n]\n    [Nonempty n] {A : Matrix n n ℝ} (hA : A.IsHermitian) (hdiag : ∀ i, A i i = 1) {c : ℝ}\n    (hc : c ≤ 1) :\n    (∑ i, hA.eigenvalues i) / Fintype.card n ∈ Set.Icc (mpLowerEdge 1 c) (mpUpperEdge 1 c) :=\n  average_eigenvalue_mem_Icc_mpEdges hA hdiag hc\n"
       },
@@ -1758,7 +1837,33 @@
         ],
         "difficulty": "intermediate",
         "formalization_status": "full",
-        "formalization_scope": "Full formal proof in MathFinLib/Choice/Performance/MarchenkoPasturEdge.lean: the width identity (mpUpperEdge_sub_mpLowerEdge), the ordering (mpLowerEdge_le_mpUpperEdge, le_mpUpperEdge), the degeneracy characterization (mpUpperEdge_eq_variance_iff), the c <= 1 sandwich side (mpLowerEdge_le_variance_of_le_one), the rank-boundary characterization (mpLowerEdge_eq_zero_iff), the product formula (mpUpperEdge_mul_mpLowerEdge), strict monotonicity (mpUpperEdge_lt_of_lt), continuity of both edge maps (continuous_mpUpperEdge, continuous_mpLowerEdge), the limits (tendsto_mpUpperEdge_zero, tendsto_mpLowerEdge_zero, tendsto_mpLowerEdge_one, tendsto_mpUpperEdge_atTop), the de Prado reciprocal form (mpUpperEdge_inv, mpLowerEdge_inv), and the quadratic scaling (mpUpperEdge_const_mul, mpLowerEdge_const_mul), plus an equicorrelation matrix's trace being its dimension (trace_equicorrelationMatrix_eq_card, importing Choice/Portfolio/Equicorrelation.lean); the benchmark snippet additionally states, side by side with no logical link, the existing equal-weight diversification floor of QRM Ex. 6.16 (dotProduct_mulVec_equicorrelation_equal_weights) and the c <= 1 sandwich at sigma = 1. SCOPE: the closed forms and their algebra only. The Marchenko-Pastur theorem itself - almost-sure weak convergence of the empirical spectral distribution of a sample covariance matrix to the law these endpoints support - is NOT proved; no probabilistic object appears; the atom at zero for c > 1 and the density on the support interval are not treated. Axioms-clean. The spectral bridge (sum_eigenvalues_eq_card, average_eigenvalue_mem_Icc_mpEdges, sum_eigenvalues_equicorrelationMatrix) uses Matrix.IsHermitian.trace_eq_sum_eigenvalues and places only the average eigenvalue (1) in the edge interval; it is not a statement about the spectral distribution."
+        "formalization_scope": "Full formal proof in MathFinLib/Choice/Performance/MarchenkoPasturEdge.lean: the width identity (mpUpperEdge_sub_mpLowerEdge), the ordering (mpLowerEdge_le_mpUpperEdge, le_mpUpperEdge), the degeneracy characterization (mpUpperEdge_eq_variance_iff), the c <= 1 sandwich side (mpLowerEdge_le_variance_of_le_one), the rank-boundary characterization (mpLowerEdge_eq_zero_iff), the product formula (mpUpperEdge_mul_mpLowerEdge), strict monotonicity (mpUpperEdge_lt_of_lt), continuity of both edge maps (continuous_mpUpperEdge, continuous_mpLowerEdge), the limits (tendsto_mpUpperEdge_zero, tendsto_mpLowerEdge_zero, tendsto_mpLowerEdge_one, tendsto_mpUpperEdge_atTop), the de Prado reciprocal form (mpUpperEdge_inv, mpLowerEdge_inv), and the quadratic scaling (mpUpperEdge_const_mul, mpLowerEdge_const_mul), plus an equicorrelation matrix's trace being its dimension (trace_equicorrelationMatrix_eq_card, importing Choice/Portfolio/Equicorrelation.lean); the benchmark snippet additionally states, side by side with no logical link, the existing equal-weight diversification floor of QRM Ex. 6.16 (dotProduct_mulVec_equicorrelation_equal_weights) and the c <= 1 sandwich at sigma = 1. SCOPE: the closed forms and their algebra only. The Marchenko-Pastur theorem itself - almost-sure weak convergence of the empirical spectral distribution of a sample covariance matrix to the law these endpoints support - is NOT proved; no probabilistic object appears in this entry; the law built on these endpoints, with its density and atom, is the entry mf-marchenko-pastur-law. Axioms-clean. The spectral bridge (sum_eigenvalues_eq_card, average_eigenvalue_mem_Icc_mpEdges, sum_eigenvalues_equicorrelationMatrix) uses Matrix.IsHermitian.trace_eq_sum_eigenvalues and places only the average eigenvalue (1) in the edge interval; it is not a statement about the spectral distribution."
+      }
+    },
+    {
+      "id": "mf-marchenko-pastur-law",
+      "name": "The Marchenko-Pastur Law: Normalisation, Atom, Support and Mean",
+      "domain": "mathematical_finance",
+      "description": "For sigma != 0 and aspect ratio c > 0, the measure with density sqrt((lambda_+ - x)(x - lambda_-)) / (2 pi sigma^2 c x), where lambda_+- = sigma^2 (1 +- sqrt c)^2, plus an atom of mass max(0, 1 - 1/c) at 0, is a probability measure that gives no mass to the negative half-line and has mean sigma^2. At sigma = 1 that mean is the average eigenvalue of an equicorrelation matrix of any nonzero size (both are 1; only first moments are compared). Its support is [lambda_-, lambda_+] for c <= 1 and {0} together with [lambda_-, lambda_+] for c > 1. This is the law itself; the Marchenko-Pastur theorem, that the empirical spectral distribution of a sample covariance matrix converges to it, is not proved.",
+      "code": {
+        "lean": "import MathFinLib.Choice.Performance.MarchenkoPasturEdge\n\nopen MeasureTheory Set MathFinLib\n\n/-- The Marchenko-Pastur law is a probability measure on [0, infinity) with an atom of mass\n`1 - 1/c` (nothing for `c <= 1`) at `0`, and its mean is the entry variance. -/\ntheorem marchenko_pastur_law_thm {σ c : ℝ} (hσ : σ ≠ 0) (hc : 0 < c) :\n    IsProbabilityMeasure (mpMeasure σ c) ∧ mpMeasure σ c (Iio 0) = 0 ∧\n      mpMeasure σ c {0} = ENNReal.ofReal (1 - c⁻¹) ∧ ∫ x, x ∂mpMeasure σ c = σ ^ 2 :=\n  ⟨isProbabilityMeasure_mpMeasure hσ hc, mpMeasure_Iio_zero σ c, mpMeasure_singleton_zero σ c,\n    integral_id_mpMeasure hσ hc⟩\n\n/-- Its support is the interval between the edges for `c <= 1`, and that interval together with\n`0` for `c > 1`. -/\ntheorem marchenko_pastur_support_thm {σ c : ℝ} (hσ : σ ≠ 0) (hc : 0 < c) :\n    (c ≤ 1 → (mpMeasure σ c).support = Icc (mpLowerEdge σ c) (mpUpperEdge σ c)) ∧\n      (1 < c → (mpMeasure σ c).support\n        = insert 0 (Icc (mpLowerEdge σ c) (mpUpperEdge σ c))) :=\n  ⟨support_mpMeasure_of_le_one hσ hc, support_mpMeasure_of_one_lt hσ⟩\n\n/-- At `σ = 1` the mean of the law is the average eigenvalue of an equicorrelation matrix of any\nnonzero size. Only the first moments are compared. -/\ntheorem marchenko_pastur_correlation_mean_thm (n : Type*) [Fintype n] [DecidableEq n]\n    [Nonempty n] (ρ : ℝ) {c : ℝ} (hc : 0 < c) :\n    ∫ x, x ∂mpMeasure 1 c =\n      (∑ i, (isHermitian_equicorrelationMatrix (n := n) (ρ := ρ)).eigenvalues i)\n        / Fintype.card n :=\n  integral_id_mpMeasure_eq_average_eigenvalue_equicorrelationMatrix n ρ hc\n"
+      },
+      "metadata": {
+        "chapter": 2,
+        "reference": "Marchenko and Pastur, Distribution of eigenvalues for some sets of random matrices, Math. USSR Sb. 1(4) 1967; Bai and Silverstein, Spectral Analysis of Large Dimensional Random Matrices, 2nd ed. (2010), ch. 3",
+        "citations": [
+          {
+            "key": "MarchenkoPastur1967",
+            "locator": "main theorem"
+          },
+          {
+            "key": "BaiSilverstein2010",
+            "locator": "ch. 3"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof in MathFinLib/Choice/Performance/MarchenkoPasturEdge.lean: mpMeasure is built with Measure.withDensity; isProbabilityMeasure_mpMeasure, mpMeasure_Iio_zero, mpMeasure_singleton_zero, support_mpMeasure_of_le_one, support_mpMeasure_of_one_lt, integral_id_mpMeasure, integral_id_mpMeasure_eq_average_eigenvalue_equicorrelationMatrix. The two integrals are in MathFinLib/Probability/Analysis/SqrtProductIntegral.lean, by an explicit arcsine antiderivative. SCOPE: the limit law only; no random matrix and no convergence of spectra. No axioms beyond Mathlib defaults."
       }
     },
     {
@@ -2552,6 +2657,81 @@
           "model": "claude-opus-5-6",
           "note": "Drafted by Claude (Opus 5.6) under the contributor's direction."
         }
+      }
+    },
+    {
+      "id": "mf-shadow-price-finite",
+      "name": "Shadow Prices on a Finite Probability Space",
+      "description": "Let the probability space be finite with every point of positive mass, with finitely many dates and assets, and adapted bid and ask prices. Let the utility of consumption at each date and state be concave and nondecreasing on an upper set of consumption levels (minus infinity outside it), strictly increasing at the last date, and let a plan of purchases, sales and consumption be optimal under self-financing trading that liquidates at the last date. Assume that some admissible plan consumes above the bottom of every domain, or that the optimal plan consumes at the bottom of every domain. Then there is an adapted price between bid and ask, equal to the ask where the plan buys and to the bid where it sells, at which the same plan is optimal without spread, and one positive martingale Z⁰ for which (Z⁰, Z⁰Sⁱ) is a consistent price system of every asset i.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Choice.Utility.ShadowPrice\n\nopen MathFinLib MeasureTheory Set\n\nvariable {ι Ω : Type*} [Fintype ι] {mΩ : MeasurableSpace Ω} [Finite Ω] [MeasurableSingletonClass Ω]\n  {P : Measure Ω} [IsProbabilityMeasure P] {𝓕 : Filtration ℕ mΩ} {T : ℕ}\n  {bid ask : ℕ → Ω → ι → ℝ} {η₀ : ℝ} {η : ι → ℝ} {D : ℕ → Ω → Set ℝ} {u : ℕ → Ω → ℝ → ℝ}\n  {buy sell : ℕ → Ω → ι → ℝ} {c : ℕ → Ω → ℝ}\n\ntheorem shadow_price_finite (hP : ∀ ω, 0 < P.real {ω})\n    (hbid : StronglyAdapted 𝓕 bid) (hask : StronglyAdapted 𝓕 ask)\n    (hup : ∀ t ≤ T, ∀ ω, IsUpperSet (D t ω)) (hconc : ∀ t ≤ T, ∀ ω, ConcaveOn ℝ (D t ω) (u t ω))\n    (hmono : ∀ t ≤ T, ∀ ω, MonotoneOn (u t ω) (D t ω))\n    (hstrict : ∀ ω, StrictMonoOn (u T ω) (D T ω))\n    (hopt : IsOptimalPlan P 𝓕 T bid ask η₀ η D u buy sell c)\n    (hqual : (∃ buy' sell' c', IsConsumptionPlan 𝓕 T bid ask η₀ η buy' sell' c' ∧\n        ∀ t ≤ T, ∀ ω, ∃ x ∈ D t ω, x < c' t ω) ∨\n      ∀ t ≤ T, ∀ ω, ∀ x ∈ D t ω, c t ω ≤ x) :\n    ∃ S : ℕ → Ω → ι → ℝ, StronglyAdapted 𝓕 S ∧\n      (∀ t ≤ T, ∀ ω i, S t ω i ∈ Icc (bid t ω i) (ask t ω i)) ∧\n      (∀ t ≤ T, ∀ ω i, 0 < buy t ω i → S t ω i = ask t ω i) ∧\n      (∀ t ≤ T, ∀ ω i, 0 < sell t ω i → S t ω i = bid t ω i) ∧\n      IsOptimalPlan P 𝓕 T S S η₀ η D u buy sell c ∧\n      ∃ Z₀ : ℕ → Ω → ℝ, ∀ i, IsConsistentPriceSystem P 𝓕 T (fun t ω ↦ bid t ω i)\n        (fun t ω ↦ ask t ω i) Z₀ (fun t ω ↦ Z₀ t ω * S t ω i) :=\n  exists_shadowPrice_of_qualification hP hbid hask hup hconc hmono hstrict hopt hqual\n"
+      },
+      "metadata": {
+        "reference": "Kallsen and Muhle-Karbe, Existence of shadow prices in finite probability spaces (2011), Theorem 3.2",
+        "citations": [
+          {
+            "key": "KallsenMuhleKarbe2011",
+            "locator": "Theorem 3.2 (arXiv v2); the constraint qualification is a hypothesis added here"
+          },
+          {
+            "key": "Rockafellar1970",
+            "locator": "section 28, Lagrange multipliers: the method of proof; the statement about transaction costs is not in this book"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof of the statement as written. The last hypothesis, a constraint qualification, cannot be dropped: see mf-shadow-price-finite-counterexample. It holds for utilities defined on all of the line at the last date, and for domains between (0, ∞) and [0, ∞) with a positive bid at date 0 and nonnegative endowments (exists_shadowPrice_of_domain_eq_univ, exists_shadowPrice). Semicontinuity, positive prices, a spread of the right sign and nonnegative holdings are not assumed. Lives in MathFinLib/Choice/Utility/ShadowPrice.lean. Axioms-clean."
+      }
+    },
+    {
+      "id": "mf-shadow-price-finite-counterexample",
+      "name": "A Finite Market With Transaction Costs and No Shadow Price",
+      "description": "On two equally likely states with one date of trading news, one share of endowment, bid 1/2 and ask 10 at date 0 and price 2 or 1/2 at date 1, with utilities √(c − 1/2) on [1/2, ∞) at date 0 and √c on [0, ∞) at date 1: the utilities are concave, continuous and strictly increasing on closed upper domains, an optimal plan exists under the spread, and no adapted price between bid and ask gives a frictionless market in which the same consumption is optimal.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Choice.Utility.ShadowPriceCounterexample\n\nopen MathFinLib MathFinLib.ShadowPriceCounterexample MeasureTheory Set\n\ntheorem shadow_price_finite_counterexample :\n    (∀ ω, 0 < P.real {ω}) ∧ StronglyAdapted 𝓕 bid ∧ StronglyAdapted 𝓕 ask ∧\n    (∀ t ω i, 0 < bid t ω i) ∧ (∀ t ω i, bid t ω i ≤ ask t ω i) ∧\n    (∀ t ω, IsUpperSet (D t ω) ∧ IsClosed (D t ω) ∧ ContinuousOn (u t ω) (D t ω) ∧\n      ConcaveOn ℝ (D t ω) (u t ω) ∧ StrictMonoOn (u t ω) (D t ω)) ∧\n    IsOptimalPlan P 𝓕 1 bid ask 0 (fun _ ↦ 1) D u 0 sell c ∧\n    ¬∃ S : ℕ → Bool → Unit → ℝ, StronglyAdapted 𝓕 S ∧\n      (∀ t ≤ 1, ∀ ω i, S t ω i ∈ Icc (bid t ω i) (ask t ω i)) ∧\n      ∃ buy' sell', IsOptimalPlan P 𝓕 1 S S 0 (fun _ ↦ 1) D u buy' sell' c :=\n  ⟨fun ω ↦ by rw [measureReal_singleton]; norm_num, stronglyAdapted_bid, stronglyAdapted_ask,\n    bid_pos, bid_le_ask, utility, isOptimalPlan, not_exists_shadowPrice⟩\n"
+      },
+      "metadata": {
+        "reference": "Kallsen and Muhle-Karbe, Existence of shadow prices in finite probability spaces (2011), section 2 and Definition 3.1",
+        "citations": [
+          {
+            "key": "KallsenMuhleKarbe2011",
+            "locator": "section 2 and Definition 3.1 (arXiv v2), the market, the utilities and the shadow price; the example is not in the paper"
+          },
+          {
+            "key": "Rockafellar1970",
+            "locator": "section 28, Lagrange multipliers: the method of proof; the statement about transaction costs is not in this book"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof of the statement as written. It shows that the existence of a shadow price on a finite space fails when utilities may be minus infinity below a positive level of consumption. Lives in MathFinLib/Choice/Utility/ShadowPriceCounterexample.lean. Axioms-clean."
+      }
+    },
+    {
+      "id": "mf-transaction-costs-only-restrict",
+      "name": "Proportional Transaction Costs Only Restrict Trading",
+      "description": "In a market with one asset with a positive càdlàg ask price S in units of the numéraire and bid price (1 − λ)S, 0 < λ < 1, let predictable holdings of locally bounded variation in cash and shares be self-financing up to T: cash pays over every interval for the shares bought at the ask and receives at most the bid for the shares sold, a jump of the holdings from the left at u priced at time u− and a jump to the right at time u. Let X be a price with càdlàg paths between bid and ask. Then, almost surely, the holdings satisfy the self-financing budget of the market without spread at X over every interval up to T, and at every time and state their liquidation value is at most their value at X.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Pricing.ProportionalCosts\n\nopen MathFinLib MeasureTheory Set\nopen scoped NNReal\n\ntheorem transaction_costs_only_restrict {Ω : Type*} [MeasurableSpace Ω]\n    (M : ProportionalCostMarket Ω) {T : ℝ≥0} {φ₀ φ₁ X : ℝ≥0 → Ω → ℝ}\n    (h : M.IsSelfFinancing T φ₀ φ₁) (hX : ∀ ω, IsCadlag fun t ↦ X t ω)\n    (hmem : ∀ t ω, X t ω ∈ Icc (M.bid t ω) (M.ask t ω)) :\n    (∀ᵐ ω ∂M.P, ∀ s t, s < t → t ≤ T → φ₀ t ω - φ₀ s ω ≤\n      -costIntegral (X · ω) (upVariation (φ₁ · ω)) s t\n        + costIntegral (X · ω) (downVariation (φ₁ · ω)) s t) ∧\n    ∀ t ω, M.liquidation φ₀ φ₁ t ω ≤ φ₀ t ω + φ₁ t ω * X t ω :=\n  ⟨ProportionalCostMarket.IsSelfFinancing.budget_of_mem_spread h hX hmem,\n    fun t ω ↦ ProportionalCostMarket.liquidation_le M (hmem t ω)⟩\n"
+      },
+      "metadata": {
+        "reference": "Czichowsky, Schachermayer and Yang, Shadow prices for continuous processes (2017), section 2",
+        "citations": [
+          {
+            "key": "CzichowskySchachermayerYang2017",
+            "locator": "section 2 (arXiv v2), the strategies and the liquidation value, there for a continuous price; the statement is not in the paper"
+          },
+          {
+            "key": "JacodShiryaev2003",
+            "locator": "section I.3, processes of finite variation; the statement about transaction costs is not in this book"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof of the statement as written. The budget is an inequality, both for the market with costs and for the market without spread. The price X need not be adapted or a semimartingale: the two budgets are pathwise integrals. Lives in MathFinLib/Pricing/ProportionalCosts.lean. Axioms-clean."
       }
     }
   ]

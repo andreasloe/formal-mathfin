@@ -36,7 +36,7 @@ this represents the martingale `z i`.
 * `mem_predictableSpan`: a vector is in `predictableSpan S` if at almost every point it is
   orthogonal to all that is orthogonal to every `S i`, for countably many `S i`.
 * `IsIntegralMap.exists_brownianFamily`: the Brownian family of a frame.
-* `IsIntegralMap.itoIntegralCLMT_eq`: the Itô integral against `B k` is `J (φ g k)`.
+* `IsIntegralMap.itoIntegralCLM_eq`: the Itô integral against `B k` is `J (φ g k)`.
 * `IsIntegralMap.map_cutTime_eq_sum_itoProcessCLM`: for `G` in the span of the frame,
   `J (𝟙_{(0,t]} G) = ∑ k, ∫₀ᵗ ⟪g k, G⟫ dB k`.
 
@@ -185,32 +185,6 @@ theorem bandVector_sub [IsProbabilityMeasure P] {g : ℝ≥0 × Ω → E} (hg : 
   rw [sub_eq_iff_eq_add', ← h]
 
 /-! ### Products of martingales -/
-
-/-- The product of the increments of two martingales has the mean of the increment of the
-product. -/
-theorem IsL2Martingale.inner_increment {b b' : ℝ≥0 → Lp ℝ 2 P} (hb : IsL2Martingale 𝓕 b)
-    (hb' : IsL2Martingale 𝓕 b') {N N' : ℝ≥0 → Ω → ℝ} (hN : ∀ t, N t =ᵐ[P] b t)
-    (hN' : ∀ t, N' t =ᵐ[P] b' t) {s t : ℝ≥0} (hst : s ≤ t) {F : Set Ω}
-    (hF : MeasurableSet[𝓕 s] F) :
-    ⟪cutEvent hF (b t - b s), b' t - b' s⟫_ℝ
-      = (∫ ω in F, N t ω * N' t ω ∂P) - ∫ ω in F, N s ω * N' s ω ∂P := by
-  have h1 : ⟪cutEvent hF (b s), b' t - b' s⟫_ℝ = 0 :=
-    hb'.orthogonal s t hst _ (aestronglyMeasurable_indicatorLpTwoCLM _ hF (hb.adapted s))
-  have h2 : ⟪cutEvent hF (b t - b s), b' s⟫_ℝ = 0 := by
-    rw [inner_indicatorLpTwoCLM_comm, real_inner_comm]
-    exact hb.orthogonal s t hst _ (aestronglyMeasurable_indicatorLpTwoCLM _ hF (hb'.adapted s))
-  have h3 (u : ℝ≥0) : ⟪cutEvent hF (b u), b' u⟫_ℝ = ∫ ω in F, N u ω * N' u ω ∂P := by
-    rw [inner_indicatorLpTwoCLM]
-    refine integral_congr_ae (ae_restrict_of_ae ?_)
-    filter_upwards [hN u, hN' u] with ω h1 h2
-    rw [h1, h2, RCLike.inner_apply, conj_trivial, mul_comm]
-  rw [← h3, ← h3]
-  have h4 : ⟪cutEvent hF (b t - b s), b' t - b' s⟫_ℝ
-      = ⟪cutEvent hF (b t), b' t⟫_ℝ - ⟪cutEvent hF (b s), b' s⟫_ℝ
-        - ⟪cutEvent hF (b s), b' t - b' s⟫_ℝ - ⟪cutEvent hF (b t - b s), b' s⟫_ℝ := by
-    simp only [map_sub, inner_sub_left, inner_sub_right]
-    ring
-  rw [h4, h1, h2, sub_zero, sub_zero]
 
 /-- The product of two square integrable martingales minus an adapted process with the same
 increments in mean is a martingale. -/
@@ -394,21 +368,21 @@ theorem mulVector_mem {g : ℝ≥0 × Ω → E} (hg : IsUnitBounded 𝓕 g) (T :
 include hJ
 
 /-- **The Itô integral against `B k` is the integral map.** -/
-theorem itoIntegralCLMT_eq {g : ℝ≥0 × Ω → E} (hg : IsUnitBounded 𝓕 g) (T : ℝ≥0)
+theorem itoIntegralCLM_eq {g : ℝ≥0 × Ω → E} (hg : IsUnitBounded 𝓕 g) (T : ℝ≥0)
     (hS : ∀ t ≤ T, bandVector (P := P) hg t ∈ predictableSpan S) {B : ℝ≥0 → Ω → ℝ}
     (hB : IsFilteredPreBrownian B 𝓕 P) (hBe : ∀ t ≤ T, B t =ᵐ[P] J (bandVector hg t))
     (φ : Lp ℝ 2 (trimMeasureT (μ := P) T 𝓕)) :
-    itoIntegralCLMT hB T φ = J (mulVector hg (bandExtend T 𝓕 φ)) := by
-  have hext : itoIntegralCLMT hB T
+    itoIntegralCLM hB T φ = J (mulVector hg (bandExtend T 𝓕 φ)) := by
+  have hext : itoIntegralCLM hB T
       = (J.comp (mulVector hg)).comp (bandExtend T 𝓕).toContinuousLinearMap := by
     refine ext_rectangleIndicators ?_
     rintro _ ⟨a, b, hab, hbT, F, hF, rfl⟩
     change _ = J (mulVector hg (bandExtend T 𝓕 _))
     rw [mulVector_rect hg hab hbT hF, hJ.map_cutRect (hS b hbT), ← bandVector_sub hg hab, map_sub,
-      itoIntegralCLMT_simpleAssembly]
+      itoIntegralCLM_simpleAssembly]
     symm
     refine (indicatorLpTwoCLM_eq_iff _).2 ?_
-    filter_upwards [(CommonL2.memLp_itoSimple hB hB.measurable_eval
+    filter_upwards [(CommonL2.memLp_itoSimple hB
       (iocSPT 𝓕 hab hbT hF).val).coeFn_toLp, hBe a (hab.trans hbT), hBe b hbT,
       Lp.coeFn_sub (J (bandVector hg b)) (J (bandVector hg a))] with ω h1 h2 h3 h4
     refine h1.trans ?_
@@ -437,7 +411,7 @@ theorem itoProcessCLM_eq (h0 : nullsAlg mΩ P ≤ 𝓕 0) {g : ℝ≥0 × Ω →
       with x h1 h2 hx
     rw [hG, h1, h2, indicator_of_notMem hx, zero_smul]
   have hterm : (itoProcessCLM hB T T φ : Ω → ℝ) =ᵐ[P] N T := by
-    rw [itoProcessCLM_terminal_eq, hJ.itoIntegralCLMT_eq hg T hS hB hBe, ← hG]
+    rw [itoProcessCLM_terminal_eq, hJ.itoIntegralCLM_eq hg T hS hB hBe, ← hG]
     have := hNe T
     rw [hGT] at this
     exact this.symm

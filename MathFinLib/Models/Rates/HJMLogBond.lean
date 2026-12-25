@@ -31,8 +31,9 @@ deterministic facts about one scenario.
 **What is not proved in this module**: that `Ξ(t,T)` is the Itô integral `∫₀ᵗ σ*(v,T) dW_v` of the
 integrated volatility. That is the stochastic Fubini interchange for the family of integrals
 `w ↦ ∫₀^{w∧t} σ(v,w) dW_v`. `HJMLogBondDynamics` proves it almost surely at each fixed `t`, under
-integrability hypotheses (`logBondNoise_ae_eq`), and `HJMModel.IsRegular.log_bond_eq`
-(`Models/Rates/HJMBondDynamics.lean`) gives it as an identity of processes for regular models. Here
+integrability hypotheses (`logBondNoise_ae_eq`), and
+`HJMModel.IsRegular.hasItoDifferential_log_bond` (`Models/Rates/HJMBondDynamics.lean`) gives the
+differential of the log bond for regular models. Here
 `Ξ` is only named, and `stochTerm_ae_eq` records that `S(s,u)` is, almost surely, the Itô integral
 of `σ(·,u)` up to `s`, which is the hypothesis `fwd_ito` of the model bundle.
 
@@ -67,7 +68,8 @@ open scoped NNReal
 namespace MathFinLib
 namespace HJM
 
-open ItoIntegralL2 ItoIntegralProcessGeneral
+open ItoIntegralL2
+open FilteredIto.CommonProcessGeneral (itoProcessCLM)
 
 section Fubini
 
@@ -198,7 +200,7 @@ noncomputable def logBondNoise (t T : ℝ≥0) (ω : Ω) : ℝ :=
 /-- The stochastic term is almost surely the Itô integral of the volatility: for `s ≤ u` and
 `s ≤ H`, `S(s,u) = (∫₀ˢ σ(·,u) dB)` in `L²(μ)`, the dynamics `fwd_ito` of the bundle. -/
 theorem stochTerm_ae_eq {s u : ℝ≥0} (hsu : s ≤ u) (hsH : s ≤ H) :
-    M.stochTerm s u =ᵐ[μ] ⇑(itoProcessCLM hB H s hBmeas (M.volLp u)) := by
+    M.stochTerm s u =ᵐ[μ] ⇑(itoProcessCLM (hB.isFilteredPreBrownian hBmeas) H s (M.volLp u)) := by
   filter_upwards [M.fwd_ito u s hsu hsH] with ω h
   rw [stochTerm, h]
   ring

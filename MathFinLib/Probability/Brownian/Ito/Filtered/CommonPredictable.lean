@@ -6,6 +6,7 @@ Authors: Raphael Coelho, Granville Gu
 module
 
 public import MathFinLib.Probability.Brownian.Ito.IntegralBase
+public import MathFinLib.Probability.Analysis.LpMulIsometry
 
 /-!
 # Common Predictable
@@ -15,11 +16,8 @@ measure-theoretic results: no Brownian or stochastic-calculus hypothesis occurs.
 
 ## Provenance
 
-Derived from the pinned local ItoIntegralCLM by derive-common-predictable.py.
-
-Copyright (c) 2026 Raphael Coelho. All rights reserved.
-Released under Apache 2.0 license as described in the upstream LICENSE.
-Adapted to an arbitrary filtration for this Heston project, 2026-10-18.
+The construction for the filtration of the Brownian motion itself is Raphael Coelho's. Granville Gu
+extended it to an arbitrary filtration, first for the Heston market.
 
 ## Main definitions
 
@@ -35,6 +33,9 @@ Adapted to an arbitrary filtration for this Heston project, 2026-10-18.
 * `ae_ae_of_ae_trimMeasureT`: from almost everywhere for the predictable trim to almost every path
   at almost every time
 * `setIntegral_eq_setIntegral_inter_supp`
+* `memLp_slice`: a path of a simple process is square-integrable on `(0, T]`
+* `integral_setIntegral_sq_simple_sub`, `integrable_sq_simple_sub`: the mean squared distance on
+  `(0, T]` of the paths of a simple process to those of a class is the squared `L²` distance
 * `dense_span_rectangles`: the embedded rectangles span a dense subspace of `L²(ν)` for every
   finite predictable measure `ν` carried by `(0,T] × Ω`
 * `dense_span_rectangleIndicators`: the same for the time-product measure
@@ -55,7 +56,7 @@ Brownian motion, stochastic integration, MSC 60H05
 noncomputable section
 namespace MathFinLib.FilteredIto.CommonPredictable
 open MeasureTheory ProbabilityTheory Filter
-open MathFinLib
+open MathFinLib LpMulIsometry
 open scoped NNReal ENNReal InnerProductSpace
 variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
 
@@ -113,26 +114,16 @@ lemma uncurry_coe_smul (ℱ : Filtration ℝ≥0 mΩ) (c : ℝ) (V : SimpleProce
     Function.uncurry ⇑(c • V) = c • Function.uncurry ⇑V := by
   rw [SimpleProcess.coe_smul]; rfl
 
-/-- Rectangles generating the predictable sigma algebra of the given filtration. -/
-def predictableRect (ℱ : Filtration ℝ≥0 mΩ) :
-    Set (Set (ℝ≥0 × Ω)) :=
-  ℱ.predictableRectangles
-
-lemma isPiSystem_predictableRect (ℱ : Filtration ℝ≥0 mΩ) :
-    IsPiSystem (predictableRect (mΩ := mΩ) ℱ) :=
-  (MeasureTheory.Filtration.isSetSemiring_predictableRectangles _).isPiSystem
-
-theorem generateFrom_predictableRect (ℱ : Filtration ℝ≥0 mΩ) :
-    MeasurableSpace.generateFrom (predictableRect (mΩ := mΩ) ℱ) =
+theorem generateFrom_predictableRectangles (ℱ : Filtration ℝ≥0 mΩ) :
+    MeasurableSpace.generateFrom ℱ.predictableRectangles =
       ℱ.predictable := by
-  let 𝓕 := ℱ
   apply le_antisymm
   ·
     apply MeasurableSpace.generateFrom_le
     rintro S (⟨F₀, hF₀, rfl⟩ | ⟨a, b, _hab, F, hF, rfl⟩)
     ·
-      exact MeasureTheory.measurableSet_predictable_singleton_bot_prod (𝓕 := 𝓕) hF₀
-    · exact MeasureTheory.measurableSet_predictable_Ioc_prod (𝓕 := 𝓕) a b hF
+      exact MeasureTheory.measurableSet_predictable_singleton_bot_prod (𝓕 := ℱ) hF₀
+    · exact MeasureTheory.measurableSet_predictable_Ioc_prod (𝓕 := ℱ) a b hF
   ·
     apply MeasureTheory.measurableSpace_le_predictable_of_measurableSet
     · intro A hA
@@ -157,12 +148,11 @@ lemma trimMeasureT_eq_restrict (T : ℝ≥0) (ℱ : Filtration ℝ≥0 mΩ) :
       ((ItoIntegralL2.timeMeasure.prod μ).trim
         ℱ.predictable_le_prod).restrict
         (Set.Ioc 0 T ×ˢ Set.univ) := by
-  let 𝓕 := ℱ
-  show ((timeMeasureT T).prod μ).trim 𝓕.predictable_le_prod = _
+  show ((timeMeasureT T).prod μ).trim ℱ.predictable_le_prod = _
   unfold timeMeasureT
   rw [Measure.restrict_prod_eq_prod_univ,
-      ← MeasureTheory.restrict_trim 𝓕.predictable_le_prod _
-        (MeasureTheory.measurableSet_predictable_Ioc_prod (𝓕 := 𝓕) 0 T MeasurableSet.univ)]
+      ← MeasureTheory.restrict_trim ℱ.predictable_le_prod _
+        (MeasureTheory.measurableSet_predictable_Ioc_prod (𝓕 := ℱ) 0 T MeasurableSet.univ)]
 
 lemma ae_fst_mem_Ioc_trimMeasureT (T : ℝ≥0) (ℱ : Filtration ℝ≥0 mΩ) :
     ∀ᵐ z ∂(trimMeasureT (μ := μ) T ℱ), z.1 ∈ Set.Ioc 0 T := by
@@ -285,7 +275,7 @@ over every predictable set, for any finite predictable measure carried by `(0,T]
 theorem setIntegral_eq_zero_of_forall_rect (T : ℝ≥0) (ℱ : Filtration ℝ≥0 mΩ)
     {ν : @Measure (ℝ≥0 × Ω) ℱ.predictable}
     (hν : ∀ᵐ z ∂ν, z.1 ∈ Set.Ioc 0 T) {g : ℝ≥0 × Ω → ℝ} (hg_int : Integrable g ν)
-    (h_orth : ∀ R ∈ predictableRect (mΩ := mΩ) ℱ, ∫ z in R, g z ∂ν = 0)
+    (h_orth : ∀ R ∈ ℱ.predictableRectangles, ∫ z in R, g z ∂ν = 0)
     (s : Set (ℝ≥0 × Ω)) (hs : MeasurableSet[ℱ.predictable] s) :
     ∫ z in s, g z ∂ν = 0 := by
   have h_total : ∫ z, g z ∂ν = 0 := by
@@ -295,15 +285,15 @@ theorem setIntegral_eq_zero_of_forall_rect (T : ℝ≥0) (ℱ : Filtration ℝ�
         simpa [Set.Ioc_self, ae_iff] using hν
       rw [h_zero]
       exact integral_zero_measure _
-    have hR : Set.Ioc 0 T ×ˢ (Set.univ : Set Ω) ∈ predictableRect (mΩ := mΩ) ℱ :=
+    have hR : Set.Ioc 0 T ×ˢ (Set.univ : Set Ω) ∈ ℱ.predictableRectangles :=
       Or.inr ⟨0, T, pos_iff_ne_zero.2 hT, Set.univ, MeasurableSet.univ, rfl⟩
     rw [← h_orth _ hR, ← setIntegral_univ]
     exact setIntegral_congr_set (Filter.eventuallyEq_set.2 (hν.mono fun z hz ↦
       iff_of_true (Set.mem_univ z) ⟨hz, Set.mem_univ _⟩))
   refine MeasurableSpace.induction_on_inter
     (C := fun s _ ↦ ∫ z in s, g z ∂ν = 0)
-    (h_eq := (generateFrom_predictableRect ℱ).symm)
-    (h_inter := isPiSystem_predictableRect ℱ)
+    (h_eq := (generateFrom_predictableRectangles ℱ).symm)
+    (h_inter := ℱ.isSetSemiring_predictableRectangles.isPiSystem)
     (empty := setIntegral_empty)
     (basic := fun R hR ↦ h_orth R hR)
     (compl := ?_) (iUnion := ?_) s hs
@@ -318,7 +308,7 @@ lemma setIntegral_eq_zero_of_orthogonal_pred (T : ℝ≥0)
     (ℱ : Filtration ℝ≥0 mΩ)
     {g : ℝ≥0 × Ω → ℝ}
     (hg_int : Integrable g (trimMeasureT (μ := μ) T ℱ))
-    (h_orth : ∀ R ∈ predictableRect (mΩ := mΩ) ℱ,
+    (h_orth : ∀ R ∈ ℱ.predictableRectangles,
       ∫ z in R, g z ∂(trimMeasureT (μ := μ) T ℱ) = 0)
     (s : Set (ℝ≥0 × Ω))
     (hs : MeasurableSet[ℱ.predictable] s) :
@@ -373,11 +363,10 @@ lemma setIntegral_eq_setIntegral_inter_supp {T : ℝ≥0}
     (hR : MeasurableSet[ℱ.predictable] R) :
     ∫ z in R, g z ∂(trimMeasureT (μ := μ) T ℱ) =
       ∫ z in R ∩ (Set.Ioc 0 T ×ˢ Set.univ), g z ∂(trimMeasureT (μ := μ) T ℱ) := by
-  let 𝓕 := ℱ
 
-  letI : MeasurableSpace (ℝ≥0 × Ω) := 𝓕.predictable
+  letI : MeasurableSpace (ℝ≥0 × Ω) := ℱ.predictable
   have hS_pred : MeasurableSet (Set.Ioc 0 T ×ˢ (Set.univ : Set Ω)) :=
-    MeasureTheory.measurableSet_predictable_Ioc_prod (𝓕 := 𝓕) 0 T MeasurableSet.univ
+    MeasureTheory.measurableSet_predictable_Ioc_prod (𝓕 := ℱ) 0 T MeasurableSet.univ
 
   have h1 : (trimMeasureT (μ := μ) T ℱ).restrict R
       = (trimMeasureT (μ := μ) T ℱ).restrict (R ∩ Set.Ioc 0 T ×ˢ Set.univ) := by
@@ -415,7 +404,7 @@ theorem dense_span_rectangles (T : ℝ≥0) (ℱ : Filtration ℝ≥0 mΩ)
   intro g h_mem
   rw [Submodule.mem_orthogonal] at h_mem
   let : MeasurableSpace (ℝ≥0 × Ω) := ℱ.predictable
-  have h_orth : ∀ R ∈ predictableRect (mΩ := mΩ) ℱ, ∫ z in R, g z ∂ν = 0 := by
+  have h_orth : ∀ R ∈ ℱ.predictableRectangles, ∫ z in R, g z ∂ν = 0 := by
     have hclip : ∀ R : Set (ℝ≥0 × Ω),
         ∫ z in R, g z ∂ν = ∫ z in R ∩ Set.Ioc 0 T ×ˢ Set.univ, g z ∂ν := fun R ↦
       setIntegral_congr_set (Filter.eventuallyEq_set.2 (hν.mono fun z hz ↦
@@ -475,5 +464,74 @@ theorem ext_rectangleIndicators {E : Type*} [NormedAddCommGroup E] [NormedSpace 
     {L₁ L₂ : Lp ℝ 2 (trimMeasureT (μ := μ) T ℱ) →L[ℝ] E}
     (h : ∀ f ∈ rectangleIndicators (μ := μ) T ℱ, L₁ f = L₂ f) : L₁ = L₂ :=
   ContinuousLinearMap.ext_on (dense_span_rectangleIndicators T ℱ) fun _ hf ↦ h _ hf
+
+/-! ### Paths of simple processes and their distance to a class -/
+
+/-- **A path of a simple process is `L²` in time** on `(0, T]`: it is a bounded step function. -/
+theorem memLp_slice (T : ℝ≥0) {ℱ : Filtration ℝ≥0 mΩ}
+    (V : SimpleProcess ℝ ℱ) (ω : Ω) :
+    MemLp (fun s ↦ ⇑V s ω) 2 (ItoIntegralL2.timeMeasure.restrict (Set.Ioc (0 : ℝ≥0) T)) := by
+  have : IsFiniteMeasure (ItoIntegralL2.timeMeasure.restrict (Set.Ioc (0 : ℝ≥0) T)) :=
+    inferInstanceAs (IsFiniteMeasure (timeMeasureT T))
+  refine MemLp.of_bound
+    (((V.isStronglyPredictable.mono ℱ.predictable_le_prod).comp_measurable
+        (measurable_id.prodMk measurable_const)).aestronglyMeasurable)
+    (V.valueBotBound + ∑ p ∈ V.value.support, V.valueBound) (ae_of_all _ fun s ↦ ?_)
+  rw [SimpleProcess.apply_eq, Real.norm_eq_abs]
+  refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
+  · rw [Set.indicator]
+    split_ifs with h
+    · exact V.valueBot_le_valueBotBound ω
+    · rw [abs_zero]; exact V.valueBotBound_nonneg
+  · rw [Finsupp.sum]
+    refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun p _ ↦ ?_)
+    rw [Set.indicator]
+    split_ifs with h
+    · rw [← Real.norm_eq_abs]; exact V.value_le_valueBound p ω
+    · rw [abs_zero]; exact V.valueBound_nonneg
+
+/-- **The class of the difference** of a simple process and `g` is the pointwise difference, almost
+everywhere for the product measure. -/
+theorem coeFn_simpleAssemblyT_sub (T : ℝ≥0) {ℱ : Filtration ℝ≥0 mΩ}
+    (g : Lp ℝ 2 (trimMeasureT (μ := μ) T ℱ)) (W : TBoundedSP T ℱ) :
+    ⇑(simpleAssemblyT (μ := μ) T ℱ W - g)
+      =ᵐ[(timeMeasureT T).prod μ] fun z ↦ ⇑W.val z.1 z.2 - ⇑g z := by
+  have h1 : ⇑(simpleAssemblyT (μ := μ) T ℱ W)
+      =ᵐ[trimMeasureT (μ := μ) T ℱ] Function.uncurry ⇑W.val :=
+    (memLp_uncurry_trimMeasureT (μ := μ) T ℱ W.val).coeFn_toLp
+  have h2 : ⇑(simpleAssemblyT (μ := μ) T ℱ W - g)
+      =ᵐ[trimMeasureT (μ := μ) T ℱ] fun z ↦ ⇑W.val z.1 z.2 - ⇑g z := by
+    filter_upwards [Lp.coeFn_sub (simpleAssemblyT (μ := μ) T ℱ W) g, h1] with z h3 h4
+    rw [h3, Pi.sub_apply, h4]
+    rfl
+  exact ae_eq_of_ae_eq_trim h2
+
+/-- The squared distance between a simple process and `g` is integrable for the product measure, so
+Fubini's theorem applies to it. -/
+theorem integrable_sq_simple_sub (T : ℝ≥0) {ℱ : Filtration ℝ≥0 mΩ}
+    (g : Lp ℝ 2 (trimMeasureT (μ := μ) T ℱ)) (W : TBoundedSP T ℱ) :
+    Integrable (fun z ↦ (⇑W.val z.1 z.2 - ⇑g z) ^ 2) ((timeMeasureT T).prod μ) :=
+  (memLp_prod_of_lp T ℱ (simpleAssemblyT (μ := μ) T ℱ W - g)).integrable_sq.congr <| by
+    filter_upwards [coeFn_simpleAssemblyT_sub T g W] with z hz
+    rw [hz]
+
+/-- **The mean energy of the paths of the difference.** `∫_Ω ∫₀ᵀ (W − g)² ds dμ` is the squared
+distance `‖simpleAssemblyT W − g‖²`, so the energies of the paths vanish in `L¹(μ)` when the simple
+processes converge to `g`. -/
+theorem integral_setIntegral_sq_simple_sub (T : ℝ≥0) {ℱ : Filtration ℝ≥0 mΩ}
+    (g : Lp ℝ 2 (trimMeasureT (μ := μ) T ℱ)) (W : TBoundedSP T ℱ) :
+    (∫ ω, ∫ s in Set.Ioc (0 : ℝ≥0) T, (⇑W.val s ω - ⇑g (s, ω)) ^ 2 ∂ItoIntegralL2.timeMeasure ∂μ)
+      = ‖simpleAssemblyT (μ := μ) T ℱ W - g‖ ^ 2 := by
+  set h := simpleAssemblyT (μ := μ) T ℱ W - g with hh
+  have hint := integrable_sq_simple_sub (μ := μ) T g W
+  have hsq : (fun z ↦ (⇑h z) ^ 2)
+      =ᵐ[(timeMeasureT T).prod μ] fun z ↦ (⇑W.val z.1 z.2 - ⇑g z) ^ 2 := by
+    filter_upwards [coeFn_simpleAssemblyT_sub T g W] with z hz
+    rw [hh, hz]
+  have htrim : (∫ z, (⇑h z) ^ 2 ∂trimMeasureT (μ := μ) T ℱ)
+      = ∫ z, (⇑h z) ^ 2 ∂((timeMeasureT T).prod μ) :=
+    (integral_trim_ae ℱ.predictable_le_prod ((Lp.aestronglyMeasurable h).pow 2)).symm
+  rw [lp_two_norm_sq, htrim, integral_congr_ae hsq, integral_prod _ hint]
+  exact integral_integral_swap hint.swap
 
 end MathFinLib.FilteredIto.CommonPredictable

@@ -124,7 +124,8 @@ theorem sum_hestonDiffusion_mul {p : Parameters} (hρ : |p.rho| ≤ 1) {z : Fin 
 /-- The coefficients can be integrated along every continuous path. -/
 theorem isPathIntegrableCoeff_heston (p : Parameters) :
     IsPathIntegrableCoeff (fun _ ↦ hestonDrift p) fun _ ↦ hestonDiffusion p :=
-  .of_continuous (continuous_hestonDrift p) (continuous_hestonDiffusion p)
+  .of_continuous ((continuous_hestonDrift p).comp continuous_snd)
+    ((continuous_hestonDiffusion p).comp continuous_snd)
 
 /-! ### Existence and uniqueness -/
 
@@ -139,8 +140,8 @@ variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilit
 theorem isSquareRootDiffusion_of_isSDESolution {hB : IsBrownianFamily B ℱ μ}
     (h : IsSDESolution hB (fun _ ↦ hestonDrift p) (fun _ ↦ hestonDiffusion p) T y Z) :
     IsSquareRootDiffusion hB p.kappa p.theta ![p.xi, 0] T (fun ω ↦ y ω 1) fun t ω ↦ Z t ω 1 where
-  adapted t := (measurable_fun_unit
-    ((measurable_pi_apply 1).comp (h.adapted t).measurable)).stronglyMeasurable
+  adapted t := (@Measurable.of_eval _ _ _ (ℱ t) _ _ fun _ ↦
+    (measurable_pi_apply 1).comp (h.adapted t).measurable).stronglyMeasurable
   continuous ω := continuous_pi fun _ ↦ (continuous_apply 1).comp (h.continuous ω)
   drift _ := h.drift 1
   diffusion _ := h.diffusion 1

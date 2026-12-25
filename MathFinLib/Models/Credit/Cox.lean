@@ -51,12 +51,10 @@ The module layers:
   constant-`λ` case `cdsFairSpreadTV_const` (collapsing to `cdsFairSpread`), and the default
   probability as the integral of the default density (undiscounted).
 * **Restricted Cox mixing** — on the product of a path space with the clock
-  space, `(μ₁ ⊗ Exp(1)){Λ_t < ξ} = ∫ e^{−Λ_t} dμ₁` for any `Λ ≥ 0` with
-  measurable time sections, and the mixed survival of any time whose survival event
-  is the clock beating `Λ_t` (`cox_mixed_survival`). The default time of a random
-  intensity is constructed in `Models/Credit/CoxConstruction.lean`
-  (`Cox.defaultTime`), with its conditional law and the pricing of claims subject
-  to default.
+  space, `(μ₁ ⊗ Exp(1)){L < ξ} = ∫ e^{−L} dμ₁` for any measurable level `L ≥ 0`
+  (`cox_mixing_survival`). The default time of a random intensity is constructed in
+  `Models/Credit/CoxConstruction.lean` (`Cox.defaultTime`), with its survival
+  probability, its conditional law and the pricing of claims subject to default.
 
 Faithfulness note: `cdsFairSpreadTV_balances` is a direct instantiation of the
 cash-flow balance `cdsFairSpread_TV_cash_flow_balance`
@@ -88,6 +86,8 @@ this.
 * `cumHazard_strictMono`, `cumHazard_surjOn_Ici`: for `h` continuous and positive, the cumulative
   hazard is strictly increasing; if it also tends to `∞`, it takes every value `y ≥ 0` at some
   `s ≥ 0`.
+* `cumHazard_coxDefaultTime`, `coxDefaultTime_le_iff`: under the same hypotheses, where the clock
+  `ξ` is nonnegative the Cox time solves `Λ(τ) = ξ`, and `τ ≤ t` exactly when `ξ ≤ Λ(t)`.
 * `cox_survival_timeVarying`, `cox_cdf_timeVarying`: for `h` continuous, positive, with divergent
   cumulative hazard and a unit-exponential `ξ`, the Cox time satisfies `P(τ > t) = e^{−Λ(t)}`
   and `P(τ ≤ a) = 1 − e^{−Λ(a)}` for `t, a ≥ 0`.
@@ -101,8 +101,8 @@ this.
 * `cdsFairSpreadTV_const`: for `T > 0`, the time-varying fair spread at constant intensity `λ`
   equals `cdsFairSpread λ R`; `premiumLeg_const_intensity`, `protectionLeg_const_intensity`: at
   constant intensity the legs are `c · riskyAnnuity` and `(1 − R) · λ · riskyAnnuity`.
-* `cox_mixed_survival`: on the product of a path space with an `Exp(1)` clock, for a measurable
-  nonnegative `Λ` and a `τ` with `t < τ ↔ Λ_t < clock`, `P(τ > t) = ∫ e^{−Λ_t} dμ₁`.
+* `cox_mixing_survival`: on the product of a path space with an `Exp(1)` clock, the clock is beyond
+  a measurable nonnegative level `L` with probability `∫ e^{−L} dμ₁`.
 
 ## Tags
 
@@ -126,9 +126,8 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
 /-- **Survival of the default time under constant intensity**: if default is the first arrival of
 a Poisson process `N` of rate `rate`, that is, `τ > t ↔ N_t = 0` almost surely, then
 `P(τ > t) = e^{−rate·t}`. -/
-theorem defaultSurvival_const [IsProbabilityMeasure μ] {rate : ℝ≥0} {N : ℝ≥0 → Ω → ℕ}
-    (hN : IsPoissonProcess N rate μ) {τ : Ω → ℝ}
-    {t : ℝ≥0} (hτ : ∀ᵐ ω ∂μ, (t : ℝ) < τ ω ↔ N t ω = 0) :
+theorem defaultSurvival_const {rate : ℝ≥0} {N : ℝ≥0 → Ω → ℕ} (hN : IsPoissonProcess N rate μ)
+    {τ : Ω → ℝ} {t : ℝ≥0} (hτ : ∀ᵐ ω ∂μ, (t : ℝ) < τ ω ↔ N t ω = 0) :
     μ {ω | (t : ℝ) < τ ω} = ENNReal.ofReal (rexp (-((rate : ℝ) * t))) :=
   (measure_congr (Filter.eventuallyEqSet_iff.2 hτ)).trans (hN.measure_count_eq_zero t)
 
@@ -290,46 +289,28 @@ theorem measurable_coxDefaultTime {h : ℝ → ℝ} (hh : Continuous h) (hpos : 
     exact hΛ.measurable_extend measurable_id measurable_const
   exact hinv.comp hξmeas
 
-/-- The inverse of `Λ` inverts exactly on the half-line, and lands there. -/
-private theorem invFun_on_halfline {h : ℝ → ℝ} (hh : Continuous h) (hpos : ∀ s, 0 < h s)
-    (hdiv : Filter.Tendsto (cumHazard h) Filter.atTop Filter.atTop) {y : ℝ} (hy : 0 ≤ y) :
-    cumHazard h (Function.invFun (cumHazard h) y) = y
-      ∧ 0 ≤ Function.invFun (cumHazard h) y := by
-  obtain ⟨s, hs0, hsΛ⟩ := cumHazard_surjOn_Ici hh hpos hdiv y hy
-  have heq : cumHazard h (Function.invFun (cumHazard h) y) = y :=
-    Function.invFun_eq ⟨s, hsΛ⟩
-  refine ⟨heq, ?_⟩
-  by_contra hneg
-  have hneg' : Function.invFun (cumHazard h) y < 0 := not_le.mp hneg
-  have hlt : cumHazard h (Function.invFun (cumHazard h) y) < cumHazard h 0 :=
-    cumHazard_strictMono hh hpos hneg'
-  rw [heq, cumHazard_zero] at hlt
-  linarith
+/-- The default time solves `Λ(τ) = ξ`, where the clock is nonnegative. -/
+theorem cumHazard_coxDefaultTime {h : ℝ → ℝ} (hh : Continuous h) (hpos : ∀ s, 0 < h s)
+    (hdiv : Filter.Tendsto (cumHazard h) Filter.atTop Filter.atTop) {ξ : Ω → ℝ} {ω : Ω}
+    (hω : 0 ≤ ξ ω) : cumHazard h (coxDefaultTime h ξ ω) = ξ ω :=
+  let ⟨s, _, hs⟩ := cumHazard_surjOn_Ici hh hpos hdiv (ξ ω) hω
+  Function.invFun_eq ⟨s, hs⟩
 
-/-- The clock survival event, a.e.: `{τ > t} = {ξ > Λ t}` (for every `t`; the
-pointwise equivalence needs no sign bound, only the global strict monotonicity
-and the half-line inversion). -/
+/-- Default has happened by `t` exactly when the clock is at most `Λ(t)`. This holds at every real
+`t`, where the clock is nonnegative. -/
+theorem coxDefaultTime_le_iff {h : ℝ → ℝ} (hh : Continuous h) (hpos : ∀ s, 0 < h s)
+    (hdiv : Filter.Tendsto (cumHazard h) Filter.atTop Filter.atTop) {ξ : Ω → ℝ} {ω : Ω}
+    (hω : 0 ≤ ξ ω) (t : ℝ) : coxDefaultTime h ξ ω ≤ t ↔ ξ ω ≤ cumHazard h t := by
+  rw [← (cumHazard_strictMono hh hpos).le_iff_le, cumHazard_coxDefaultTime hh hpos hdiv hω]
+
+/-- The clock survival event, a.e.: `{τ > t} = {ξ > Λ t}` (for every `t`). -/
 private theorem coxDefaultTime_survSet {h : ℝ → ℝ} (hh : Continuous h)
     (hpos : ∀ s, 0 < h s) (hdiv : Filter.Tendsto (cumHazard h) Filter.atTop Filter.atTop)
     {ξ : Ω → ℝ} (hξmeas : Measurable ξ) (hξlaw : Measure.map ξ μ = expMeasure 1)
     (t : ℝ) :
     {ω | coxDefaultTime h ξ ω > t} =ᵐ[μ] {ω | cumHazard h t < ξ ω} := by
-  have hpt : ∀ ω : Ω, 0 ≤ ξ ω → (coxDefaultTime h ξ ω > t ↔ cumHazard h t < ξ ω) := by
-    intro ω hω
-    obtain ⟨hinv_eq, -⟩ := invFun_on_halfline hh hpos hdiv hω
-    unfold coxDefaultTime
-    constructor
-    · intro hgt
-      calc ξ ω = cumHazard h (Function.invFun (cumHazard h) (ξ ω)) := hinv_eq.symm
-        _ > cumHazard h t := cumHazard_strictMono hh hpos (by linarith)
-    · intro hlt
-      by_contra hcon
-      have hle : cumHazard h (Function.invFun (cumHazard h) (ξ ω)) ≤ cumHazard h t :=
-        (cumHazard_strictMono hh hpos).monotone (by linarith)
-      rw [hinv_eq] at hle
-      linarith
   filter_upwards [expClock_nonneg_ae hξmeas hξlaw] with ω hω
-  exact hpt ω hω
+  exact lt_iff_lt_of_le_iff_le (coxDefaultTime_le_iff hh hpos hdiv hω t)
 
 /-- The clock CDF event, a.e.: `{τ ≤ a} = {ξ ≤ Λ a}` (for every `a`). -/
 private theorem coxDefaultTime_cdfSet {h : ℝ → ℝ} (hh : Continuous h)
@@ -337,22 +318,8 @@ private theorem coxDefaultTime_cdfSet {h : ℝ → ℝ} (hh : Continuous h)
     {ξ : Ω → ℝ} (hξmeas : Measurable ξ) (hξlaw : Measure.map ξ μ = expMeasure 1)
     (a : ℝ) :
     {ω | coxDefaultTime h ξ ω ≤ a} =ᵐ[μ] {ω | ξ ω ≤ cumHazard h a} := by
-  have hpt : ∀ ω : Ω, 0 ≤ ξ ω → (coxDefaultTime h ξ ω ≤ a ↔ ξ ω ≤ cumHazard h a) := by
-    intro ω hω
-    obtain ⟨hinv_eq, -⟩ := invFun_on_halfline hh hpos hdiv hω
-    unfold coxDefaultTime
-    constructor
-    · intro hle
-      rw [hinv_eq.symm]
-      exact (cumHazard_strictMono hh hpos).monotone hle
-    · intro hle
-      by_contra hcon
-      have hlt : cumHazard h (Function.invFun (cumHazard h) (ξ ω)) > cumHazard h a :=
-        cumHazard_strictMono hh hpos (by linarith)
-      rw [hinv_eq] at hlt
-      linarith
   filter_upwards [expClock_nonneg_ae hξmeas hξlaw] with ω hω
-  exact hpt ω hω
+  exact coxDefaultTime_le_iff hh hpos hdiv hω a
 
 /-- **The Cox survival identity, deterministic-intensity layer.** With `h`
 continuous, strictly positive, and `∫₀ᵗ h → ∞`, the default time built by
@@ -578,45 +545,19 @@ variable {Ω₁ : Type*} {m₁ : MeasurableSpace Ω₁} {μ₁ : Measure Ω₁}
 
 /-- **The restricted-Cox mixing identity** — Fubini on the product of a path
 space with the unit-exponential-clock space:
-`(μ₁ ⊗ Exp(1)){(ω, ξ) : Λ_t(ω) < ξ} = ∫ e^{−Λ_t} dμ₁` (by `Measure.prod_apply`),
-for any `Λ ≥ 0` with measurable time sections. No default time, intensity or path
-regularity is involved; with `τ` hypothesized as the clock's crossing of `Λ`, it
-is the mixed survival `P(τ > t) = E[e^{−Λ_t}]` (`cox_mixed_survival`). -/
-theorem cox_mixing_survival {Λ : ℝ → Ω₁ → ℝ} (hΛmeas : ∀ t, Measurable fun ω ↦ Λ t ω)
-    (hΛnn : ∀ t ω, 0 ≤ Λ t ω) (t : ℝ) :
-    (μ₁.prod (expMeasure 1)) {p : Ω₁ × ℝ | Λ t p.1 < p.2}
-      = ∫⁻ ω : Ω₁, ENNReal.ofReal (rexp (-(Λ t ω))) ∂μ₁ := by
+`(μ₁ ⊗ Exp(1)){(ω, ξ) : L(ω) < ξ} = ∫ e^{−L} dμ₁`, for a measurable level `L` that is
+almost surely nonnegative. No default time, intensity or path regularity is involved.
+At `L = Λ_t` it is the mixed survival `P(τ > t) = E[e^{−Λ_t}]` of the first time the
+hazard reaches the clock (`measure_lt_defaultTime_prod` in
+`Models/Credit/CoxConstruction.lean`). -/
+theorem cox_mixing_survival {L : Ω₁ → ℝ} (hL : Measurable L) (hL0 : ∀ᵐ ω ∂μ₁, 0 ≤ L ω) :
+    (μ₁.prod (expMeasure 1)) {p : Ω₁ × ℝ | L p.1 < p.2}
+      = ∫⁻ ω : Ω₁, ENNReal.ofReal (rexp (-L ω)) ∂μ₁ := by
   have : IsProbabilityMeasure (expMeasure 1) := isProbabilityMeasure_expMeasure one_pos
-  have hmap : Measurable fun p : Ω₁ × ℝ ↦ (Λ t p.1, p.2) :=
-    ((hΛmeas t).comp measurable_fst).prodMk measurable_snd
-  have hset : MeasurableSet {p : Ω₁ × ℝ | Λ t p.1 < p.2} :=
-    hmap (measurableSet_lt measurable_fst measurable_snd)
-  rw [Measure.prod_apply hset]
-  refine lintegral_congr fun ω ↦ ?_
-  have hpre : Prod.mk ω ⁻¹' {p : Ω₁ × ℝ | Λ t p.1 < p.2} = Set.Ioi (Λ t ω) := by
-    ext y
-    simp
-  rw [hpre]
-  exact expClock_Ioi (hΛnn t ω)
-
-/-- **Mixed survival of a restricted-Cox default time**: a `τ` on the product
-space whose survival event at the single time `t` is the clock beating `Λ_t`
-(hypothesis `hτ`) has survival `P(τ > t) = E[e^{−Λ_t}]` — `cox_mixing_survival`
-rewritten by `hτ`. For `Λ` with nondecreasing right-continuous paths,
-`Models/Credit/CoxConstruction.lean` constructs a time with this survival event at
-every date (`lt_defaultTime_iff`), and `measure_lt_defaultTime_prod` is this
-identity for it; that time may be `⊤`, no default. -/
-theorem cox_mixed_survival {τ : Ω₁ × ℝ → ℝ} {Λ : ℝ → Ω₁ → ℝ}
-    (hΛmeas : ∀ t, Measurable fun ω ↦ Λ t ω)
-    (hΛnn : ∀ t ω, 0 ≤ Λ t ω)
-    {t : ℝ} (hτ : ∀ p : Ω₁ × ℝ, t < τ p ↔ Λ t p.1 < p.2) :
-    (μ₁.prod (expMeasure 1)) {p : Ω₁ × ℝ | t < τ p}
-      = ∫⁻ ω : Ω₁, ENNReal.ofReal (rexp (-(Λ t ω))) ∂μ₁ := by
-  have hset : {p : Ω₁ × ℝ | t < τ p} = {p : Ω₁ × ℝ | Λ t p.1 < p.2} := by
-    ext p
-    exact hτ p
-  rw [hset]
-  exact cox_mixing_survival hΛmeas hΛnn t
+  have hs : MeasurableSet {p : Ω₁ × ℝ | L p.1 < p.2} :=
+    measurableSet_lt (hL.comp measurable_fst) measurable_snd
+  rw [Measure.prod_apply hs]
+  exact lintegral_congr_ae (hL0.mono fun ω h ↦ expClock_Ioi h)
 
 end Mixing
 

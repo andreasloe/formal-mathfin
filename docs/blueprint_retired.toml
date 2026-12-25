@@ -56,6 +56,11 @@ folded_into = "def:ito-integral-clm"
 reason = "the Wiener integral, the Itô integral of a deterministic integrand"
 
 [[retired]]
+label = "def:common-filtration-ito-integral"
+folded_into = "def:ito-integral-clm"
+reason = "the library has one Itô integral, for a Brownian motion relative to any filtration"
+
+[[retired]]
 label = "thm:conditional-bracket"
 folded_into = "thm:bracket-compensator"
 reason = "the conditional Itô isometry behind the bracket compensator"
@@ -479,3 +484,8 @@ reason = "Girsanov's theorem is now stated under Novikov's condition"
 label = "thm:sde-strong-solution"
 folded_into = "thm:sde-lipschitz-solution"
 reason = "the scalar equation on the natural filtration, a case of the theorem on a filtered space"
+
+[[retired]]
+label = "thm:ito-formula-2d"
+folded_into = "thm:ito-formula-predictable-coefficients"
+reason = "two processes and one driver, a case of the formula for finitely many states and drivers"

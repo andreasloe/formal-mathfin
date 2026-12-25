@@ -73,12 +73,16 @@ Itô's formula makes functionals of `X` computable. Girsanov's theorem turns a d
 of measure, and martingale representation says every square-integrable claim on the Brownian
 filtration is an Itô integral, which is completeness.
 
-* The integral: `itoIntegralCLM` (`Probability/Brownian/Ito/ItoIntegralCLM.lean`), a continuous
-  linear map out of `L²` of the predictable integrands with the Itô isometry.
-* The formula: `ito_formula_adapted_local_le`
-  (`Probability/Brownian/Ito/ItoFormulaAdaptedTD.lean`), Itô's formula along an Itô process with
-  bounded adapted continuous coefficients; `Probability/Brownian/Ito/ItoFormulaUnrestrictedLocMart.lean`
-  for functions of Brownian motion as a local martingale.
+* The integral: `itoIntegralCLM` (`Probability/Brownian/Ito/Filtered/CommonIntegral.lean`), a
+  continuous linear map out of `L²` of the predictable integrands with the Itô isometry, for a
+  Brownian motion relative to any filtration. The Brownian filtration is the instance
+  `IsPreBrownianReal.isFilteredPreBrownian`.
+* The formula: `ito_formula_predictable`
+  (`Probability/Brownian/Ito/Filtered/PredictableItoFormula.lean`), Itô's formula for finitely many
+  Itô processes with predictable coefficients; `HasItoDifferential`
+  (`Probability/Brownian/Ito/Filtered/ItoDifferential.lean`) for the rules of calculation;
+  `Probability/Brownian/Ito/Filtered/BrownianItoLocalMartingale.lean` for functions of Brownian
+  motion as a local martingale.
 * Change of measure: `changeOfMeasure_setIntegral_eq`
   (`Probability/Martingales/ChangeOfMeasure.lean`), the Bayes rule for martingales;
   `bs_discounted_isQMartingale` (`Pricing/Girsanov.lean`), the Black–Scholes pricing measure as a
@@ -94,9 +98,15 @@ filtration is an Itô integral, which is completeness.
   `existsUnique_sum_itoIntegral_representation`
   (`Probability/Brownian/VectorMartingaleRepresentation.lean`) and
   `exists_replicating_holdings_ae_unique` (`Pricing/VectorMarketCompleteness.lean`).
+  Without a second moment, `exists_hasItoDifferential_jointNatFiltration`
+  (`Probability/Brownian/LocalMartingaleRepresentation.lean`) for local martingales and
+  `exists_replicating_holdings_of_integrable` (`Pricing/IntegrableClaimCompleteness.lean`) for
+  integrable claims.
 * Bracket: `condExp_band_second_moment` (`Probability/Martingales/PointwiseBracket.lean`) for an Itô
   integral, and `exists_isLocalBracket` (`Probability/Martingales/LocalBracket.lean`) for any
-  continuous local martingale, as the limit of sums of squared increments.
+  continuous local martingale, as the limit of sums of squared increments. Its moments and those of
+  the maximum are compared in `Probability/Martingales/BurkholderDavisGundy.lean`, and for sums of
+  Itô integrals in `Probability/Brownian/Ito/Filtered/ItoMoments.lean`.
 * The integral against a continuous semimartingale, for a predictable locally bounded integrand:
   `IsSemimartingaleDecomposition.exists_integral`
   (`Probability/Martingales/SemimartingaleIntegral.lean`).
@@ -114,13 +124,21 @@ filtration is an Itô integral, which is completeness.
 * The formula for finitely many processes with integrals, jumps included: `ito_formula_cadlag`
   (`Probability/Martingales/Semimartingale/ItoFormula.lean`), in time and space on an open set. It
   is Föllmer's formula for almost every path (`HasCovariationAlong.ito_formula`), which contains no
-  probability. The formula for continuous semimartingales and the one for a state driven by
-  finitely many Brownian motions (`ito_formula_localState_c12`) follow from the same source.
+  probability. The formula for a state driven by finitely many Brownian motions
+  (`ito_formula_localState_c12`) follows from the same source.
+* The formula for continuous semimartingales is its case without jumps: `ito_formula_continuous`
+  (`Probability/Martingales/Semimartingale/ItoFormulaContinuous.lean`), an equation between
+  stochastic integrals, in which no decomposition is chosen.
 * The two integrals agree. For a Brownian motion with continuous paths, the Itô integral
   `localItoMod`, built from the isometry, is the integral against the Brownian motion as a
   semimartingale (`IsIntegralOperator.localItoMod_ae_eq`,
   `Probability/Martingales/Semimartingale/BrownianIntegral.lean`), for a predictable locally bounded
   integrand that is square integrable in time on every path.
+  Likewise, for the jumps with a mark in a set `A` of finite intensity, the compensated-Poisson
+  integral `itoLevyIntegralL2` of `H_s 1_{(0, T] × A}` is the integral of `H` up to `T` against the
+  compensated jump process, if `H` is bounded and predictable for the history of the jumps
+  (`PoissonRandomMeasure.exists_itoLevyIntegralL2_ae_eq_stochInt`,
+  `Probability/Jumps/PoissonStochasticIntegral.lean`).
 * An Itô process is a process with an Itô differential, `HasItoDifferential`
   (`Probability/Brownian/Ito/Filtered/ItoDifferential.lean`). On `[0, T]` it agrees with a continuous
   semimartingale (`HasItoDifferential.exists_isSemimartingaleDecomposition`), so the integral and the
@@ -130,7 +148,7 @@ Girsanov's theorem is proved for predictable `θ`, for the natural filtration of
 motion, under Novikov's condition (`isFilteredPreBrownian_of_novikov`). Not proved: that the
 density is a martingale under weaker conditions. Itô's formula is proved for C² functions, not for
 convex ones. In the Brownian market the hedge is not identified with an explicit integrand
-(Clark–Ocone, [#182](https://github.com/formal-applied-math/mathfinlib/issues/182)).
+(Clark–Ocone, [#886](https://github.com/formal-applied-math/mathfinlib/issues/886)).
 
 The linear equation `Z = Z₀ + ∫ Z₋ dX` is solved for every adapted càdlàg `X` with an integral, jumps
 included, for a finite measure and a complete filtration: up to indistinguishability its one solution
@@ -174,7 +192,7 @@ infinitesimal generator: Itô's formula gives the Kolmogorov backward equation, 
 identifies the expectation with its solution. In the library the constant-coefficient case is
 proved through the heat kernel.
 
-* Root: `heatKernel` and its derivative lemmas
+* Root: `heatKernel` (`Probability/Gaussian/GaussianKernel.lean`) and its derivative lemmas
   (`Probability/Gaussian/FeynmanKacHeatEquation.lean`).
 * Where it works: `bsCallFormula_satisfies_bs_pde_via_feynmanKac`
   (`Models/BlackScholes/PDEFromFeynmanKac.lean`), the Black–Scholes price satisfies the
@@ -226,8 +244,8 @@ Proved connections:
   `exists_replicating_strategy_in_price`). In [Brownian portfolios](ftap.md#brownian-price-portfolios)
   the Itô isometry also identifies the variance-optimal residual. Stopping its integral
   yields a bounded change of probability that separates an unspanned claim. In
-  Black–Scholes the square-integrable density comparison in `PricingMeasureUnique` and
-  the general bounded-change theorem give one law on terminal information. This yields
+  Black–Scholes the deflated stock under the Girsanov measure is a Brownian integral whose
+  volatility never vanishes, which gives one law on terminal information. This yields
   conditional call and put prices in `PriceProcess` and replication by admissible trades
   in the physical market.
 * I and IV. The numéraire measure (`numeraireMeasure`, `Pricing/Numeraire.lean`) gives the
@@ -240,7 +258,13 @@ Proved connections:
   (`bsCallFormula_satisfies_bs_pde_via_feynmanKac`).
 * Discrete and continuous. The binomial price of a call converges to the Black–Scholes price
   (`binomialPrice_call_tendsto_bs`, `Models/Binomial/CRRCharFun.lean`), by characteristic
-  functions and Lévy's continuity theorem. Donsker's invariance principle is not formalized.
+  functions and Lévy's continuity theorem. The American put price converges too
+  (`tendsto_americanPrice_crrMarket_europeanPutPayoff`, `Models/Binomial/AmericanLimit.lean`): the
+  tree is a random walk in the log price, and the values of stopping random walks converge if their
+  increments do (`tendstoUniformly_walkStoppingValue_stoppingValue`). The path of the log-price
+  converges in law as a whole (`tendstoInDistribution_crr_logSpot`,
+  `Models/Binomial/CRRInvariance.lean`), by Donsker's invariance principle
+  (`tendstoInDistribution_interpolatedWalk_of_identDistrib`).
 * Valuation and risk. `superhedgingPrice_isLUB` and `esscherPremium_eq_price`.
 * Valuation and choice. `OnePeriodVector.isOptimalPortfolio_iff_isEMM`, and the Hansen–Jagannathan bound
   `Market.IsPricingMeasure.abs_sharpeRatio_le` (`Choice/Portfolio/MarketSDF.lean`).

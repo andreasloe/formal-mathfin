@@ -89,7 +89,6 @@ asset_dynamics = [
   "MathFinLib.jumpDiffusionPrice",
   "MathFinLib.storageSpotPrice",
   "MathFinLib.rollPriceChange",
-  "MathFinLib.DeFi.gbmLogPrice",
   "MathFinLib.MarketCompletenessInPrice.pricePath",
   "MathFinLib.MarketCompletenessInPrice.pricePathCondExp",
   "MathFinLib.PricePathDrift.pricePathDrift",
@@ -107,6 +106,7 @@ quotes = [
   "MathFinLib.DeFi.internalPrice",
   "MathFinLib.DeFi.spotPrice",
   "MathFinLib.DeFi.tickPrice",
+  "MathFinLib.VannaVolga.price",  # a dealer's mark by the vanna-volga rule
   "MathFinLib.quoteConstA",
   "MathFinLib.quoteConstB",
 ]
@@ -114,11 +114,7 @@ quotes = [
 holdings = [
   "MathFinLib.ContinuousMarket.portfolioValue",
   "MathFinLib.Market.priceGain",
-  "MathFinLib.Contracts.BlackScholes.settledCallValue",
-  "MathFinLib.Contracts.BlackScholes.hedgeValue",
   "MathFinLib.DeFi.cpPoolValue",
-  "MathFinLib.DeFi.cpRebalancingValue",
-  "MathFinLib.DeFi.rebalancingValue",
   "MathFinLib.DeFi.v3PositionValue",
 ]
 # Discounted reward at exercise before optimizing or taking expectations.
@@ -175,6 +171,11 @@ risk_exposures = [
 # Early exercise premium above the unclipped payoff.
 difference = [
   "MathFinLib.BlackScholes.AmericanPut.Stopping.canonicalIntrinsicPremium",
+]
+
+# A spot derivative, less the premium in units of the foreign currency.
+sensitivities = [
+  "MathFinLib.fxPremiumIncludedDelta",
 ]
 
 # Premium cash flows and their accrued balance before valuation.
@@ -303,6 +304,12 @@ target = "MathFinLib.Market.americanPrice"
 [[device]]
 name = "MathFinLib.BlackScholes.AmericanPut.Stopping.aeStoppingValue"
 instance = "MathFinLib.BlackScholes.AmericanPut.Stopping.aeStoppingValue_eq"
+target = "MathFinLib.stoppingValue"
+
+# The backward recursion of a walk with independent increments.
+[[device]]
+name = "MathFinLib.walkStoppingValue"
+instance = "MathFinLib.stoppingValue_eq_walkStoppingValue"
 target = "MathFinLib.stoppingValue"
 
 [[device]]

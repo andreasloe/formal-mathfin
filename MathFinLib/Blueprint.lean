@@ -7,26 +7,24 @@ module
 
 import MathFinLib.Probability.Discrete.LongstaffSchwartz
 
+import MathFinLib.Probability.Laws.LindebergCLT
 import MathFinLib.Probability.Laws.NoncentralChiSquared
 import MathFinLib.Probability.Brownian.QuadraticVariationL2
 import MathFinLib.Probability.Brownian.Wiener.WienerIntegralL2
 import MathFinLib.Probability.Brownian.Ito.ItoIsometryAdapted
-import MathFinLib.Probability.Brownian.Ito.ItoIntegralCLM
 import MathFinLib.Probability.Brownian.Ito.Filtered.CommonIntegral
 import MathFinLib.Probability.Brownian.Ito.Filtered.CommonItoTime
 import MathFinLib.Probability.Brownian.Ito.Filtered.LocalItoFormula
 import MathFinLib.Probability.Brownian.Ito.Filtered.LocalItoIntegral
 import MathFinLib.Probability.Brownian.Ito.Filtered.ItoDifferential
 import MathFinLib.Probability.Brownian.Ito.Filtered.PredictableItoFormula
+import MathFinLib.Probability.Brownian.Ito.Filtered.LocalItoFormulaScalar
 import MathFinLib.Probability.Brownian.Ito.Filtered.BrownianFamily
-import MathFinLib.Probability.Brownian.Ito.ItoFormulaTwoFactorUnbounded
 import MathFinLib.Probability.Martingales.BracketCompensator
 import MathFinLib.Probability.Brownian.Ito.ItoIntegralBrownian
 import MathFinLib.Probability.Discrete.DiscreteIto
 import MathFinLib.Probability.Brownian.Ito.ItoFormulaSquaredL2
-import MathFinLib.Probability.Brownian.Ito.ItoFormulaCLM
-import MathFinLib.Probability.Brownian.Ito.ItoFormulaTD
-import MathFinLib.Probability.Brownian.Ito.ItoLemma2D
+import MathFinLib.Probability.Brownian.GeometricBrownianMotion
 import MathFinLib.Probability.Gaussian.FeynmanKacHeatEquation
 import MathFinLib.Models.BlackScholes.GaussianGirsanov
 import MathFinLib.Models.BlackScholes.BSCallHypFromBrownian
@@ -55,14 +53,13 @@ import MathFinLib.Models.Binomial.CRRCharFun
 import MathFinLib.Models.Binomial.CRRClosedForm
 import MathFinLib.Models.Binomial.CRRFourierUpper
 import MathFinLib.Models.Binomial.BinomialLimit
+import MathFinLib.Models.Binomial.CRRInvariance
 import MathFinLib.Models.Jumps.MertonDominance
 import MathFinLib.Probability.Discrete.MarkovPathMeasure
 import MathFinLib.Probability.Discrete.FiniteMarkovChain
-import MathFinLib.Probability.Brownian.Ito.ItoFormulaAdaptedProcess
 import MathFinLib.Probability.Martingales.DriftUniqueness
-import MathFinLib.Probability.Brownian.Ito.ItoProcessLocalMartingale
 import MathFinLib.Probability.Martingales.FiniteVariationLocalMartingale
-import MathFinLib.Probability.Brownian.Ito.ItoIntegralProcessGeneral
+import MathFinLib.Probability.Brownian.Ito.Filtered.CommonProcessGeneral
 import MathFinLib.Models.Forwards.SchwartzOneFactor
 import MathFinLib.Models.Credit.CVA
 import MathFinLib.Models.Forwards.FxForwardParity
@@ -78,6 +75,7 @@ import MathFinLib.Probability.Brownian.Girsanov.GirsanovFiltered
 import MathFinLib.Probability.Brownian.Girsanov.NovikovGirsanov
 import MathFinLib.Pricing.Girsanov
 import MathFinLib.Probability.Brownian.SDE.BackwardComparison
+import MathFinLib.Choice.Utility.ShadowPrice
 import MathFinLib.Choice.Utility.StochasticDifferentialUtility
 import MathFinLib.Probability.Martingales.BMOMartingale
 import MathFinLib.Probability.Brownian.SDE.QuadraticBackwardEquation
@@ -91,7 +89,7 @@ import MathFinLib.Pricing.FTAP.DensityPasting
 import MathFinLib.Pricing.FTAP.DalangMortonWillinger
 import MathFinLib.Models.BlackScholes.BlackScholesPhysical
 import MathFinLib.Models.BlackScholes.BlackScholesSDE
-import MathFinLib.Models.BlackScholes.PricingMeasureUnique
+import MathFinLib.Models.BlackScholes.GirsanovDriver
 import MathFinLib.Models.BlackScholes.ArbitrageFreePrice
 import MathFinLib.Models.BlackScholes.PriceGreeks
 import MathFinLib.Models.BlackScholes.Completeness
@@ -101,12 +99,11 @@ import MathFinLib.Models.BlackScholes.BarrierClaimPrice
 import MathFinLib.Models.BlackScholes.BinaryBarrierOption
 import MathFinLib.Models.BlackScholes.ContinuousBarrierPrice
 import MathFinLib.Models.BlackScholes.HeynenKatValuation
-import MathFinLib.Probability.Brownian.Ito.ItoProductRule
 import MathFinLib.Models.BlackScholes.BlackScholesSelfFinancing
 import MathFinLib.Probability.Gaussian.StandardNormal
 import MathFinLib.Probability.Laws.MonteCarlo
 import MathFinLib.Probability.Laws.Quantile
-import MathFinLib.Models.ModelFree.LargeStrike.PiterbargConjecture
+import MathFinLib.Models.ModelFree.LargeStrike.PiterbargFormula
 import MathFinLib.Probability.Laws.QuantileConvergence
 import MathFinLib.Probability.Martingales.EquivMeasure
 import MathFinLib.Pricing.EquivMartingaleMeasure
@@ -154,6 +151,7 @@ import MathFinLib.Choice.Utility.MarketMarginalUtility
 import MathFinLib.Probability.Laws.FiniteWeights
 import MathFinLib.Choice.Portfolio.TangentPortfolio
 import MathFinLib.Choice.Performance.Kelly
+import MathFinLib.Choice.Performance.MarchenkoPasturEdge
 import MathFinLib.Choice.Performance.PurgedCV
 import MathFinLib.Choice.Performance.Ratios
 import MathFinLib.Choice.Portfolio.CAPMEquilibrium
@@ -192,6 +190,7 @@ import MathFinLib.Markets.Microstructure.KylePropagator
 import MathFinLib.Models.Bachelier.Bachelier
 import MathFinLib.Models.Binomial.American
 import MathFinLib.Models.Binomial.AmericanHedge
+import MathFinLib.Models.Binomial.AmericanLimit
 import MathFinLib.Models.Binomial.TrinomialMomentMatching
 import MathFinLib.Models.BlackScholes.American.Stopping.Optimality.ContactRuleOptimality
 import MathFinLib.Models.BlackScholes.American.Stopping.Perpetual.PerpetualPut
@@ -328,7 +327,11 @@ import MathFinLib.Probability.Gaussian.ErrorFunction
 import MathFinLib.Probability.Discrete.MarkovAlmostSure
 import MathFinLib.Probability.Jumps.CompoundPoissonMGF
 import MathFinLib.Probability.Jumps.PoissonCompensatedProcess
+import MathFinLib.Probability.Jumps.PoissonStochasticIntegral
 import MathFinLib.Probability.Jumps.PoissonInterarrivalIID
+import MathFinLib.Probability.Jumps.PoissonThinning
+import MathFinLib.Probability.Jumps.PoissonRandomMeasureCounts
+import MathFinLib.Probability.Jumps.PoissonRandomMeasureExistence
 import MathFinLib.Risk.AcceptanceSet
 import MathFinLib.Risk.EntropicRisk
 import MathFinLib.Risk.DistortionRisk
@@ -390,9 +393,11 @@ import MathFinLib.Probability.Brownian.Ito.StochasticFubiniProcess
 import MathFinLib.Probability.Brownian.Ito.UnitIntegrandBrownian
 import MathFinLib.Models.StochVol.HestonSmallVolOfVol
 import MathFinLib.Probability.Brownian.ReflectionPrinciple
+import MathFinLib.Probability.Brownian.DonskerMaximum
 import MathFinLib.Probability.Brownian.FirstPassage
 import MathFinLib.Probability.Brownian.TiltedBrownianMaximum
 import MathFinLib.Probability.Brownian.NowhereDifferentiable
+import MathFinLib.Probability.Brownian.IteratedLogarithm
 import MathFinLib.Probability.Brownian.Reflected.ReflectedOUHalfNormal
 import MathFinLib.Choice.Utility.VonNeumannMorgensternRepresentation
 import MathFinLib.Models.Rates.Jamshidian
@@ -409,12 +414,14 @@ import MathFinLib.Models.Rates.HJMBondDynamics
 import MathFinLib.Models.Rates.HJMDiscountedBond
 import MathFinLib.Models.Rates.HJMTrading
 import MathFinLib.Probability.Brownian.VectorMartingaleRepresentation
+import MathFinLib.Probability.Brownian.LocalMartingaleRepresentation
 import MathFinLib.Pricing.VectorMarketCompleteness
 import MathFinLib.Pricing.FundedHedge
 import MathFinLib.Pricing.DCF.ScheduleValue
 import MathFinLib.Pricing.DCF.FundedValuation
 import MathFinLib.Probability.Brownian.Ito.Filtered.LocalItoFormulaTime
 import MathFinLib.Probability.Martingales.LocalBracket
+import MathFinLib.Probability.Martingales.BurkholderDavisGundy
 import MathFinLib.Probability.Martingales.ItoBracket
 import MathFinLib.Probability.Martingales.SemimartingaleIntegral
 import MathFinLib.Probability.Martingales.Semimartingale.BrownianIntegral
@@ -425,6 +432,7 @@ import MathFinLib.Probability.Martingales.Semimartingale.QuadraticCovariation
 import MathFinLib.Probability.Martingales.Semimartingale.PathwiseIto
 import MathFinLib.Probability.Martingales.Semimartingale.ItoFormula
 import MathFinLib.Probability.Martingales.Semimartingale.ItoFormulaComplete
+import MathFinLib.Probability.Martingales.Semimartingale.ItoFormulaContinuous
 import MathFinLib.Probability.Martingales.Semimartingale.StochasticExponential
 import MathFinLib.Pricing.FTAP.Continuous.IntegralGains
 import MathFinLib.Probability.Martingales.StochasticIntegral
@@ -440,6 +448,7 @@ import MathFinLib.Pricing.MarkovMarket
 import MathFinLib.Pricing.Fourier.FourierCallPrice
 import MathFinLib.Models.Jumps.JumpDiffusionMerton
 import MathFinLib.Probability.Brownian.Ito.Filtered.ItoProcess
+import MathFinLib.Probability.Brownian.Ito.Filtered.ItoMoments
 import MathFinLib.Probability.Analysis.SemianalyticIntegral
 import MathFinLib.Probability.Laws.Entropy.MomentConstraints
 import MathFinLib.Pricing.RobustAmericanPrice
@@ -449,6 +458,7 @@ import MathFinLib.Probability.Analysis.SeparatedLimits
 import MathFinLib.Models.ModelFree.SpxVix.Counterexamples
 import MathFinLib.Models.Credit.CIRIntensity
 import MathFinLib.Pricing.CovarianceMarket
+import MathFinLib.Pricing.ProportionalCosts
 import MathFinLib.Probability.Brownian.LevyFamily
 import MathFinLib.Pricing.FTAP.FTAPOnePeriodVector
 import MathFinLib.Probability.Martingales.Semimartingale.EmeryTopology
@@ -535,6 +545,16 @@ attribute [blueprint "def:brownian-motion"
   versions. -/)]
   ProbabilityTheory.IsPreBrownianReal
 
+attribute [blueprint "def:filtered-brownian-motion"
+  (title := "Brownian motion of a filtration (BrownianMotion, upstream)")
+  (uses := ["def:brownian-motion"])
+  (statement := /-- A Brownian motion $B$ is a Brownian motion of the filtration $\mathcal F$ when
+  it is adapted to $\mathcal F$ and $B_t-B_s$ is independent of $\mathcal F_s$ for $s \le t$:
+  `IsFilteredPreBrownian`, from Rémy Degenne's `brownian-motion` package. The filtration may carry
+  more information than $B$ alone, such as other Brownian motions or a random starting point; every
+  measurable Brownian motion is one of its own filtration. -/)]
+  ProbabilityTheory.IsFilteredPreBrownian
+
 attribute [blueprint "def:local-martingale"
   (title := "Local martingale (BrownianMotion, upstream)")
   (statement := /-- A process $M$ is a local martingale for a filtration $\mathbb{F}$ when a
@@ -551,6 +571,17 @@ attribute [blueprint "thm:continuous-martingale-bracket"
   the sums of squared increments of $M$ along the dyadic grids of $[0,T]$ converge to it uniformly
   on $[0,T]$ in probability (`IsLocalBracket.tendsto_measure_sqSum`). -/)]
   MathFinLib.exists_isLocalBracket
+
+attribute [blueprint "thm:burkholder-davis-gundy"
+  (title := "The Burkholder–Davis–Gundy inequalities for continuous local martingales")
+  (uses := ["def:local-martingale", "thm:continuous-martingale-bracket"])
+  (statement := /-- Let $M$ be an adapted continuous local martingale started at $0$ with bracket
+  $A$. For every $p>0$ and $T$, $E\sup_{t\le T}|M_t|^p\le C_p\,E A_T^{p/2}$ and
+  $E A_T^{p/2}\le C_p\,E\sup_{t\le T}|M_t|^p$ (`IsLocalBracket.lintegral_rpow_le`), with
+  $C_p=2^{p(p+5)/2+1}$, which is not the best constant. The same holds over all times
+  (`IsLocalBracket.lintegral_iSup_rpow_le_and`). Neither side is assumed to be finite, and the
+  filtration need not be complete. Martingales with jumps are not covered. -/)]
+  MathFinLib.IsLocalBracket.lintegral_runningSup_rpow_le
 
 attribute [blueprint "thm:local-martingale-integral"
   (title := "The stochastic integral against a continuous local martingale")
@@ -741,6 +772,24 @@ attribute [blueprint "thm:reflection-principle"
   (`IsBrownianReal.reflection_inter_lt`), which the same grid argument proves. -/)]
   ProbabilityTheory.IsBrownianReal.reflection_principle
 
+attribute [blueprint "thm:donsker-invariance"
+  (title := "Donsker's invariance principle")
+  (uses := ["def:brownian-motion", "thm:lindeberg-clt"])
+  (statement := /-- For each $n$ let $\xi_{n,0}, \dots, \xi_{n,n-1}$ be independent real steps
+  with mean $0$ and variance $1$, on a probability space which may change with $n$, and let the
+  squares of all steps be uniformly integrable. The random walks of $n$ steps, divided by
+  $\sqrt n$ and linearly interpolated, converge in law in $C([0,1])$ to Brownian motion. The steps
+  of a row need not have the same law. By the reflection principle
+  $P(\max_{k \le n} S_k \ge a\sqrt n) \to 2P(N \ge a)$ for $a > 0$ and $N$ standard normal
+  (`tendsto_measure_exists_le_sum`). The general form is for rows of independent steps, real or in
+  $\mathbb R^d$, under the condition of Lindeberg, in $C([0,\infty))$ with uniform convergence on
+  compact time intervals; the limit is a continuous Gaussian process with independent increments
+  (`tendstoInDistribution_interpolatedWalk_of_lindeberg`,
+  `tendstoInDistribution_interpolatedWalk_pi_of_lindeberg`). The finite-dimensional laws converge
+  by Lindeberg's theorem, and Ottaviani's inequality bounds the oscillation between the points of
+  a grid. No rate of convergence is proved. -/)]
+  MathFinLib.tendstoInDistribution_interpolatedWalk_unitInterval
+
 attribute [blueprint "thm:strong-markov"
   (title := "Strong Markov property of Brownian motion")
   (uses := ["def:brownian-motion"])
@@ -799,6 +848,18 @@ attribute [blueprint "thm:brownian-nowhere-differentiable"
   grid position. Summing over the grid on a bounded interval gives $O(n^{-1/2})$. -/)]
   ProbabilityTheory.IsPreBrownianReal.ae_not_hasDerivWithinAt_Ici
 
+attribute [blueprint "thm:law-iterated-logarithm"
+  (title := "Law of the iterated logarithm")
+  (uses := ["def:brownian-motion", "thm:reflection-principle", "def:standard-normal-cdf"])
+  (statement := /-- For a Brownian motion $B$, almost surely
+  $\limsup_{t \to \infty} B_t / \sqrt{2t \log\log t} = 1$. By the reflection principle and the
+  Chernoff bound, $B_t < c\sqrt{2t\log\log t}$ for all large $t$ if $c > 1$. The increments over
+  $[q^n, q^{n+1}]$ are independent, and by the lower Mills bound and the second Borel–Cantelli
+  lemma they are large infinitely often. With the upper bound for $-B$ at the time $q^n$ this gives
+  every $c < 1$. The liminf is $-1$, the set of cluster points is $[-1, 1]$
+  (`IsBrownianReal.ae_setOf_mapClusterPt_div_sqrt_log_log`), and time inversion gives the same as $t \to 0$ with $\log\log(1/t)$. -/)]
+  ProbabilityTheory.IsBrownianReal.ae_limsup_div_sqrt_log_log
+
 attribute [blueprint "thm:quadratic-variation"
   (title := "Quadratic variation of Brownian motion")
   (statement := /-- Along the uniform partition of $[0,T]$ into $n$ pieces, $\sum_k
@@ -807,56 +868,44 @@ attribute [blueprint "thm:quadratic-variation"
   pricing. -/)]
   MathFinLib.QuadraticVariationL2.tendsto_qv
 
-attribute [blueprint "def:ito-integral-clm"
-  (title := "Itô integral and Itô isometry")
-  (statement := /-- For a real Brownian motion $B$ and a horizon $T$, the Itô integral is a
-  linear isometry from the predictable $L^2(P \otimes dt)$ integrands on $[0,T]$ into
-  $L^2(P)$: $E[(\int_0^T \varphi\,dB)^2] = E\int_0^T \varphi_t^2\,dt$. It extends the
-  elementary integral of simple processes by density (Dynkin $\pi$-$\lambda$ on predictable
-  rectangles) and `LinearMap.extendOfNorm`; on adapted simple integrands the cross terms of
-  the isometry vanish by the weak Markov property, which is where Itô departs from Wiener. The
-  Wiener integral of a deterministic integrand is the special case. -/)]
-  MathFinLib.ItoIntegralCovariation.itoIsometry
+attribute [blueprint "def:simple-ito-integral"
+  (title := "Itô integral of a simple process")
+  (uses := ["def:filtered-brownian-motion"])
+  (statement := /-- A simple process of the filtration $\mathcal F$ is a finite sum
+  $V=\sum_i \xi_i\,1_{(s_i,t_i]}$, with $\xi_i$ bounded and $\mathcal F_{s_i}$-measurable. Its
+  integral up to time $t$ is $(V\cdot B)_t=\sum_i \xi_i\,(B_{t_i\wedge t}-B_{s_i\wedge t})$. The
+  sum makes sense for any process $B$; when $B$ is a Brownian motion of $\mathcal F$, it is a
+  martingale of $\mathcal F$, and the integral of a square-integrable predictable integrand is the
+  $L^2$ limit of such sums. -/)]
+  MathFinLib.FilteredIto.CommonProcess.itoSimpleProcess
 
 attribute [blueprint "def:full-horizon-ito-integral"
-  (title := "Itô integral on the half-line for a supplied filtration")
-  (statement := /-- For a Brownian motion on a supplied filtration, the increment-sum map on
-  adapted simple processes extends by density to a linear isometry from the predictable
-  square-integrable kernels on $[0,\infty)$ into $L^2$ of the probability space. -/)]
+  (title := "Itô integral on the half-line")
+  (statement := /-- Let $B$ be a Brownian motion relative to a filtration: adapted to it, with
+  increments independent of the past. The integral of a simple process is
+  $\sum_i \xi_i (B_{t_{i+1}}-B_{t_i})$. It extends by density to a linear isometry from the
+  predictable square-integrable integrands on $[0,\infty)$ into $L^2(P)$. -/)]
   MathFinLib.FilteredIto.CommonIntegral.itoIntegralL2
 
-attribute [blueprint "def:common-filtration-ito-integral"
-  (title := "Filtered Brownian Itô integral")
-  (statement := /-- For a Brownian motion on a supplied filtration, extend the increment-sum
-  map by density to an isometry on the predictable square-integrable kernels on $[0,\infty)$.
-  The terminal integral on $[0,T]$ is this isometry after extension by zero off $(0,T]$.
-  The natural Brownian filtration gives the corresponding scalar instance. -/)]
-  MathFinLib.FilteredIto.CommonIntegral.itoIntegralCLMT
+attribute [blueprint "def:ito-integral-clm"
+  (title := "Itô integral and Itô isometry")
+  (statement := /-- For a Brownian motion $B$ relative to a filtration and a horizon $T$, the Itô
+  integral is a linear isometry from the predictable $L^2(P \otimes dt)$ integrands on $[0,T]$
+  into $L^2(P)$: $E[(\int_0^T \varphi\,dB)^2] = E\int_0^T \varphi_t^2\,dt$. It is the integral on
+  the half-line of the integrand extended by zero. On simple integrands the cross terms of the
+  isometry vanish because the increments of $B$ are independent of the past, and the Wiener
+  integral of a deterministic integrand is a special case. -/)]
+  MathFinLib.FilteredIto.CommonIntegral.itoIntegralCLM
 
 attribute [blueprint "thm:ito-formula-c2"
-  (title := "Itô's formula")
-  (statement := /-- For an Itô process $X = x_0 + \int b\,ds + \int \sigma\,dB$ with adapted
-  continuous coefficients (no boundedness) and $f(t,x)$ with jointly continuous $f_t$, $f_x$,
-  $f_{xx}$, almost surely for every $t \in [0,T]$ at once $f(t,X_t) = f(0,x_0) + \int_0^t (f_t
-  + f_x b + \tfrac12 f_{xx}\sigma^2)(s,X_s)\,ds + \bigl(\int
-  f_x(\cdot,X)\,\sigma\,dB\bigr)_t$, the stochastic integral being the localised predictable
-  Itô integral. The textbook $C^2$ scope, as an identity of processes. One real Brownian
-  motion and a finite horizon $[0,T]$; the multi-dimensional formula and jumps are not
-  covered. -/)]
-  MathFinLib.ItoFormulaAdapted.ito_formula_adapted_unbounded_process
-
-attribute [blueprint "thm:ito-formula-2d"
-  (title := "Two-process Itô formula")
-  (uses := ["thm:ito-formula-c2"])
-  (statement := /-- For $X = x_0 + \int b\,ds + \int \sigma\,dB$ and $Y = y_0 + \int c\,ds + \int
-  \tau\,dB$ driven by one Brownian motion, with adapted continuous coefficients, and $f(t,x,y)$
-  with jointly continuous partials $f_t, f_x, f_y, f_{xx}, f_{xy}, f_{yy}$ (none bounded), almost
-  surely for every $t \in [0,T]$ at once $f(t,X_t,Y_t) = f(0,x_0,y_0) + \int_0^t (f_t + f_x b +
-  f_y c + \tfrac12 f_{xx}\sigma^2 + f_{xy}\sigma\tau + \tfrac12 f_{yy}\tau^2)\,ds + \bigl(\int
-  (f_x\sigma + f_y\tau)\,dB\bigr)_t$; the cross term $\sigma\tau$ is derived. One driver, the
-  natural filtration; the formula for a finite state driven by a Brownian family on one
-  filtration is `ito_formula` and `ito_formula_localised`. -/)]
-  MathFinLib.ItoFormulaAdapted.ito_formula_adapted_two_factor_process
+  (title := "Itô's formula for Brownian motion")
+  (statement := /-- Let $B$ be a Brownian motion of any filtration with continuous paths, and
+  $f(t,x)$ with jointly continuous $f$, $f_t$, $f_x$ and $f_{xx}$, with no bound on any of them.
+  Almost surely, for every $t \in [0,T]$ at once,
+  $f(t,B_t) = f(0,B_0) + \int_0^t (f_t + \tfrac12 f_{xx})(s,B_s)\,ds + \int_0^t f_x(s,B_s)\,dB_s$,
+  the stochastic integral being the local Itô integral. Several states and predictable coefficients
+  are `thm:ito-formula-predictable-coefficients`. -/)]
+  MathFinLib.FilteredIto.CommonIto.ito_formula_brownian_localItoMod
 
 attribute [blueprint "thm:martingale-representation"
   (title := "Martingale representation theorem")
@@ -866,7 +915,8 @@ attribute [blueprint "thm:martingale-representation"
   unique predictable $L^2$ integrand $\varphi$: the range of the Itô isometry is closed, and
   Wiener-exponential totality kills the orthogonal remainder. In martingale form
   (`martingale_representation`), every square-integrable martingale $M$ of $\mathbb{F}^B$ satisfies
-  $M_t = M_0 + (\varphi\cdot B)_t$ almost surely for $t \le T$. One dimension, $L^2$ only. -/)]
+  $M_t = M_0 + (\varphi\cdot B)_t$ almost surely for $t \le T$. One dimension, $L^2$ only; the
+  local martingales are in `exists_hasItoDifferential_jointNatFiltration`. -/)]
   MathFinLib.exists_itoIntegral_representation
 
 attribute [blueprint "def:continuous-doleans-exponential"
@@ -877,18 +927,18 @@ attribute [blueprint "def:continuous-doleans-exponential"
 
 attribute [blueprint "thm:girsanov-brownian-characterisation"
   (title := "Girsanov's theorem")
-  (statement := /-- Let $\theta$ be predictable for the natural filtration of a Brownian motion
-  $B$ with $\mathbb{E}\exp(\tfrac12\int_0^T\theta^2\,ds)<\infty$, $\theta$ in $L^2$ on $[0,T]$.
+  (statement := /-- Let $B$ be a Brownian motion relative to a filtration and let $\theta$ be
+  predictable for that filtration, with $\mathbb{E}\exp(\tfrac12\int_0^T\theta^2\,ds)<\infty$, $\theta$ in $L^2$ on $[0,T]$.
   Under $Q=Z_T\,\mu$, $Z_T$ the Doléans density of $-\theta$, the drift-corrected process
-  $B+\int_0^{\cdot\wedge T}\theta\,ds$ is a pre-Brownian motion for the natural filtration of $B$
-  on all of $[0,\infty)$. The measure depends on $T$. Bounded $\theta$ is the special case
+  $B+\int_0^{\cdot\wedge T}\theta\,ds$ is a pre-Brownian motion relative to the same
+  filtration on all of $[0,\infty)$. The measure depends on $T$. Bounded $\theta$ is the special case
   `Btheta_isFilteredPreBrownian_predictable_of_bdd`. -/)]
   MathFinLib.isFilteredPreBrownian_of_novikov
 
 attribute [blueprint "thm:girsanov-continuous-emm"
   (title := "Girsanov EMM from the Itô tower")
-  (statement := /-- Let $\theta$ be a market price of risk, predictable for the natural filtration
-  of a Brownian motion $B$, with $\mathbb{E}\exp(\tfrac12\int_0^T\theta^2\,ds) < \infty$, and
+  (statement := /-- Let $\theta$ be a market price of risk, predictable for a filtration relative
+  to which $B$ is a Brownian motion, with $\mathbb{E}\exp(\tfrac12\int_0^T\theta^2\,ds) < \infty$, and
   $Q = Z_T\,\mu$ for the Doléans density $Z_T$ built from the Itô integral of $\theta$. Then
   $Q \approx \mu$ and the discounted price $S_0\exp(\sigma B^\theta_t - \tfrac12\sigma^2 t)$,
   $B^\theta = B + \int_0^{\cdot}\theta\,ds$, is a $Q$-martingale on $[0,T]$: the continuous-time
@@ -900,13 +950,13 @@ attribute [blueprint "thm:girsanov-continuous-emm"
 attribute [blueprint "thm:ito-integral-martingale"
   (title := "General-integrand Itô process is a martingale")
   (statement := /-- For a general predictable $L^2$ integrand $\varphi$ on $[0,T]$, the Itô
-  integral process $t \mapsto \int_0^t \varphi\,dB$, taken with an $\mathcal{F}^B_t$-measurable
-  representative at each time, is a `Martingale` in Mathlib's bundled sense for the natural
-  Brownian filtration, at all times $t \ge 0$. It is the object on which the gains-martingale
+  integral process $t \mapsto \int_0^t \varphi\,dB$, taken with an $\mathcal{F}_t$-measurable
+  representative at each time, is a `Martingale` in Mathlib's bundled sense, at all times
+  $t \ge 0$, for any filtration $\mathcal{F}$ relative to which $B$ is a Brownian motion. It is the object on which the gains-martingale
   guard of the Brownian market is stated: `pricesGainsAtZero_self` is derived through it. Paths
-  are not claimed continuous here; the continuous modification is the local-martingale
-  statement. -/)]
-  MathFinLib.ItoIntegralProcessGeneral.itoProcess_isMartingale
+  are not claimed continuous here; a version with every path continuous is
+  `exists_continuous_martingale_itoProcessCLM`. -/)]
+  MathFinLib.FilteredIto.CommonProcessGeneral.itoProcess_martingale
 
 attribute [blueprint "thm:bracket-quadratic-variation"
   (title := "The bracket is the quadratic variation of an Itô integral")
@@ -947,13 +997,12 @@ attribute [blueprint "thm:stochastic-fubini-process"
 
 attribute [blueprint "thm:ito-product-rule"
   (title := "Itô's product rule")
-  (statement := /-- For two Itô processes $X = x_0 + \int b\,ds + \int\sigma\,dB$ and $Y = y_0
-  + \int c\,ds + \int\tau\,dB$ driven by one Brownian motion, with continuous adapted
-  coefficients and no bounds, almost surely at every $t \le T$ at once, $X_tY_t = x_0y_0 +
-  \int_0^t (Xc + Yb + \sigma\tau)\,ds + \int_0^t (X\tau + Y\sigma)\,dB$: the cross term
-  $\int\sigma\tau\,ds$ is derived, by polarisation from the one-process formula. This is Itô's
-  formula for $f(x,y) = xy$ only. -/)]
-  MathFinLib.ItoFormulaAdapted.ito_product_rule_process
+  (statement := /-- Let $dX = a\,dt + \sum_j \sigma_j\,dB^j$ and $dY = b\,dt + \sum_j
+  \tau_j\,dB^j$ on $[0,T]$, for a finite Brownian family with continuous paths on a filtration
+  that contains the null sets at time zero, with predictable coefficients, the drifts integrable
+  and the noise square integrable in time along almost every path. Then $d(XY) = (Xb + Ya +
+  \sum_j \sigma_j\tau_j)\,dt + \sum_j (X\tau_j + Y\sigma_j)\,dB^j$. -/)]
+  MathFinLib.HasItoDifferential.mul
 
 attribute [blueprint "thm:levy-characterization"
   (title := "Lévy's characterization of Brownian motion")
@@ -982,23 +1031,33 @@ attribute [blueprint "thm:local-martingale-iff-zero-drift"
   drift integral of a continuous rate has locally bounded variation, so the uniqueness of the
   decomposition applies, and a continuous rate with vanishing primitive vanishes. The statement is
   abstract in $M$ and needs the filtration to be $P$-complete; its instance at the library's Itô
-  process, on a finite horizon and for the null-augmented Brownian filtration, is
+  process, on a finite horizon and for a filtration that contains the null sets at time zero, is
   \texttt{thm:ito-process-local-martingale-iff-zero-drift}. -/)]
   MathFinLib.DriftUniqueness.isLocalMartingale_iff_drift_eq_zero
 
 attribute [blueprint "thm:ito-process-local-martingale-iff-zero-drift"
   (title := "An Itô process is a local martingale iff its drift vanishes")
-  (statement := /-- Let $B$ be a Brownian motion with continuous paths, $\sigma$ and $b$ adapted to
-  its natural filtration with every path continuous (not bounded), $T \ge 0$, and $X$ a process
-  adapted to the null-augmented Brownian filtration, with every path continuous, frozen at $T$, and
-  almost surely equal at every $t \le T$ to the Itô process $x_0 + \int_0^t b\,ds + \int_0^t
-  \sigma\,dB$ built from the clipped $L^2$ integrals. Then $X - X_0$ is a local martingale if and
-  only if, almost surely, $b_s = 0$ for every $s \in (0, T]$; for the jointly measurable rate $b$
-  this is $b = 0$ for $ds \otimes dP$ on $(0, T] \times \Omega$. Such a version exists, $X = x_0 +
-  \int_0^{t \wedge T} b\,ds + M$ with $M$ the repaired Itô integral, and the proof is the
-  uniqueness of the semimartingale decomposition for it. The statement is for a version of the
-  process, continuous on every path, on the horizon $[0, T]$ only. -/)]
-  MathFinLib.ItoFormulaAdapted.isLocalMartingale_localItoProcess_iff_drift_eq_zero
+  (statement := /-- Let $X$ be adapted with every path continuous and let
+  $dX=a\,dt+\sum_j\sigma_j\,dB^j$ on $[0,T]$, for a finite Brownian family with continuous paths on a
+  filtration that contains the null sets at time zero. The coefficients are predictable, $a$ is
+  integrable and $\sigma_j$ square integrable in time along almost every path. Then $X-X_0$, stopped
+  at $T$, is a local martingale if and only if, for almost every path, $a_s=0$ for almost every
+  $s\le T$. The noise part has a version that is a continuous local martingale, and a continuous local
+  martingale of finite variation is constant. -/)]
+  MathFinLib.HasItoDifferential.isLocalMartingale_iff
+
+attribute [blueprint "thm:ito-integral-moments"
+  (title := "Moments of Itô integrals and true martingales")
+  (uses := ["thm:burkholder-davis-gundy", "def:brownian-family",
+    "def:local-ito-pathwise-square-integrable", "thm:ito-process-local-martingale-iff-zero-drift"])
+  (statement := /-- Let $dM=\sum_j\varphi_j\,dB^j$ on $[0,T]$ for a finite Brownian family with
+  continuous paths, with predictable $\varphi_j$ that are square integrable in time along almost
+  every path. For every $p>0$, $E\sup_{t\le T}|M_t|^p$ is finite if and only if $E|M_0|^p$ and
+  $E\bigl(\int_0^T\sum_j\varphi_j^2\,ds\bigr)^{p/2}$ are. Predictable $\varphi_j$ with
+  $E\bigl(\int_0^T\sum_j\varphi_j^2\,ds\bigr)^{1/2}<\infty$ and an integrable start known at time
+  zero give a true martingale with continuous paths for the filtration with the null sets added
+  (`HasItoDifferential.exists_martingale_of_lintegral_rpow_ne_top`). -/)]
+  MathFinLib.HasItoDifferential.lintegral_runningSup_rpow_ne_top_iff
 
 attribute [blueprint "def:brownian-natural-filtration"
   (title := "Natural Brownian filtration")
@@ -1037,9 +1096,33 @@ attribute [blueprint "def:poisson-random-measure"
   (statement := /-- A random measure $N$ on $\mathbb R \times E$ with intensity
   $\hat\nu = \mathrm{Leb}|_{[0,\infty)} \otimes \nu$: the count $N(B)$ of every region of finite
   intensity is $\mathrm{Poisson}(\hat\nu(B))$, and the counts on all the regions disjoint from
-  $D$ are jointly independent of $N(D)$. The jump object of the compensated-Poisson integral and
-  of its martingales. -/)]
+  $D$ are jointly independent of $N(D)$. Equivalently, the counts of finitely many pairwise disjoint
+  regions are independent (`isPoissonRandomMeasure_iff_iIndepFun_count`). The jump object of the
+  compensated-Poisson integral and of its martingales. -/)]
   MathFinLib.PoissonRandomMeasure
+
+attribute [blueprint "thm:poisson-random-measure-exists"
+  (title := "Poisson random measures exist")
+  (uses := ["def:poisson-random-measure"])
+  (statement := /-- For every $\sigma$-finite measure $\nu$ on a measurable space $E$ there are a
+  probability space and on it a Poisson random measure on $\mathbb R \times E$ of intensity
+  $\mathrm{Leb}|_{[0,\infty)} \otimes \nu$. A finite intensity is realised by a Poisson number of
+  i.i.d. points (`isPoissonRandomMeasure_sum_dirac`), and countably many independent Poisson random
+  measures add up to one (`IsPoissonRandomMeasure.sum`). The same is proved for every
+  $\sigma$-finite intensity on a measurable space (`exists_isPoissonRandomMeasure`). -/)]
+  MathFinLib.exists_poissonRandomMeasure
+
+attribute [blueprint "thm:poisson-random-measure-counts"
+  (title := "The jumps with marks in disjoint sets are independent Poisson processes")
+  (uses := ["def:poisson-random-measure", "def:poisson-process"])
+  (statement := /-- Let $N$ be a Poisson random measure with mark-intensity $\nu$ and let the
+  measurable sets $A_k$ be pairwise disjoint with $\nu(A_k) < \infty$. There are independent
+  Poisson processes $K^k$ of rates $\nu(A_k)$ such that for each $k$, almost surely,
+  $N((0,t] \times A_k) = K^k_t$ for all $t$ at once. So the compensated process of one such set is a
+  Poisson process minus its mean (`exists_isPoissonProcess_compensatedProcess_eq`). Also, almost
+  surely, there is at most one jump at every instant, for all marks together
+  (`PoissonRandomMeasure.ae_count_instant`). -/)]
+  MathFinLib.PoissonRandomMeasure.exists_iIndepFun_isPoissonProcess
 
 attribute [blueprint "thm:compensated-poisson-integral"
   (title := "Compensated-Poisson integral")
@@ -1055,6 +1138,19 @@ attribute [blueprint "thm:compensated-poisson-integral"
   the closure. -/)]
   MathFinLib.martingale_levyIntegralProcess_eLpNorm_le
 
+attribute [blueprint "thm:compensated-poisson-stochastic-integral"
+  (title := "The compensated-Poisson integral is the stochastic integral")
+  (uses := ["thm:compensated-poisson-integral", "thm:general-semimartingale-integral"])
+  (statement := /-- Let $N$ be a Poisson random measure with mark-intensity $\nu$, let $\nu(A)$ be
+  finite and let $\tilde N_t(A)=N((0,t]\times A)-t\,\nu(A)$. For a complete filtration containing the
+  history of $N$ and a predictable locally bounded $H$, the stochastic integral against the process
+  $\tilde N(A)$ is, almost surely for all $t$,
+  $\int_{(0,t]\times A}H_s\,N(ds,dx)-\nu(A)\int_0^tH_s\,ds$ (`stochInt_compensatedProcess_ae_eq`). If
+  $H$ is bounded and predictable for the history, it is at each time $T$ the $L^2$ integral of
+  $H_s\mathbf 1_{(0,T]\times A}$, so it is square-integrable with mean $0$ and
+  second moment $\nu(A)\,\mathbb E\int_0^TH_s^2\,ds$ (`integral_sq_stochInt_compensatedProcess`). -/)]
+  MathFinLib.PoissonRandomMeasure.exists_itoLevyIntegralL2_ae_eq_stochInt
+
 attribute [blueprint "def:poisson-process"
   (title := "Poisson process")
   (statement := /-- A counting process $N$ of rate $\lambda$: measurable counts, $N_0 = 0$,
@@ -1067,7 +1163,8 @@ attribute [blueprint "thm:poisson-process-wald"
   (statement := /-- For a Poisson process $N$ of rate $\lambda$ and i.i.d. integrable claims
   $X_i$ independent of the count $N_t$, the sum $\sum_{i < N_t} X_i$ is compound Poisson of
   intensity $\lambda t$, and $E[\sum_{i < N_t} X_i] = \lambda t\, E[X_0]$. Only the count at the
-  fixed time $t$ enters; the process-level compound Poisson process is not stated. -/)]
+  fixed time $t$ enters. The compound Poisson process is
+  `IsPoissonProcess.jumpDiffusionProcess_compoundSum`. -/)]
   MathFinLib.IsPoissonProcess.integral_compoundSum
 
 attribute [blueprint "thm:poisson-interarrival-iid"
@@ -1079,6 +1176,19 @@ attribute [blueprint "thm:poisson-interarrival-iid"
   identified with that of the partial sums of $n$ i.i.d. $\mathrm{Exp}(\lambda)$ variables on
   boxes of separated windows, without the strong Markov property or joint densities. -/)]
   MathFinLib.IsPoissonProcess.interarrival_iid
+
+attribute [blueprint "thm:poisson-process-from-waiting-times"
+  (title := "Independent exponential waiting times give a Poisson process")
+  (uses := ["def:poisson-process", "thm:poisson-interarrival-iid"])
+  (statement := /-- Let $\lambda > 0$. A process $N$ counts the arrivals of some independent waiting
+  times $T_0, T_1, \dots$ with the $\mathrm{Exp}(\lambda)$ law, that is, almost surely, for all $t$
+  and $n$, $n \le N_t$ exactly when $T_0 + \dots + T_{n-1} \le t$, if and only if it is almost surely
+  equal, for all times at once, to a Poisson process of rate $\lambda$. All independent
+  $\mathrm{Exp}(\lambda)$ waiting times have such a count (`isArrivalCount_arrivalCount`). The sum of
+  two independent Poisson processes is a Poisson process and the rates add
+  (`IsPoissonProcess.add`), and i.i.d. marks which are independent of the path split a Poisson
+  process into two independent ones (`IsPoissonProcess.thinned_streams`). -/)]
+  MathFinLib.exists_isArrivalCount_iff
 
 -- ===== probability/gaussian: Gaussian analysis =====
 
@@ -1098,15 +1208,16 @@ attribute [blueprint "thm:feynman-kac-heat-eq"
 
 attribute [blueprint "thm:gyongy-mimicking"
   (title := "Gyöngy mimicking, given uniqueness of the forward flow")
-  (statement := /-- Let $X = c + \int\beta\,ds + \int\delta\,dB$ with $\beta$ and $\delta$
-  continuous, adapted and bounded, and let $\hat a(t,x) = E[\beta_t \mid X_t = x]$ and $\hat
-  b^2(t,x) = E[\delta_t^2 \mid X_t = x]$ be Borel versions of the Markovian coefficients. Let $Y$,
-  on any probability space, start from the law of $X_0$ and satisfy the integrated forward identity
-  of $dY = \hat a\,dt + \hat b\,dW$. If the weak forward equation with coefficients $\hat a, \hat
-  b^2$ has at most one flow of probability measures from a given initial law, then $E f(Y_t) = E
-  f(X_t)$ for every $C^2$ function $f$ and $0 < t \le T$. The flow uniqueness is a hypothesis, the
-  existence of $Y$ is not proved, and no nondegeneracy of $\delta$ is assumed. -/)]
-  MathFinLib.GyongyMimicry.gyongy_mimicry_gated
+  (statement := /-- Let $dX = \beta\,dt + \sum_j \delta_j\,dB^j$ on $[0,T]$, for finitely many
+  Brownian motions with continuous paths on any filtration, with $X$, $\beta$ and the $\delta_j$
+  path-continuous, the coefficients bounded and $X_0$ integrable. Let $\hat a(t,x) = E[\beta_t \mid X_t = x]$ and $\hat b^2(t,x) =
+  E[\sum_j \delta_j(t)^2 \mid X_t = x]$ be Borel versions of the Markovian coefficients. Let $Y$,
+  on any probability space, start from the law of $X_0$, with laws that solve the weak forward
+  equation of $dY = \hat a\,dt + \hat b\,dW$. If that equation has at most one flow of probability
+  measures from a given initial law, then $Y_t$ has the law of $X_t$ for $0 < t \le T$. The
+  uniqueness is a hypothesis, the existence of $Y$ is not proved, and no nondegeneracy of the
+  $\delta_j$ is assumed. -/)]
+  MathFinLib.GyongyMimicry.gyongy_mimicry_of_flowUnique
 
 attribute [blueprint "def:standard-normal-cdf"
   (title := "Standard normal distribution function Φ")
@@ -1131,6 +1242,17 @@ attribute [blueprint "thm:gaussian-quantile"
   MathFinLib.quantile_gaussianReal
 
 -- ===== probability/laws: Laws =====
+
+attribute [blueprint "thm:lindeberg-clt"
+  (title := "Lindeberg's central limit theorem")
+  (statement := /-- For each $n$ let $X_{n,k}$ be finitely many independent square-integrable real
+  variables, on a probability space which may change with $n$. If the sums of the means of the
+  rows converge to $m$, the sums of the variances to $v \ge 0$, and for each $\varepsilon > 0$ the
+  sum $\sum_k E[(X_{n,k} - EX_{n,k})^2;\ |X_{n,k} - EX_{n,k}| > \varepsilon]$ converges to $0$,
+  then the row sums converge in law to $N(m, v)$. The characteristic functions of the row and of
+  normal variables with the same variances are compared factor by factor. Mathlib's central limit
+  theorem is for one sequence of variables with the same law. -/)]
+  MathFinLib.tendstoInDistribution_sum_of_lindeberg
 
 attribute [blueprint "def:noncentral-chi-squared"
   (title := "The noncentral chi-squared law")
@@ -1164,13 +1286,18 @@ attribute [blueprint "def:exp-moment-index"
   end of the set of integrable exponents of $w$, and the tail index is $\hat p_w = \sup\{p \ge 0 :
   \int\!\int_0^x e^{p\,w(y)}\,dy\,d\rho(x) < \infty\}$ (`tailExpMomentIndex`), the rate at which
   the call prices of $\rho$ decay in the scale $w$ (`integral_call_le_mul_exp`,
-  `frequently_exp_le_integral_call`). For a scale that is nondecreasing on $(0,\infty)$ with
-  $w(x)/\log x \to \infty$, $\tilde p_w \le \hat p_w$ (`expMomentIndex_le_tailExpMomentIndex`),
-  and for such a scale that is nonnegative on $(0,\infty)$ the two agree for every probability
-  law on the nonnegative reals with all moments finite and unbounded support exactly when $w$
-  has no sharp rises, Gulisashvili's condition
-  (`forall_tailExpMomentIndex_eq_expMomentIndex_iff`). -/)]
+  `frequently_exp_le_integral_call`). -/)]
   MathFinLib.expMomentIndex
+
+attribute [blueprint "thm:exp-moment-agree"
+  (title := "When the two exponential-moment indices agree")
+  (statement := /-- For a scale that is nondecreasing on $(0,\infty)$ with
+  $w(x)/\log x \to \infty$, the exponential-moment index is at most the tail index
+  (`expMomentIndex_le_tailExpMomentIndex`), and for such a scale that is nonnegative on
+  $(0,\infty)$ the two agree for every probability law on the nonnegative reals with all
+  moments finite and unbounded support exactly when $w$ has no sharp rises, Gulisashvili's
+  condition (`forall_tailExpMomentIndex_eq_expMomentIndex_iff`). -/)]
+  MathFinLib.forall_tailExpMomentIndex_eq_expMomentIndex_iff
 
 attribute [blueprint "thm:strassen-martingale-kernel"
   (title := "Strassen's theorem: convex order is a martingale kernel")
@@ -1410,6 +1537,24 @@ attribute [blueprint "def:market"
   numéraire. -/)]
   MathFinLib.Market
 
+attribute [blueprint "def:proportional-cost-market"
+  (title := "Markets with proportional transaction costs and consistent price systems")
+  (uses := ["def:market", "def:local-martingale"])
+  (statement := /-- A market with one asset, with a strictly positive adapted càdlàg ask price $S$
+  in units of the numéraire and the bid price $(1-\lambda)S$, $0<\lambda<1$
+  (`ProportionalCostMarket`). A self-financing strategy is a pair of predictable holdings of finite
+  variation in cash and shares, whose cash pays over every interval for the shares bought at the ask
+  and receives at most the bid for those sold (`ProportionalCostMarket.IsSelfFinancing`). A jump of
+  the holdings from the left at $u$ is priced at $S_{u-}$ and a jump to the right at $S_u$
+  (`costIntegral`). The strategy is admissible if its liquidation value
+  (`ProportionalCostMarket.liquidation`) is nonnegative at all times
+  (`ProportionalCostMarket.IsAdmissible`). A $\lambda$-consistent price system is a martingale
+  $Z^0>0$ and a local martingale $Z^1$ with $Z^1/Z^0$ between bid and ask
+  (`IsConsistentPriceSystem`). A self-financing strategy satisfies the budget of the market without
+  spread at every càdlàg price between bid and ask
+  (`ProportionalCostMarket.IsSelfFinancing.budget_of_mem_spread`). -/)]
+  MathFinLib.ProportionalCostMarket
+
 attribute [blueprint "thm:integral-gains-no-arbitrage"
   (title := "No arbitrage for predictable integral gains")
   (uses := ["thm:local-martingale-integral", "def:market"])
@@ -1431,17 +1576,23 @@ attribute [blueprint "def:pricing-measure"
 attribute [blueprint "def:stock-price-model"
   (title := "Stock-price model")
   (statement := /-- A market with one asset and the money-market numéraire $e^{rt}$, with a
-  measure $Q$ that prices it up to every horizon, whose asset starts at a constant $x_0 > 0$,
+  measure $Q$ that prices it up to every horizon, whose asset starts at a constant $x_0$,
   $Q$-almost surely, and is nonnegative at every date and in every scenario, and whose calls have
   a positive $Q$-price at every positive maturity and every strike. These are Gulisashvili's
   standing assumptions on a stock price together with his class $PF_\infty$; he asks the calls at
   large strikes and a rate $r \ge 0$, and the bundle leaves the sign of the rate free. Asking
   every strike asks no more: with the other conditions, calls of every positive maturity that
   are worth something at arbitrarily large strikes are worth something at every strike
-  (`Market.IsStockPriceModel.of_frequently_price_europeanCall_pos`). In such a market the asset
+  (`Market.IsStockPriceModel.of_frequently_price_europeanCall_pos`), and the positivity of $x_0$
+  is a theorem of the bundle, not one of its fields
+  (`Market.IsStockPriceModel.initial_pos`). In such a market the asset
   delivered at any date is worth $x_0$, and at every positive date it exceeds every level with
   positive probability (`Market.IsStockPriceModel.price_pay_obs`,
-  `Market.IsStockPriceModel.measure_lt_asset_ne_zero`). -/)]
+  `Market.IsStockPriceModel.measure_lt_asset_ne_zero`). Concrete witnesses: the revealed market
+  of the existence theorem
+  (`Market.isStockPriceModel_ofLaw`), and the Black–Scholes market at the physical drift equal
+  to the rate, priced by its own physical measure,
+  for a positive spot and volatility (`Contracts.BlackScholes.isStockPriceModel_market`). -/)]
   MathFinLib.Market.IsStockPriceModel
 
 attribute [blueprint "thm:change-of-numeraire"
@@ -1473,13 +1624,20 @@ attribute [blueprint "thm:one-date-market"
   (`Market.IsPricingMeasure.congr`). -/)]
   MathFinLib.Market.isPricingMeasure_oneDate
 
-attribute [blueprint "thm:revealed-market"
+attribute [blueprint "def:revealed"
   (title := "The market of a value revealed at a random time")
   (statement := /-- The market with one asset, worth $e^{rt}D$ from a random time $\theta$ on and
   quoted at $e^{rt}s_0$ before, with the money market $e^{rt}$ as numéraire and, as information at
-  $t$, the measurable events that contain $\{t < \theta\}$ or miss it, is priced up to every
-  horizon by every probability measure $Q$ equivalent to the reference measure with $D$ integrable
-  and $\int_{\{t<\theta\}} D\,dQ = s_0\,Q\{t < \theta\}$ for every $t \ge 0$: the discounted
+  $t$, the measurable events that contain $\{t < \theta\}$ or miss it (`Market.revealed`,
+  `Market.revealedFiltration`). Its pricing measures are the subject of
+  `thm:revealed-market`. -/)]
+  MathFinLib.Market.revealed
+
+attribute [blueprint "thm:revealed-market"
+  (title := "The pricing measures of the revealed market")
+  (statement := /-- The revealed market (`def:revealed`) is priced up to every horizon by every
+  probability measure $Q$ equivalent to the reference measure with $D$ integrable and
+  $\int_{\{t<\theta\}} D\,dQ = s_0\,Q\{t < \theta\}$ for every $t \ge 0$: the discounted
   price is the Doob martingale $E^Q[D \mid \mathcal F_t]$ (`Market.ae_eq_condExp_revealedSpace`).
   For a measure under which $D$ is integrable the condition on the quote is also necessary
   (`Market.forall_isPricingMeasure_revealed_iff`); the equivalence is necessary for every
@@ -1498,13 +1656,21 @@ attribute [blueprint "thm:revealed-market"
   hypothesis it need not be (`Market.exists_isPricingMeasure_revealed_not_integrable`).
   The one-date market is the case of a deterministic date: its information is defined as that
   of a revelation at the date, and up to that date its asset is this market's
-  (`Market.asset_revealed_eq_asset_oneDate`). With the value independent of the time and quoted at
-  its mean the condition is Fubini's theorem, so every law on the nonnegative reals with a finite
-  mean and unbounded support is, for every $T > 0$ and every rate, the law at $T$ of the asset of
-  a stock-price model (`def:stock-price-model`) whose asset starts at its initial price in every
-  scenario (`Market.exists_isStockPriceModel_map_asset_eq`): Gulisashvili's standing assumptions,
-  where the rate is nonnegative, and his class $PF_\infty$. -/)]
+  (`Market.asset_revealed_eq_asset_oneDate`). -/)]
   MathFinLib.Market.isPricingMeasure_revealed
+
+attribute [blueprint "thm:market-of-law"
+  (title := "Integrable laws on the nonnegative reals with unbounded support are terminal laws")
+  (statement := /-- With the value independent of the time and quoted at its mean the quote
+  condition of the revealed market (`thm:revealed-market`) is Fubini's theorem, so every law on
+  the nonnegative reals with a finite mean and unbounded support is, for every $T > 0$ and every
+  rate, the law at $T$ of the asset of the market of a law `Market.ofLaw`
+  (`Market.map_asset_ofLaw`), a stock-price model (`def:stock-price-model`,
+  `Market.isStockPriceModel_ofLaw`) whose asset starts at its initial price in every scenario
+  (`Market.asset_ofLaw_zero`). The tagged theorem states that such a model exists:
+  Gulisashvili's standing assumptions, where the rate is nonnegative, and his class
+  $PF_\infty$. -/)]
+  MathFinLib.Market.exists_isStockPriceModel_map_asset_eq
 
 -- ===== valuation/general: Arbitrage pricing =====
 
@@ -1521,12 +1687,14 @@ attribute [blueprint "thm:continuous-ftap"
   MathFinLib.ContinuousMarket.isEMM_noArbitrageSimple
 
 attribute [blueprint "def:continuous-self-financing"
-  (title := "Self-financing trading in a one-stock Itô market")
-  (statement := /-- A market's stock follows a square-integrable Brownian diffusion with
-    integrable drift. Its bank account is positive and absolutely continuous. A predictable
-    stock and bank holding is self-financing if its marked wealth grows by the Lebesgue and
-    Brownian integrals against those price dynamics. The admissibility condition is a uniform
-    lower bound in bank units. Elementary trades implicitly debit and credit the bank. -/)]
+  (title := "Self-financing trading in a market with a numéraire")
+  (uses := ["def:self-financing-portfolio", "def:market"])
+  (statement := /-- In a market with finitely many assets and a numéraire $N$, whose prices are Itô
+  processes of a finite Brownian family, holdings $\varphi$ of the assets and $\psi$ units of the
+  numéraire are self-financing on $[0,T]$ if they are self-financing in the prices $N, S^i$: the value
+  $V=\psi N+\sum_i\varphi^iS^i$ satisfies $dV=\psi\,dN+\sum_i\varphi^i\,dS^i$. They are admissible
+  if $V/N$ is bounded below by a constant. Elementary trades that are paid from the numéraire are
+  self-financing. -/)]
   MathFinLib.ContinuousMarket.IsSelfFinancing
 
 attribute [blueprint "def:self-financing-portfolio"
@@ -1536,8 +1704,7 @@ attribute [blueprint "def:self-financing-portfolio"
   Predictable holdings $\varphi$ are self-financing on $[0,T]$ if the wealth
   $V=\sum_i\varphi^iS^i$ satisfies $dV=\sum_i\varphi^i\,dS^i$. The drift of the whole gain is
   integrable and its Brownian coefficients are square integrable in time along almost every path.
-  Nothing is asked of the gain of a single asset. For one stock and a bank account,
-  `isSelfFinancing_iff_portfolio` compares this with \ref{def:continuous-self-financing}. -/)]
+  Nothing is asked of the gain of a single asset. -/)]
   MathFinLib.ContinuousMarket.IsSelfFinancingPortfolio
 
 attribute [blueprint "thm:self-financing-numeraire-invariance"
@@ -1546,11 +1713,7 @@ attribute [blueprint "thm:self-financing-numeraire-invariance"
   (statement := /-- Let $N$ be an Itô process without zeros on $[0,T]$, for a finite Brownian family
   with continuous paths on a filtration that contains the null sets at time zero. Predictable
   holdings are self-financing in the prices $S^i$ exactly when they are self-financing in the prices
-  $S^i/N$. The integrability of the gain carries over in both directions. The notion for one stock
-  and a bank account asks for the integrability of each gain separately. For it, with a bank account
-  between two positive constants, a condition on the bank holdings remains in general
-  (`isSelfFinancing_deflated_iff`), and none in the Black–Scholes market with $\sigma\neq0$
-  (`isSelfFinancing_itoMarket_iff_discounted_of_ne_zero`). -/)]
+  $S^i/N$. The integrability of the gain carries over in both directions. -/)]
   MathFinLib.ContinuousMarket.isSelfFinancingPortfolio_div_iff
 
 attribute [blueprint "thm:gbm-sde-solution"
@@ -1565,10 +1728,11 @@ attribute [blueprint "thm:gbm-sde-solution"
 
 attribute [blueprint "thm:bs-discounted-stock"
   (title := "Discounted Black–Scholes stock")
-  (statement := /-- The finite-variation product rule for the Black–Scholes stock and the
-    exponential discount removes the stock’s drift at the risk-neutral rate. Its discounted
-    value is its initial spot plus the Itô integral of the discounted diffusion. -/)]
-  MathFinLib.Contracts.BlackScholes.discounted_pathAssets_solves_sde
+  (uses := ["thm:gbm-sde-solution"])
+  (statement := /-- For a Black–Scholes stock with drift $m$, the discounted stock
+  $\tilde S_t=e^{-rt}S_t$ satisfies $d\tilde S=(m-r)\tilde S\,dt+\sigma\tilde S\,dB$ on every
+  $[0,T]$. At the risk-neutral drift $m=r$ it is the initial spot plus an Itô integral. -/)]
+  MathFinLib.Contracts.BlackScholes.hasItoDifferential_discounted_pathAssets
 
 attribute [blueprint "def:nflvr"
   (title := "No free lunch with vanishing risk")
@@ -2554,6 +2718,30 @@ attribute [blueprint "thm:crr-market-call-limit"
   interest rate may be any real number. -/)]
   MathFinLib.Contracts.Binomial.tendsto_crr_price_europeanCall
 
+attribute [blueprint "thm:crr-path-limit"
+  (title := "The path of the binomial tree converges to geometric Brownian motion")
+  (uses := ["thm:donsker-invariance"])
+  (statement := /-- For $\sigma, T > 0$ and any real interest rate $r$, the log-return of the
+  Cox–Ross–Rubinstein tree with $n$ steps over $[0,T]$, linearly interpolated, converges in law in
+  the space of continuous paths to $\sigma W_t + (r - \sigma^2/2)t$, with a Brownian motion $W$.
+  The moves are independent and have for all large $n$ the risk-neutral probability. In the tree
+  of two assets the limit is a pair of such processes. The correlation of the two moves in one step
+  is that of the two Brownian motions (`tendstoInDistribution_twoAsset_logSpot`). -/)]
+  MathFinLib.tendstoInDistribution_crr_logSpot
+
+attribute [blueprint "thm:crr-one-touch-limit"
+  (title := "The tree prices of a one-touch converge to its Black–Scholes price")
+  (uses := ["thm:crr-path-limit", "thm:barrier-image-payoff", "def:pricing-measure"])
+  (statement := /-- Let $0 < S_0 < H$, $\sigma, T > 0$ and $r$ real. The one-touch pays one unit
+  at $T$ if the spot has reached $H$; the tree with $n$ steps watches the barrier at its $n + 1$
+  dates, the Black–Scholes market at all times of $[0,T]$. Under pricing measures of the trees for
+  all large $n$ and any pricing measure of the Black–Scholes market up to a horizon at or after
+  $T$, the market prices in the trees converge to the market price in the Black–Scholes market. In
+  closed form the limit is $e^{-rT}(\Phi(d_2(S_0,H)) + (H/S_0)^{2\mu}\,\Phi(-d_2(H^2/S_0,H)))$
+  with $\mu = (r - \sigma^2/2)/\sigma^2$ (`tendsto_crr_price_oneTouch`). The barrier lies above
+  the spot; no rate of convergence is proved. -/)]
+  MathFinLib.Contracts.Binomial.tendsto_crr_price_oneTouch_blackScholes
+
 attribute [blueprint "thm:trinomial-moment-matching"
   (title := "Trinomial lattice step as a pricing measure")
   (uses := ["def:pricing-measure"])
@@ -2827,25 +3015,23 @@ attribute [blueprint "thm:bs-pricing-measure-unique-general"
   (statement := /-- In the Black–Scholes market with continuous Brownian paths,
   $S_0,\sigma>0$ and the natural filtration of the driver, every pricing
   measure through $T$ agrees on $\mathcal F_T$ with the Girsanov measure for
-  $\theta=(m-r)/\sigma$ at any horizon $H\ge T$. It suffices to check pricing
-  measures dominated by twice the reference pricing law, whose densities are
-  square-integrable. For positive maturity, every pricing measure gives the
-  canonical call and put prices. For positive strike these equal the closed forms. -/)]
+  $\theta=(m-r)/\sigma$ at any horizon $H\ge T$. Under that measure the deflated
+  stock is a Brownian integral with a volatility that never vanishes, so no
+  condition on the density of a competitor is needed. For positive maturity, every
+  pricing measure gives the canonical call and put prices. For positive strike these equal the closed forms. -/)]
   MathFinLib.Contracts.BlackScholes.trim_eq_of_isPricingMeasure
 
 attribute [blueprint "thm:bs-delta-hedge"
   (title := "Black–Scholes delta hedging")
-  (statement := /-- With $C(t,S) = $ `bsCallFormula` the call price and $S_t$ geometric Brownian motion,
-  for every $T' < T$, almost surely and for all $t \le T'$ at once, $e^{-rt}C(t,S_t) =
-  C(0,S_0) + \int_0^t \Phi(d_1)\,\sigma e^{-rs}S_s\,dB_s$: the discounted value is the initial
-  price plus the gains of holding $\Delta = \Phi(d_1)$ shares. The price tends to the payoff
-  as $t \to T^-$ (`tendsto_bsCallFormula_gbm_payoff`); the identity itself is stated on $[0,T']$, and
-  the hedge is not packaged as a trading-strategy structure. Along the path the hedge
-  satisfies the self-financing equation $V_t = V_0 + \int_0^t \Delta\,dS + \int_0^t r\psi\,ds$
-  with $\psi_t = V_t - \Delta_tS_t$ in the bank (`europeanCall_selfFinancing`), as an integral
-  identity and not as a trading-strategy structure. The terminal replication and the
-  initial market price are joined in `thm:bs-arbitrage-free-price`. -/)]
-  MathFinLib.bs_delta_hedge_replication
+  (uses := ["def:continuous-self-financing", "thm:bs-discounted-stock"])
+  (statement := /-- In the Black–Scholes market with any stock drift $m$ and $S_0,K,\sigma,T>0$, hold
+  $\Delta_t=\Phi(d_1(S_t,T-t))$ shares and the rest of the call price $C(S_t,T-t)$ in the bank account.
+  These holdings are self-financing on the whole of $[0,T]$, the maturity included. They are worth the
+  call price (`portfolioValue_hedge`), which is $(S_T-K)^+$ at the maturity. For $m=r$ the discounted value starts at the value of the contract and satisfies
+  $d(e^{-rt}C)=\Delta\,d\tilde S$ (`europeanCall_deltaHedge`). The same holds for every positive
+  price with constant volatility, whatever its drift (`hasItoDifferential_discounted_bsCallPrice`).
+  The initial market price is joined to this in `thm:bs-arbitrage-free-price`. -/)]
+  MathFinLib.Contracts.BlackScholes.europeanCall_isSelfFinancing
 
 attribute [blueprint "thm:bs-call-wealth"
   (title := "The admissible wealth process for a Black–Scholes call")
@@ -2977,7 +3163,9 @@ attribute [blueprint "thm:bs-american-market"
   and $r \ge 0$, the Girsanov measure of $\theta = (m - r)/\sigma$ is a pricing measure of the
   Black–Scholes market up to $T$, and the American price of the put under it, the supremum over the
   stopping rules of the information of $W$ bounded by $T$, is $K$ times `canonicalPrice` at rate
-  $2r/\sigma^2$, log-moneyness $\log(S_0/K)$ and time $\sigma^2T/2$. With a dividend yield, the
+  $2r/\sigma^2$, log-moneyness $\log(S_0/K)$ and time $\sigma^2T/2$. Every pricing measure up to
+  $T$ gives the same American price, and for any real strike and rate it is the American put value
+  (`americanPrice_market_europeanPutPayoff`). With a dividend yield, the
   completed Wiener measure prices the total-return market, where the market's American price of the
   put $(K - e^{-qt}S^{\mathrm{total}}_t)^+$ is the usual-filtration stopping value
   (`brownianUsualAmericanPut_market`). -/)]
@@ -3016,8 +3204,10 @@ attribute [blueprint "thm:american-put-classical-verification"
 attribute [blueprint "thm:bermudan-approximation"
   (title := "Bermudan approximation of the American put value")
   (statement := /-- For a jointly measurable $W$ with continuous paths and $K, r, S \ge 0$, the
-  values of the put restricted to the exercise grid of mesh $(n+1)^{-1}$ tend to the American put
-  value, which is their supremum; only the exercise opportunities are discretised. For an adapted
+  values of the put restricted to exercise grids of positive meshes $\delta_n \to 0$ tend to the
+  American put value, and for the meshes $(n+1)^{-1}$ it is their supremum; only the exercise
+  opportunities are discretised. The convergence holds for every bounded reward that is
+  right-continuous in time (`tendsto_stoppingValue_exerciseGrid`). For an adapted
   $W$ each grid value is the expectation at index $0$ of the Snell envelope of the grid reward on
   the sampled filtration (`gridValue_eq_integral_snellEnvelope`), attained by the first-contact
   rule. On the usual Brownian filtration the canonical grid price converges to `canonicalPrice`.
@@ -3096,14 +3286,30 @@ attribute [blueprint "def:american-price"
   MathFinLib.Market.americanPrice
 
 attribute [blueprint "thm:binomial-american-market"
-  (title := "The binomial American put is the market's American price")
-  (statement := /-- For a step $h > 0$ and the risk-neutral probability of the tree, the American
-  price of the put in the binomial market under the coin flips, the supremum over all stopping rules
+  (title := "The binomial American price is the market's American price")
+  (statement := /-- For a step $h > 0$, the risk-neutral probability of the tree and an exercise
+  right that pays a function of the spot at the time of exercise, such as the put, the American
+  price in the binomial market under the coin flips, the supremum over all stopping rules
   of the market of the expected deflated exercise value with horizon $T$, is the Bellman price of
   the tree with $\lfloor T/h \rfloor$ steps. That Bellman price is also the Snell envelope of the
   discounted intrinsic value along the spot path at time zero (`americanPrice_eq_snellEnvelope`).
-  -/)]
-  MathFinLib.Contracts.Binomial.americanPrice_market_europeanPutPayoff
+  For a positive initial spot, without arbitrage and with $T$ on the grid, every pricing measure
+  gives this price
+  (`americanPrice_eq_of_isPricingMeasure`). -/)]
+  MathFinLib.Contracts.Binomial.americanPrice_market_coinFlipMeasure
+
+attribute [blueprint "thm:crr-american-put-limit"
+  (title := "The binomial American put converges to the American put")
+  (uses := ["thm:binomial-american-market", "thm:bs-american-market",
+    "thm:bermudan-approximation"])
+  (statement := /-- For positive spot, volatility and maturity and any real strike and interest
+  rate, the American put price of the Cox–Ross–Rubinstein market with $n$ steps converges, as
+  $n \to \infty$, to the American put price of the Black–Scholes market. On both sides any pricing
+  measure may be taken; the driving Brownian motion has continuous paths. The same holds for
+  every payoff of the spot that is bounded and uniformly continuous in the log price
+  (`tendsto_americanPrice_crrMarket`), and for a positive strike the early-exercise premium of the
+  put converges (`tendsto_americanPrice_sub_price_crrMarket_put`). No rate of convergence is stated. -/)]
+  MathFinLib.Contracts.tendsto_americanPrice_crrMarket_europeanPutPayoff
 
 attribute [blueprint "thm:binomial-american-hedge"
   (title := "The binomial exercise value is the least hedging capital")
@@ -3218,7 +3424,8 @@ attribute [blueprint "thm:bates-terminal-cf"
 attribute [blueprint "thm:dupire-zero-rates"
   (title := "Dupire's formula at zero rates, from the conditional local variance")
   (statement := /-- For an Itô process whose local variance $\sigma_{loc}(K)^2 K^2$ is a
-  continuous version of $E[\delta_t^2 \mid X_t = K]$ on a window of strikes, at every strike
+  continuous version of $E[\sum_j \delta_j(t)^2 \mid X_t = K]$ on a window of strikes, at every
+  strike
   of the window with $\partial_K^2 C > 0$: $\sigma_{loc}(K)^2 = 2\,\partial_T C / (K^2
   \partial_K^2 C)$. Zero interest rate. -/)]
   MathFinLib.Dupire.dupire_pointwise
@@ -3243,8 +3450,9 @@ attribute [blueprint "thm:market-call-surface"
 attribute [blueprint "thm:market-dupire"
   (title := "Dupire's formula for a market's call prices, at zero rates")
   (statement := /-- In a market with unit numéraire whose asset is, under a probability measure
-  $Q$, an Itô process $c + Y$ driven by a Brownian motion, let $\sigma_{loc}(K)^2K^2$ be a
-  continuous version of $E_Q[\delta_t^2 \mid S_t = K]$ on a window of strikes in $[0,\infty)$.
+  $Q$, a path-continuous driftless Itô process $dS = \sum_j \delta_j\,dB^j$ of Brownian motions with
+  continuous paths, with bounded path-continuous $\delta_j$, let $\sigma_{loc}(K)^2K^2$ be a continuous version of $E_Q[\sum_j \delta_j(t)^2 \mid
+  S_t = K]$ on a window of strikes in $[0,\infty)$.
   If the market's call prices $C(T,K)$ have the strike derivatives $\partial_K C$,
   $\partial_K^2 C$ and the maturity derivative $\partial_T C$ on the window, then
   $\sigma_{loc}(K)^2 = 2\,\partial_T C/(K^2\partial_K^2 C)$ wherever $\partial_K^2 C > 0$. The
@@ -3346,8 +3554,9 @@ attribute [blueprint "thm:schwartz-commodity-futures"
   (title := "Schwartz commodity futures price")
   (statement := /-- With the log spot in its Ornstein–Uhlenbeck Wiener representation $\ln S_T
   = m_T + \sigma\int_0^T e^{-\kappa(T-s)}\,dB_s$ and $\kappa > 0$, the expected terminal spot
-  is the closed form $\exp(m_T + v_T/2)$. The modelling bridge from the SDE to that
-  representation is cited, not proved here. -/)]
+  is the closed form $\exp(m_T + v_T/2)$. For continuous Brownian paths the representation is almost
+  surely the value at $T$ of the solution of $dx = \kappa(\theta - x)\,dt + \sigma\,dB$
+  (`Rates.shortRate_ae_eq_gaussRatePath`). -/)]
   MathFinLib.schwartzFuturesPrice_eq_integral
 
 attribute [blueprint "thm:interest-rate-parity"
@@ -3406,16 +3615,19 @@ attribute [blueprint "def:hjm-model"
 attribute [blueprint "thm:hjm-log-bond-dynamics"
   (title := "HJM log-bond dynamics")
   (uses := ["thm:stochastic-fubini-process", "def:hjm-model"])
-  (statement := /-- In a regular HJM model, almost surely for all $t \le T$, $\log P(t,T) = \log
-  P(0,T) + \int_0^t (r_s - \alpha^*(s,T))\,ds - \int_0^t \sigma^*(s,T)\,dB_s$. -/)]
-  MathFinLib.HJM.HJMModel.IsRegular.log_bond_eq
+  (statement := /-- In a regular HJM model, $d\log P(t,T) = (r_t - \alpha^*(t,T))\,dt -
+  \sigma^*(t,T)\,dB_t$ on $[0,T]$: the integral equation holds almost surely for all $t \le T$ at
+  once. -/)]
+  MathFinLib.HJM.HJMModel.IsRegular.hasItoDifferential_log_bond
 
 attribute [blueprint "thm:hjm-bond-dynamics"
   (title := "HJM bond-price dynamics")
-  (uses := ["thm:hjm-log-bond-dynamics", "thm:ito-formula-c2", "def:hjm-model"])
+  (uses := ["thm:hjm-log-bond-dynamics", "thm:ito-formula-predictable-coefficients",
+    "def:hjm-model"])
   (statement := /-- In a regular HJM model, $dP/P = (r - \alpha^* + \tfrac12\sigma^{*2})\,dt -
-  \sigma^*\,dB$ up to maturity; the discounted bond has the drift without $r$. -/)]
-  MathFinLib.HJM.HJMModel.IsRegular.bond_dynamics
+  \sigma^*\,dB$ up to maturity; the discounted bond has the drift without $r$
+  (`hasItoDifferential_discountedBond`). -/)]
+  MathFinLib.HJM.HJMModel.IsRegular.hasItoDifferential_bond
 
 attribute [blueprint "thm:hjm-bond-market"
   (title := "The HJM bond market has a pricing measure")
@@ -3475,9 +3687,22 @@ attribute [blueprint "thm:vasicek-short-rate-law"
   (statement := /-- For a pre-Brownian motion $B$ and $\kappa > 0$, the short rate in its Wiener
   representation $r_T = r_0e^{-\kappa T} + \theta(1 - e^{-\kappa T}) +
   \sigma\int_0^T e^{-\kappa(T-s)}\,dB_s$ has the law $N\big(r_0e^{-\kappa T} + \theta(1 -
-  e^{-\kappa T}),\ \sigma^2(1 - e^{-2\kappa T})/(2\kappa)\big)$. That this representation solves
-  the Vasicek equation is cited, not proved. -/)]
+  e^{-\kappa T}),\ \sigma^2(1 - e^{-2\kappa T})/(2\kappa)\big)$. For continuous paths it is
+  almost surely the value at $T$ of the solution of the rate equation
+  (`Rates.shortRate_ae_eq_gaussRatePath`). -/)]
   MathFinLib.vasicekShortRate_hasLaw_gaussian
+
+attribute [blueprint "thm:vasicek-integrated-rate"
+  (title := "The integral of the Gaussian short rate")
+  (statement := /-- Let $B$ be a Brownian motion with continuous paths, $\theta$ continuous and
+  $\kappa > 0$, and let $r$ be the solution of $dr = (\theta(t) - \kappa r)\,dt + \sigma\,dB$,
+  $r_0$ constant. Then almost surely
+  $\int_0^T r_s\,ds = \int_0^T \alpha(s)\,ds + \sigma\int_0^T \frac{1 -
+  e^{-\kappa(T-u)}}{\kappa}\,dB_u$, with $\alpha$ the solution of $\alpha' = \theta -
+  \kappa\alpha$, $\alpha(0) = r_0$. So the bond price, the conditional expectation of the discount
+  factor of the solution, is the affine formula (`Rates.bondPrice_gaussRatePath`). The Ho–Lee
+  rate, $\kappa = 0$, is `Rates.setIntegral_gaussRatePath_ae_eq_bondRate`. -/)]
+  MathFinLib.Rates.setIntegral_gaussRatePath_ae_eq_integratedRate
 
 attribute [blueprint "thm:vasicek-bond-pde"
   (title := "The Vasicek bond price solves the term-structure equation")
@@ -4268,6 +4493,25 @@ attribute [blueprint "thm:equicorrelation-psd"
   (statement := /-- For $d \ge 2$, the $d \times d$ equicorrelation matrix is positive
   semidefinite exactly when $-1/(d-1) \le \rho \le 1$. -/)]
   MathFinLib.posSemidef_equicorrelationMatrix_iff
+
+attribute [blueprint "def:marchenko-pastur-law"
+  (title := "The Marchenko–Pastur law")
+  (statement := /-- For $\sigma \ne 0$ and aspect ratio $c > 0$, with
+  $\lambda_\pm = \sigma^2 (1 \pm \sqrt c)^2$, the probability measure on $[0,\infty)$ with
+  density $\sqrt{(\lambda_+ - x)(x - \lambda_-)}/(2\pi\sigma^2 c x)$ on
+  $[\lambda_-, \lambda_+]$ and an atom of mass $\max(0, 1 - 1/c)$ at $0$
+  (`isProbabilityMeasure_mpMeasure`). Its mean is $\sigma^2$ (`integral_id_mpMeasure`). Its
+  support is $[\lambda_-, \lambda_+]$ when $c \le 1$, and that interval together with $0$ when
+  $c > 1$ (`support_mpMeasure_of_le_one`, `support_mpMeasure_of_one_lt`). That the spectra of
+  sample covariance matrices converge to it is not proved. -/)]
+  MathFinLib.mpMeasure
+
+attribute [blueprint "thm:marchenko-pastur-mean"
+  (title := "The mean of the Marchenko–Pastur law")
+  (statement := /-- For $\sigma = 1$ and every $c > 0$ the mean of the law is the average
+  eigenvalue of every equicorrelation matrix, whatever its size and its $\rho$: both are $1$.
+  Only the means agree. -/)]
+  MathFinLib.integral_id_mpMeasure_eq_average_eigenvalue_equicorrelationMatrix
 
 attribute [blueprint "thm:equicorrelated-gaussian-es-minimum"
   (title := "Equal weights minimize expected shortfall under equicorrelation")
@@ -5554,8 +5798,8 @@ attribute [blueprint "thm:exponential-ruin-bound"
   surely. If $e^{-\gamma X}$ is a supermartingale for some $\gamma\ge 0$, then
   $P(\exists t,\ X_t<0)\le e^{-\gamma u}$. The times are any linear order with a first element and a
   second-countable order topology, so discrete and continuous time are one theorem. Lundberg's
-  inequality for a random walk is its discrete case, and the bound for Poisson claims is that case
-  for the walk at the claim times. -/)]
+  inequality for a random walk is its discrete case, and the bound for Poisson claims is a case in
+  continuous time. -/)]
   MathFinLib.measure_exists_neg_le_exp
 
 attribute [blueprint "thm:embedded-ruin-bound"
@@ -5586,13 +5830,14 @@ attribute [blueprint "thm:lundberg-ruin-bound"
 
 attribute [blueprint "thm:poisson-ruin"
   (title := "Lundberg's inequality from Poisson arrivals")
-  (uses := ["thm:poisson-interarrival-iid", "thm:embedded-ruin-bound"])
-  (statement := /-- Suppose $N$ is a Poisson process of rate $\lambda > 0$ and the nonnegative
-  i.i.d. claims $X_i$ are independent of the count path. If $c > 0$ and $R > 0$ solves
+  (uses := ["thm:exponential-ruin-bound", "thm:jump-diffusion-law",
+    "def:lundberg-adjustment-coefficient"])
+  (statement := /-- Suppose $N$ is a Poisson process of rate $\lambda > 0$ and the i.i.d. claims
+  $X_i$, of any sign, are independent of the count path. If $c\ge 0$ and $R\ge 0$ solves
   $\lambda(\mathbb E[e^{R X_0}]-1)=cR$, the probability that
   $u+ct-\sum_{i<N_t}X_i$ is negative at some $t\ge 0$ is at most $e^{-Ru}$.
-  The interarrival times and claims give i.i.d. surplus increments at the claim times,
-  and the two ruin events agree almost surely. -/)]
+  The aggregate claims are a compound Poisson process, so $e^{-R(u+ct-\sum_{i<N_t}X_i)}$ is a
+  martingale, and the bound is the maximal inequality for it. -/)]
   MathFinLib.IsPoissonProcess.cramerLundberg_ruin_le
 
 attribute [blueprint "thm:ruin-geometric-sum"
@@ -5668,13 +5913,29 @@ attribute [blueprint "def:brownian-family"
 
 attribute [blueprint "thm:martingale-representation-vector"
   (title := "Martingale representation for several Brownian motions")
-  (uses := ["def:brownian-family", "def:common-filtration-ito-integral"])
+  (uses := ["def:brownian-family", "def:ito-integral-clm"])
   (statement := /-- Let $B^j$, $j\in J$ finite, be independent Brownian motions with continuous
   paths and $\mathcal G$ their joint natural filtration. Every $F\in L^2(\mathcal G_T)$ is
   $E[F]+\sum_j\int_0^T\varphi_j\,dB^j$ for a unique family of predictable $L^2$ integrands. In
   martingale form (`vector_martingale_representation`), a $\mathcal G$-martingale square
   integrable at $T$ is its initial value plus the sum of the integral processes up to $T$. -/)]
   MathFinLib.existsUnique_sum_itoIntegral_representation
+
+attribute [blueprint "thm:martingale-representation-l1"
+  (title := "Martingale representation without a second moment")
+  (uses := ["thm:martingale-representation-vector", "def:local-ito-pathwise-square-integrable",
+    "def:brownian-family", "def:local-martingale"])
+  (statement := /-- Let $B^j$, $j\in J$ finite, be independent Brownian motions with continuous
+  paths and $\mathcal G$ their joint natural filtration. Every local martingale $M$ of
+  $\mathcal G$ is almost surely, for all $t$ at once, $M_t=M_0+\sum_j\int_0^t\varphi_j\,dB^j$, with
+  $\varphi_j$ predictable for $\mathcal G$ and $\int_0^T\varphi_j^2\,ds<\infty$ almost surely for
+  every $T$. The null sets are used only to define the integral. Among the adapted processes with
+  continuous paths these integrals are exactly the local martingales
+  (`isLocalMartingale_iff_exists_hasItoDifferential_jointNatFiltration`). An integrable $F$ known at
+  $T$ is $E[F]+\sum_j\int_0^T\varphi_j\,dB^j$, with
+  $E[F\mid\mathcal G_t]=E[F]+\sum_j\int_0^t\varphi_j\,dB^j$ for $t\le T$
+  (`exists_ae_eq_integral_add_sum_localItoMod`). -/)]
+  MathFinLib.FilteredIto.exists_hasItoDifferential_jointNatFiltration
 
 attribute [blueprint "thm:vector-martingale-law-unique"
   (title := "Martingales that span the drivers have one law")
@@ -5704,12 +5965,13 @@ attribute [blueprint "thm:vector-brownian-market-completeness"
   everywhere, every square-integrable claim known at $T$ from the continuous drivers is almost
   surely its mean plus the gains of predictable holdings, whose exposures to the drivers are
   square integrable. The constant and the holdings are unique, the holdings up to a null set of
-  times and paths. -/)]
+  times and paths. A claim that is only integrable has a hedge whose value is a martingale
+  (`exists_replicating_holdings_of_integrable`). -/)]
   MathFinLib.exists_replicating_holdings_ae_unique
 
 attribute [blueprint "thm:ito-formula-family-random-start"
   (title := "Itô's formula from a random start on a Brownian family")
-  (uses := ["def:common-filtration-ito-integral", "def:brownian-family"])
+  (uses := ["def:ito-integral-clm", "def:brownian-family"])
   (statement := /-- A continuous finite-dimensional Itô process with a random initial
   state and predictable square-integrable diffusion kernels satisfies the $C^2$
   change-of-variables formula almost surely for all times on a finite horizon. The first
@@ -5720,7 +5982,7 @@ attribute [blueprint "thm:ito-formula-family-random-start"
 
 attribute [blueprint "def:local-ito-pathwise-square-integrable"
   (title := "Predictable Brownian integral by energy localization")
-  (uses := ["def:common-filtration-ito-integral"])
+  (uses := ["def:ito-integral-clm"])
   (statement := /-- Suppose a predictable integrand has finite squared time integral on
   every path through the horizon. Stop it at successive levels of this integral.
   Each stopped integrand is square-integrable in the predictable
@@ -5728,6 +5990,17 @@ attribute [blueprint "def:local-ito-pathwise-square-integrable"
   intervals. This defines a predictable local integral with almost surely continuous
   paths on the finite horizon. -/)]
   MathFinLib.FilteredIto.LocalIto.localItoMod
+
+attribute [blueprint "def:ito-differential"
+  (title := "Itô process: $dX = a\\,dt + \\sum_j \\sigma_j\\,dB^j$")
+  (uses := ["def:brownian-family", "def:local-ito-pathwise-square-integrable"])
+  (statement := /-- For a finite Brownian family on any filtration, $X$ has the Itô differential
+  $dX=a\,dt+\sum_j\sigma_j\,dB^j$ on $[0,T]$ if, almost surely, for all $t\leq T$ at once,
+  $X_t=x+\int_0^ta_s\,ds+\sum_j\int_0^t\sigma_{j,s}\,dB^j_s$, with $x$ known at time zero and the
+  integrals taken with predictable versions of the coefficients, $a$ integrable and $\sigma_j$ square
+  integrable in time on every path. No moment is assumed. It is the one Itô process of the library:
+  the models state their prices, rates and wealth as differentials of this form. -/)]
+  MathFinLib.HasItoDifferential
 
 attribute [blueprint "thm:ito-formula-family-local-energy"
   (title := "Itô's formula for continuous unbounded coefficients on a Brownian family")
@@ -6266,8 +6539,8 @@ attribute [blueprint "def:conditional-laws"
   after Nutz and van Handel. No law need dominate $\mathcal P$. A conditional law is a law on the
   whole space that is carried by the paths with the given past, so laws are pasted as mixtures.
   Families of shifted laws give such a family (`ShiftedLaws.toConditionalLaws`), for a concatenation
-  and a shift that satisfy five rules; no path space is shown to satisfy them here. One law is such a
-  family too (`ConditionalLaws.ofMeasure`). -/)]
+  and a shift that satisfy five rules; the space of the continuous paths that start at zero does
+  (`Concatenation.startedPath`). One law is such a family too (`ConditionalLaws.ofMeasure`). -/)]
   MathFinLib.ConditionalLaws
 
 attribute [blueprint "def:all-martingale-laws"
@@ -6806,6 +7079,20 @@ attribute [blueprint "thm:ito-formula-jumps"
   semimartingales, on a probability space with a complete filtration, the sum is absent
   (`ito_formula_isSemimartingaleDecomposition`). -/)]
   MathFinLib.ito_formula_cadlag
+
+attribute [blueprint "thm:ito-formula-continuous-semimartingales"
+  (title := "Itô's formula for continuous semimartingales")
+  (uses := ["thm:ito-formula-jumps", "thm:general-semimartingale-integral",
+    "thm:quadratic-covariation"])
+  (statement := /-- Let the measure be finite and the filtration complete. Let $X_1,\dots,X_d$ be
+  semimartingales with continuous paths in an open set $D$, and let $f(s,y)$ be once continuously
+  differentiable in $s$ and twice in $y$, for $s\in[0,T]$ and $y\in D$. Then almost surely, for all
+  $t\le T$ at once, $f(t,X_t)=f(0,X_0)+\int_0^t\partial_s f(s,X_s)\,ds
+  +\sum_i\int_0^t\partial_i f(s,X_s)\,dX_i
+  +\tfrac12\sum_{i,j}\int_0^t\partial_{ij}f(s,X_s)\,d[X_i,X_j]$. The integrals against
+  the processes are stochastic integrals, and no decomposition of the $X_i$ is chosen. For a function of space alone it is enough that almost
+  all paths stay in $D$ (`ito_formula_continuous_of_ae_mem`). -/)]
+  MathFinLib.ito_formula_continuous
 
 attribute [blueprint "thm:semimartingale-smooth-image"
   (title := "Smooth functions of semimartingales are semimartingales")
@@ -7452,6 +7739,33 @@ attribute [blueprint "thm:kramkov-schachermayer"
   laws with superhedging duality (`IsSuperhedgingPair.exists_optimal_gain`), for example with
   finitely many dates. -/)]
   MathFinLib.exists_optimal_localizedGain
+
+attribute [blueprint "def:optimal-plan-bid-ask"
+  (title := "Optimal consumption plan at bid and ask prices")
+  (statement := /-- At finitely many dates, a consumption plan at bid and ask prices consists of
+  adapted purchases and sales of the assets, both nonnegative, and an adapted consumption, such that
+  the initial holdings of cash and assets are exactly used up after the last date
+  (`IsConsumptionPlan`). It is optimal when its consumption stays in the domain of the utility at
+  each date and state, and no plan that does so has a larger expected total utility. With equal bid
+  and ask prices this is the frictionless problem. -/)]
+  MathFinLib.IsOptimalPlan
+
+attribute [blueprint "thm:shadow-price-finite"
+  (title := "Shadow prices exist on a finite probability space")
+  (statement := /-- On a finite probability space where every state has positive probability, with
+  finitely many dates, let the bid and ask prices be adapted. At each date and state let the utility
+  of consumption be concave and nondecreasing on the set where it is finite, an interval with no
+  upper end, and at the last date strictly increasing there. Suppose some plan consumes, at every
+  date and in every state, strictly more than the lower end of that interval, or the optimal plan
+  consumes exactly the lower end everywhere. If an optimal plan exists under self-financing trading
+  at these prices that liquidates at the last date, then some adapted price between bid and ask,
+  equal to the ask where the plan buys and to the bid where it sells, gives a frictionless market in
+  which the same plan is optimal, with the same value. The condition on consumption holds for
+  utilities finite on $\mathbb{R}$ at the last date, and is not needed for utilities of nonnegative
+  consumption, finite for positive consumption, when the initial holdings are nonnegative and the
+  first bid is positive (`exists_shadowPrice`). In general it cannot be dropped
+  (`ShadowPriceCounterexample.not_exists_shadowPrice`). -/)]
+  MathFinLib.exists_shadowPrice_of_qualification
 
 attribute [blueprint "thm:robust-utility-duality"
   (title := "Robust utility maximisation by duality (Schied–Wu)")

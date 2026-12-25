@@ -5,7 +5,7 @@ Authors: Raphael Coelho, Yang Ye
 -/
 module
 
-public import MathFinLib.Probability.Brownian.Ito.ItoLemma2D
+public import MathFinLib.Probability.Brownian.GeometricBrownianMotion
 public import MathFinLib.Models.BlackScholes.American.Stopping.UsualFiltration.UsualBrownianValue
 public import MathFinLib.Pricing.AmericanPrice
 public import MathFinLib.Probability.Brownian.BrownianMartingale
@@ -99,7 +99,7 @@ theorem brownianUsualAmericanPut_market (K r q σ S : ℝ) (T : ℝ≥0) :
     intro i
     have h := martingale_min_of_martingale
       ((brownian_usual_filtered.waldExponential_isMartingale σ).smul S) T
-    apply h.congr_ae
+    apply h.congr
       (fun t ↦ (M.stronglyAdapted_deflated i (min t T)).mono (M.𝓕.mono (min_le_left t T)))
     intro t
     filter_upwards with ω

@@ -139,6 +139,230 @@ area. An unrelated call, a copied statement or an API test does not demonstrate 
 
 ## Review log
 
+## 2026-12-25 — corpus 1575, modules 1810 — limits of the tree, laws of Brownian motion, and Poisson measures
+
+The branch joins fifteen contributed pull requests, by axknxla, Yang Ye and Aleksey Salkutsan. Three
+reviewers split the eight lenses over the first twelve, and one reader took each of the last three. No
+theorem is false or vacuous, and no header names a wrong author. The findings below were fixed on
+the branch unless they appear under next work.
+
+- **Inspired math.** The American put of the binomial tree converges to the Black–Scholes American
+  put, over all stopping rules. The whole path of the log-price converges, by Donsker's invariance
+  principle. Every martingale of a Brownian filtration has a stochastic integral, with no second
+  moment asked. The Burkholder–Davis–Gundy inequalities, the law of the iterated logarithm and the
+  existence of Poisson random measures are proved.
+- **Architectural ingenuity.** The value of stopping Brownian motion with drift depends on nothing
+  but its law. This was proved for the put. It is now stated for any bounded continuous reward
+  (`stoppingValue_logState_eq`), and the equality of the American put for the raw and the usual
+  filtration is a corollary, with no condition on the strike or the rate.
+- **Coherence.** That the integrand of a square-integrable martingale is square integrable had a
+  proof of its own, 75 lines long. It is the case `p = 2` of the moment inequality. The law of a copula,
+  the constant hazard and the measurability of a sum over a random number of marks each had a second
+  copy.
+- **First principles.** The representation of integrable claims says which part is unique, in the
+  corpus entry as well as in the library.
+- **Prose against statement.** The default probability of a loan is between 0 and 1 where the density
+  of the pool loss is given a credit meaning. The criterion for the revealed market is an equivalence
+  and reads as one. The counterexample to Piterbarg's formula names whose formula it is and what it
+  refutes. The limit of the path does not claim more for discontinuous functionals than it proves.
+- **Credit.** Aleksey Salkutsan holds the copyright of the downside metrics, at their request. The
+  notes on contributors list the new results.
+
+### Next work in order
+
+1. One convergence argument for the three limits of the binomial tree. [#1077]
+2. The iterated explicit finite-difference scheme is stable. One step is monotone and bounded
+   already. [#615]
+3. The mixture density of the Ornstein–Uhlenbeck equation is the law of its solution. [#1079]
+4. Small repetitions. [#1078]
+
+## 2026-12-25 — corpus 1545, modules 1769 — one Itô integral
+
+Three reviewers split the eight lenses and read the branch after it compiled. No theorem is false or
+vacuous. Four more compared the statements that were removed since v3.1.0 with what replaced them. The
+findings below were fixed on the branch unless they appear under next work.
+
+- **Architectural ingenuity.** The Itô integral for a Brownian motion on its own filtration was a
+  second development beside the one for any filtration. It is gone, and the integral on the Brownian
+  filtration is a case of `itoIntegralCLM`. The bracket, the Riemann sums, stochastic Fubini, the
+  characterisation of the integral and Girsanov's theorem hold for any filtration now. There was also
+  a second operator that cuts an integrand to a time interval; `CommonLocality.bandRestrict` is the one
+  that stays.
+- **First principles.** The integral up to `T` reads the integrand on `(0, T]` only. So the continuous
+  version of the integral on `[0, ∞)` is glued from the versions on `[0, n]`, by the lemma that also
+  serves the local integral and the martingale isometry (`exists_continuous_version_of_forall`). The
+  statement now also says that the version starts at zero.
+- **Inspired math.** The conversion had dropped that the half-line integral is a martingale at every
+  time, not only for its continuous version. It is back, with the conditional expectation formula it
+  rests on.
+- **What the last refactors removed.** No main theorem was lost, but five results had no replacement
+  that proves as much. They are stated again on the present objects: the fixed point of a Volterra map
+  (`Volterra.existsUnique_fixedPoint_of_volterra`), Riemann sums on equal steps for an unbounded
+  integrand (`tendstoInMeasure_riemannσ_localItoMod`), the Heston transform on the closed strip, as a
+  local martingale and at a stopping time (`IsHestonState.integral_transform_stopped`), the loss of a
+  constant-product pool for a geometric Brownian price, and the integral past its horizon. The Heston
+  identity now asks `κθ ≥ 0`, and the pool result asks `L ≥ 0` and the null sets at time zero.
+- **Prose against statement.** Thirty rows of the migration notes named a replacement that asks for
+  more or proves less than the old statement, or were missing. They say now what changed. Descriptions
+  that spoke of the natural filtration say "any filtration" where the statement takes one.
+
+### Next work in order
+
+1. The mean of Itô's formula for square-integrable coefficients, and the second moment of the
+   reflected solution: they held for the earlier objects and are not stated for the present ones.
+   [#1083]
+2. State the Heath–Jarrow–Morton model for any filtration. It is on the Brownian filtration. [#951]
+3. The small lemmas that repeat Mathlib or BrownianMotion: delete ours and use theirs. [#1022]
+
+## 2026-12-24 — corpus 1545, modules 1779 — one Itô formula
+
+Three reviewers split the eight lenses and read the branch after it compiled. No theorem is false or
+vacuous. The findings below were fixed on the branch unless they appear under next work.
+
+- **Architectural ingenuity.** The library had several families of Itô formulas for one Brownian motion
+  on its own filtration, with remainder estimates of their own. They are gone. The formula is proved
+  once, for predictable coefficients and finitely many Brownian motions, and the case `X = B` holds on
+  any filtration. The chain rule for `f(t, X_t)` with one process is `HasItoDifferential.comp_time`,
+  and the product rule is an instance of the rule for two processes.
+- **First principles.** `f(t, B_t) - f(0, B_0) - ∫ (f_t + ½ f_xx) ds` was a local martingale for the
+  filtration with the null sets added. It is one for the filtration itself, because a continuous
+  adapted process that is a local martingale for a larger filtration is one for the smaller
+  (`isLocalMartingale_of_le_filtration`). The American put used the larger filtration and
+  descended at the end. It works on the Brownian filtration throughout, and the larger
+  one is deleted.
+- **Coherence.** The mean of `f(X_τ)` had three proofs. It has one,
+  `HasItoDifferential.integral_comp_eq`, which now also gives the integrability of `f(X_τ)` and asks
+  nothing of the filtration. That a Brownian motion is zero at time zero was proved beside Mathlib's
+  own statement of it.
+- **Inspired math.** Itô's formula with an `L²` stochastic term holds at every time up to the horizon,
+  for any square-integrable integrand, where it was stated at the horizon for a bounded one. The
+  density with constant volatility names its integrand. The density that makes the increments of one
+  period fair comes with their integrability.
+- **Prose against statement.** Some rows of the migration notes named a replacement that proves less
+  than the removed entry. They say now what is no longer stated. Two descriptions omitted that the
+  Brownian paths are continuous.
+- **Zero slop.** Eleven entries are removed in favour of the general ones, with about 14,600 lines of
+  the library.
+
+### Next work in order
+
+1. One name for the integral against a Brownian motion: the integral on the natural filtration is the
+   general one on that filtration. [#951]
+2. Itô's formula on `[0, ∞)` in one statement: the local martingale, equal on each horizon to the local
+   Itô integral of `f_x(·, B)`. [#951]
+3. The pathwise formulas and the formula with jumps ask for `f` in the older class `IsC12On`. Convert
+   them to `HasC12On`. [#951]
+4. The statements with a long list of derivative hypotheses take one hypothesis on `f` instead. [#951]
+
+## 2026-12-24 — corpus 1554, modules 1814 — finance models on one Itô differential, second part
+
+Three reviewers split the eight lenses and read the branch after it compiled. No theorem is false or
+vacuous. One corpus entry had become weaker in the conversion and is restored. The findings below were
+fixed on the branch unless they appear under next work.
+
+- **Architectural ingenuity.** The Black–Scholes and the Bachelier model each proved that their pricing
+  law is unique. The reason is one: a price with the Itô differential `dS = ψ dB`, `ψ` without zeros,
+  is a martingale under a single law on the Brownian filtration
+  (`trim_eq_of_martingale_of_hasItoDifferential`). Both models are now a few lines. They need only that
+  the volatility is not zero, and for Black–Scholes that the initial price is not.
+- **Inspired math.** The short rate is a process on each path and solves its equation. The integrated
+  rate in the bond price is its integral over time, by integration by parts
+  (`mf-hull-white-rate-equation`). Gyöngy's theorem concludes that the two processes have the same laws,
+  from the uniqueness of the forward equation, where it gave the means of test functions before.
+- **Prose against statement.** Twenty-seven descriptions and scopes said that the short-rate equation is
+  cited and not proved. They say now that it is proved for constant volatility and continuous Brownian
+  paths. The entries on Dupire's formula and the gamma swap did not mention that the paths of the
+  Brownian motions are continuous.
+- **Coherence.** The integrated rate of the model without drift was defined beside the Ho–Lee rate, of
+  which it is the case of zero drift. The Doléans density of a constant had two proofs. The
+  exponential step after the horizon is stated for any filtration.
+- **Concept clarity.** The one Itô process of the library had no node on the blueprint. It has one,
+  `def:ito-differential`, and the models rest on it there too.
+- **Proof economy.** The older drift operator, the density-restricted uniqueness theorems and the
+  second construction of the short rate are gone. The library is about 2,500 lines shorter.
+
+### Next work in order
+
+1. Delete the older Itô formulas and state their entries with `HasItoDifferential`; then one name for the
+   integral against a Brownian motion. [#951]
+2. The existence and uniqueness of the pricing law is written twice, for a pricing measure and for a local
+   one, in both models. [#951]
+3. The driver of a constant market price of risk is a Brownian motion of any filtration, not only of
+   the natural one. The uniqueness theorem gives the pricing law of a local volatility model with
+   positive volatility. [#951]
+
+## 2026-12-24 — corpus 1555, modules 1815 — Itô's formula for continuous semimartingales, and the Poisson integral
+
+Three reviewers split the eight lenses and read the branch. No theorem is false or vacuous. The findings
+below were fixed on the branch unless they appear under next work.
+
+- **Inspired math.** Itô's formula for a function of time and of finitely many continuous semimartingales
+  is written with stochastic integrals against the processes and against their covariations, so no
+  decomposition has to be chosen. The compensated Poisson integral of a bounded predictable process is
+  the stochastic integral of the theory of semimartingales.
+- **Prose against statement.** The texts said that the two Poisson integrals agree without the
+  conditions on the integrand, and that integrands with marks are sums of the ones here, which nothing
+  proves. They state now what is proved. The example on default protection says that a payment of `1` at
+  the first event rests on a fact which is not proved.
+- **First principles.** The mean and the second moment of the integral stood without its integrability,
+  and an integral that does not exist has the value `0` in Lean. `memLp_stochInt_compensatedProcess`
+  is part of the entry now.
+- **Proof economy.** The integral over a box of times and marks is Fubini's theorem and went through a
+  Stieltjes measure. The probability of no jump in a set was proved inside an example. It is
+  `PoissonRandomMeasure.measureReal_count_eq_zero`, and the example uses it twice in place of a limit.
+- **Coherence.** That a continuous process is its own process of left limits was proved in three files.
+  It is stated once, beside the definition of the left limits.
+- **Public use.** `DefaultSwapGain.lean`: at the fair premium the variance of the gain on default
+  protection is the probability of a default before the maturity.
+
+### Next work in order
+
+1. A Poisson random measure exists for every σ-finite intensity, no two jumps share an instant, and the
+   number of jumps with a mark in a set of finite intensity is a Poisson process. [#1050]
+2. State the entries that still use the older Brownian integral with `stochInt`, and remove that
+   integral. [#951]
+
+## 2026-12-24 — corpus 1546, modules 1809 — finance models on one Itô differential
+
+Three reviewers split the eight lenses and read the branch after it compiled. They found no false or
+vacuous theorem. The delta hedge, simple strategies, the change of numéraire, loss-versus-rebalancing,
+Merton's equity and the bond market each had their own notion of a price process and of its gain. They
+are stated now with `HasItoDifferential` and one notion of a self-financing portfolio. The findings
+below were fixed on the branch unless they appear under next work.
+
+- **Architectural ingenuity.** All three reports met at one missing rule. Hold `φ` in the assets and put
+  the rest of `X` in the bank account: this is self-financing if and only if `X` moves by the gains of
+  the assets and the interest on the rest (`isSelfFinancingPortfolio_residual_iff`). The Black–Scholes
+  hedge and the rebalancing strategy of a pool are the case of one asset. The delta hedge of a pricing
+  function is now a differential of the price, and the hedge follows from the rule.
+- **First principles.** The hedge is self-financing on the closed interval up to the maturity. It asks
+  only that the price be positive with constant volatility: the drift may be random and there may be
+  several Brownian motions. The settlement at the expiry was a separate module and is gone.
+- **Prose against statement.** A docstring said that a rebalancing strategy exists, and the module
+  proved its uniqueness only. `exists_isRebalancingValue` is the existence, and it is in the corpus
+  entry. The module on delta hedging claimed stochastic volatility; it says now that the pricing
+  function depends on the time and the prices, and what that covers.
+- **Proof economy.** Constant holdings were proved by hand twice beside a lemma with no user, and the
+  exponential of an integral was differentiated twice. Each has one proof
+  (`isSelfFinancingPortfolio_elim_const`, `exp_setIntegral_Ioc_eq_one_add`). Two processes with the same
+  differential differ by their initial values (`HasItoDifferential.ae_forall_sub_eq`), which replaces a
+  subtraction written out by hand. The loss of a pool with a concave value is not negative without any
+  hypothesis on the volatility.
+- **Public use.** `NumeraireChange.lean` takes the call hedge to shares of the stock, and has holdings
+  that are self-financing although the interest on the debt alone is not integrable.
+
+### Next work in order
+
+1. State the short-rate models and the remaining users of the older integral with
+   `HasItoDifferential`, and remove that integral. [#951]
+2. A market form of `IsSelfFinancing` that ties the measure and the filtration of the Brownian family
+   to those of the market. [#951]
+3. One finite-variation argument for the two theorems that a local martingale has no drift, and one
+   lemma that a measurable function of time is predictable. [#1022]
+4. Reindexing of a portfolio, so that a traded asset can be the numéraire of a `Market`. [#951]
+5. Retire `ItoProductRule.lean`, `gbm_solves_sde` and `europeanCall_hedge_in_price`, or connect them.
+   [#951]
+
 ## 2026-12-24 — corpus 1546, modules 1804 — one theory of stochastic differential equations
 
 Three reviewers split the eight lenses and read the branch after its first form. Three others then read
@@ -3208,7 +3432,7 @@ clipping bound. The rebuilt map has 197 proved nodes and no disconnected compone
    density has unit mean, while independent increments under that density remain to prove. [#311]
 3. Derive independent exponential interarrivals from the counting-process law, then connect the
    embedded insurance walk to ruin in continuous time. [#22]
-4. Identify the replicating holding of a general claim by Clark–Ocone. [#182]
+4. Identify the replicating holding of a general claim by Clark–Ocone. [#886]
 5. Express coherent-risk representing measures and the one-period martingale probability vectors
    on the standard simplex. [#478]
 6. For the contract pricing trunk, express the autocall first-hit predicate directly through

@@ -65,7 +65,7 @@ theorem stock_decomposition (hBm : Martingale B 𝓕 P) (hBc : ∀ ω, Continuou
       (fun t _ ↦ μ * t) := by
   have hm := martingale_stoppedProcess_of_zero hBm hBc hB0 hτ
   have hc (ω : Ω) : Continuous fun t ↦ (σ • stoppedProcess B τ) t ω :=
-    (continuous_stoppedProcess hBc τ ω).const_smul σ
+    ((hBc ω).stoppedProcess τ).const_smul σ
   have h0 (ω : Ω) : (σ • stoppedProcess B τ) 0 ω = 0 := by
     simp only [Pi.smul_apply, stoppedProcess, untopA_min_zero, hB0, smul_zero]
   have hinc (a : ℝ) (ha : 0 ≤ a) : IsIncreasingProcess 𝓕 fun t (_ : Ω) ↦ a * (t : ℝ) :=
@@ -167,7 +167,7 @@ theorem rebalancing_converges_localItoMod (hB : IsFilteredPreBrownian B 𝓕 P)
       zero := fun _ ↦ rfl
       boundedVariation := fun _ ↦ (monotone_const.monotoneOn _).locallyBoundedVariationOn }
   have hX : IsSemimartingaleDecomposition 𝓕 P B B 0 :=
-    ⟨.of_prop ⟨hB.isMarkovMartingale.martingale, fun ω ↦ (hBc ω).isCadlag⟩, hB.stronglyAdapted,
+    ⟨isLocalMartingale_brownian hB hBc, hB.stronglyAdapted,
       hBc, hB0, hF, fun t ω ↦ by simp [hB0]⟩
   obtain ⟨Y, hY, hlim⟩ := exists_gains hX (hB.stronglyAdapted 0) hφ hK
   obtain ⟨I, hI, -⟩ := hX.exists_isIntegralOperator

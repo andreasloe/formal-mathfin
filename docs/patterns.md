@@ -980,12 +980,12 @@ integral, and the orthogonality argument that identifies the representation.
 ### `𝓕_a`-linearity of a stochastic integral, by simple-process density
 
 The shape: build the two sides as continuous linear maps and equalize them on the dense range of
-simple-process assemblies via `DenseRange.equalizer`, exactly as `Probability/Brownian/Ito/ItoIntegralProcessGeneral.lean`'s
-`itoProcessCLM_eq_condExpL2` (:134, the `DenseRange.equalizer` call at :144) and
-`itoProcessCLM_terminal_eq` (:213, at :216) already do. Both are worth reading as templates before
+simple-process assemblies via `DenseRange.equalizer`, exactly as
+`Probability/Brownian/Ito/Filtered/CommonProcessGeneral.lean`'s `itoProcessCLM_zero_time` and
+`itoProcessCLM_eq_terminal_of_ge` already do. Both are worth reading as templates before
 writing a third instance of this technique.
 
-The wrinkle that made it non-obvious (`Probability/Brownian/Ito/ItoIntegralLocality.lean`, Task 2): multiplying an
+The wrinkle that made it non-obvious (`Probability/Brownian/Ito/Filtered/CommonLocality.lean`): multiplying an
 Itô integrand by a merely `𝓕_a`-measurable `Z` is *not* predictable. Predictability of
 `(t,ω) ↦ Z ω` would need `Z` to be `𝓕_0`-measurable, and the trim measure `trim_T` charges the whole
 band `(0,a]`, not just `{0}`, so no a.e.-equal predictable representative exists either. The statement
@@ -999,12 +999,12 @@ the definition. The unconditional a.e. form is `coeFn_smulAdapted_afterFactor`.
 
 Extracted along the way: `mulBddCLM` — multiplication by a bounded measurable function as a CLM on
 `Lp ℝ 2 ν`, for an arbitrary measure and σ-algebra. Mathlib has no such operator; both scalings in
-`ItoIntegralLocality.lean` are instances of it.
+`CommonLocality.lean` are instances of it.
 
 ### An unbounded multiplier, without truncation machinery
 
 The obvious route to extend the bounded-`Z` result to unbounded `Z` is `clampM` plus dominated
-convergence. `itoIntegralCLM_smulAdapted_of_memLp` (`Probability/Brownian/Ito/ItoIntegralLocality.lean`) doesn't
+convergence. `itoIntegralCLM_smulAdapted_of_memLp` (`Probability/Brownian/Ito/Filtered/CommonLocality.lean`) doesn't
 do that: for each `M : ℕ`, let `A = {|Z| ≤ M} ∈ 𝓕_a` and apply the *bounded* theorem twice — once
 factoring `𝟙_A` (bound `1`) against the sample-side integrand, once factoring `𝟙_A · Z` (bound `M`)
 against the trim-side one. The two scaled results coincide a.e. (both reduce to `𝟙_{a<t}·𝟙_A·Z·φ`), so
@@ -1165,7 +1165,7 @@ From [#183](https://github.com/formal-applied-math/mathfinlib/issues/183): carry
 
 ### Identify an `L²` limit by *pointwise* limits of a.e. representatives
 
-The general fact (`ae_eq_of_tendsto_Lp_of_tendsto`, `Probability/Brownian/Ito/ItoFormulaLocalized.lean`): if
+The general fact: if
 `gₙ → g` in `L²` and each `gₙ` is a.e. equal to a concrete `hₙ` with `hₙ x → h x` for every `x`, then
 `g =ᵐ h`. Three lines of Mathlib — `tendstoInMeasure_of_tendsto_Lp` for the `Lp`-to-in-measure step,
 `TendstoInMeasure.exists_seq_tendsto_ae` for the subsequence, `tendsto_nhds_unique` to finish, with
@@ -1192,15 +1192,15 @@ theory. A localizing family that is eventually inert pointwise is usually identi
 ### A trim measure erases a time cutoff
 
 `ae_fst_mem_Ioc_trimMeasureT` (`Probability/Brownian/Ito/Filtered/CommonPredictable.lean`): trim-a.e. `z`, `z.1 ∈ Ioc 0 T`, the
-pointwise reading of `trimMeasureT_eq_restrict`. That is what lets `ito_formula_itoProcess` state its
-integrand as `σ·f'(X₀ + b·z.1 + σ·B)` although the localized formula hands back
+pointwise reading of `trimMeasureT_eq_restrict`. In the localized Itô formulas, since removed, it
+allowed the integrand `σ·f'(X₀ + b·z.1 + σ·B)` where the localization gave
 `σ·f'(X₀ + b·φₙ(z.1) + σ·B)`: past the horizon the trim charges nothing, and inside it `φₙ = id`. The
 same erasure applies to any time-localized construction whose statement lives on the trim.
 
 ### The forgetful wrapper is a defect generator
 
-`ito_formula_td_L2_bddDeriv` had carried the naming conjunct since it was written.
-`ito_formula_td_L2_bddDeriv` was a wrapper whose only job was to drop it, kept for "consumers that only
+One formula with a bounded derivative had carried the naming conjunct since it was written. A
+second theorem of nearly the same name was a wrapper whose only job was to drop it, kept for "consumers that only
 need the integrated identity". Every consumer then used the short name, the conjunct was never
 propagated, and #183 is the result: a four-theorem chain of bare existentials sitting directly on top
 of a theorem that already knew the answer.
@@ -1788,7 +1788,7 @@ private theorem measurable_integral_section {Ω' : Type*} (m : MeasurableSpace �
 ### `Adapted` here means `Measurable[𝓕 i]`; `StronglyAdapted` is the strong one
 
 With Degenne's package in scope, `Adapted 𝓕 u` unfolds to `∀ i, Measurable[𝓕 i] (u i)` and
-`StronglyAdapted` is the `StronglyMeasurable` variant (`DriftProcessPredictable` uses the latter).
+`StronglyAdapted` is the `StronglyMeasurable` variant.
 `exact h.stronglyMeasurable` against an `Adapted` goal fails with an expected type of
 `Measurable …`, which reads like a defeq problem and is not one.
 

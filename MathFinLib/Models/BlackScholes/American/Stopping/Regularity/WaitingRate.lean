@@ -8,6 +8,7 @@ module
 public import MathFinLib.Models.BlackScholes.American.Stopping.Optimality.DiscountedSupermartingale
 public import MathFinLib.Models.BlackScholes.American.Stopping.Regularity.InteriorRegularity
 public import MathFinLib.Models.BlackScholes.American.Stopping.Classical.SmoothLocalization
+public import MathFinLib.Probability.Brownian.BrownianExpMoment
 
 /-!
 # The rate at which waiting costs the American put
@@ -306,7 +307,7 @@ theorem canonicalPrice_sub_evolution_le {k : ℝ} (hk : 0 ≤ k) (h : ℝ) {a t 
       americanPutValue gaussianLimit brownianFiltration brownian 1 k h (Real.sqrt 2)
         (Real.exp x) t := by
     rw [canonicalPrice_eq_brownianUsualAmericanPut, Real.toNNReal_coe,
-      brownianUsualAmericanPut_eq_raw_of_pos zero_le_one hk (Real.exp_pos x), brownianAmericanPut]
+      brownianUsualAmericanPut_eq_raw_of_pos (Real.exp_pos x), brownianAmericanPut]
   have hle := stoppingValue_le (P := gaussianLimit) (𝓕 := brownianFiltration)
     (Z := putRewardAt brownian 1 k h (Real.sqrt 2) (Real.exp x)) univ_nonempty fun θ _ ↦ hrule θ
   rw [hval, ← hδ]

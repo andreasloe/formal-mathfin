@@ -8,8 +8,7 @@ module
 public import MathFinLib.Probability.Analysis.Gronwall
 public import MathFinLib.Probability.Brownian.Ito.AdaptedDrift
 public import MathFinLib.Probability.Brownian.Ito.Filtered.CommonItoTime
-public import MathFinLib.Probability.Brownian.Ito.ItoFormulaCutoff
-public import MathFinLib.Probability.Brownian.Ito.ItoProductRule
+public import MathFinLib.Probability.Brownian.Ito.TimeMeasureIntegral
 
 /-!
 # An integral equation with additive forcing, path by path
@@ -49,8 +48,7 @@ namespace MathFinLib.Volterra
 
 open MeasureTheory Filter Topology
 open MathFinLib.AdaptedDrift (stronglyAdapted_driftPath_of_continuous)
-open MathFinLib.ItoIntegralL2 (timeMeasure)
-open MathFinLib.ItoFormulaAdapted (integrableOn_Ioc_of_continuousOn)
+open MathFinLib.ItoIntegralL2 (timeMeasure integrableOn_Ioc_of_continuousOn)
 open scoped NNReal ENNReal Nat
 
 variable {p x y : ℝ≥0 → ℝ} {g : ℝ≥0 → ℝ → ℝ} {R : ℝ≥0} {K : ℝ}

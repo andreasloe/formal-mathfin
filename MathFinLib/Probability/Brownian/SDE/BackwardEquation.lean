@@ -6,8 +6,8 @@ Authors: axknxla
 module
 
 public import MathFinLib.Probability.Analysis.MomentBounds
+public import MathFinLib.Probability.Brownian.PredictableRepresentation
 public import MathFinLib.Probability.Brownian.SDE.ItoExpectation
-public import MathFinLib.Probability.Brownian.VectorMartingaleRepresentation
 public import Mathlib.Topology.MetricSpace.Contracting
 
 /-!
@@ -30,8 +30,8 @@ at all times almost surely, `Z` almost everywhere.
 
 The filtration enters in two ways only, and the general statement asks for these: it contains the
 null sets, and every square-integrable variable known at `T` is one known at time zero plus
-stochastic integrals (`HasPredictableRepresentation`). The estimates and uniqueness hold on every
-filtration for which `B` is a Brownian family.
+stochastic integrals (`HasPredictableRepresentation`, from `PredictableRepresentation`). The
+estimates and uniqueness hold on every filtration for which `B` is a Brownian family.
 
 **The proof.** The a priori estimate bounds the distance of two solutions by the distances of the
 terminal values and of the drivers along one of them, with an explicit constant (`bsdeConst`). It
@@ -42,7 +42,6 @@ step is a contraction, of a length that does not depend on `a`.
 
 ## Main definitions
 
-* `HasPredictableRepresentation`: the predictable representation property up to `T`.
 * `IsLipschitzDriver`: a Lipschitz driver.
 * `IsBSDESolution`: a square-integrable solution of the backward equation.
 
@@ -91,27 +90,18 @@ namespace MathFinLib.FilteredIto
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
 open MathFinLib.ItoIntegralL2 (timeMeasure timeMeasure_Ioc)
-open MathFinLib.ItoLocalMartingale (nullsAlg condExp_sup_nulls nullAugmentation)
+open MathFinLib.ItoLocalMartingale (nullsAlg nullAugmentation)
 open MathFinLib.AdaptedDrift (driftPath)
 open MathFinLib.FilteredIto.CommonNoise MathFinLib.FilteredIto.LocalIto
 open MathFinLib.FilteredIto.CommonPredictable
   (timeMeasureT trimMeasureT ae_ae_of_ae_trimMeasureT)
-open MathFinLib.FilteredIto.CommonIntegral (itoIntegralCLMT)
+open MathFinLib.FilteredIto.CommonIntegral (itoIntegralCLM)
 open scoped NNReal ENNReal
 
 variable {Ω ι J : Type*} [mΩ : MeasurableSpace Ω] {μ : Measure Ω}
   {ℱ : Filtration ℝ≥0 mΩ} [Fintype ι] [Fintype J] {B : J → ℝ≥0 → Ω → ℝ} {T K : ℝ≥0}
 
 /-! ### Definitions -/
-
-/-- **The predictable representation property up to `T`**: every square-integrable variable known
-at `T` is a variable known at time zero plus Itô integrals over `[0, T]` against the members of the
-Brownian family. -/
-def HasPredictableRepresentation [IsProbabilityMeasure μ] (hB : IsBrownianFamily B ℱ μ)
-    (T : ℝ≥0) : Prop :=
-  ∀ F : Ω → ℝ, MemLp F 2 μ → StronglyMeasurable[ℱ T] F →
-    ∃ (x : Ω → ℝ) (φ : J → Lp ℝ 2 (trimMeasureT (μ := μ) T ℱ)), StronglyMeasurable[ℱ 0] x ∧
-      F =ᵐ[μ] fun ω ↦ x ω + (∑ j, itoIntegralCLMT (hB.filtered j) T (φ j)) ω
 
 /-- **A Lipschitz driver on `[0, T]`**: at fixed arguments the driver is predictable, at each time
 and outcome it is `K`-Lipschitz in its arguments `(y, z)`, and `f(·, 0, 0)`, integrated over
@@ -233,7 +223,7 @@ theorem IsLipschitzDriver.exists_isStronglyPredictable_comp {E F G : Type*}
       rw [lintegral_add_right _ h3]
       refine (sq_add_two_le _ _).trans ?_
       gcongr
-      exact sq_setLIntegral_timeMeasure_le h3
+      exact sq_setLIntegral_timeMeasure_le
     _ ≤ _ := by
       gcongr
       calc 2 * (T * ∫⁻ t in Ioc 0 T, (K * (‖Y t ω‖ₑ + ‖Z t ω‖ₑ)) ^ 2 ∂timeMeasure)
@@ -251,6 +241,168 @@ theorem IsLipschitzDriver.exists_isStronglyPredictable_comp {E F G : Type*}
           simp only [c]
           push_cast
           ring
+
+/-- **The size of the driver.** If `γ ≤ φ + K (δ + z)`, then the second moment of `∫₀ᵀ γ` is bounded
+through that of `∫₀ᵀ φ` and the integrals of `δ²` and `z²`. -/
+private lemma lintegral_sq_driver_le {φ δ z γ : ℝ≥0 × Ω → ℝ≥0∞} (hφ : Measurable φ)
+    (hδ : Measurable δ) (hz : Measurable z) (hγ : ∀ p, γ p ≤ φ p + K * (δ p + z p)) :
+    ∫⁻ ω, (∫⁻ s in Ioc 0 T, γ (s, ω) ∂timeMeasure) ^ 2 ∂μ
+      ≤ 3 * ∫⁻ ω, (∫⁻ s in Ioc 0 T, φ (s, ω) ∂timeMeasure) ^ 2 ∂μ
+        + 3 * K ^ 2 * T * ∫⁻ ω, ∫⁻ s in Ioc 0 T, δ (s, ω) ^ 2 ∂timeMeasure ∂μ
+        + 3 * K ^ 2 * T * ∫⁻ ω, ∫⁻ s in Ioc 0 T, z (s, ω) ^ 2 ∂timeMeasure ∂μ := by
+  have hin {F : ℝ≥0 × Ω → ℝ≥0∞} (hF : Measurable F) :
+      Measurable fun ω ↦ ∫⁻ s in Ioc 0 T, F (s, ω) ∂timeMeasure :=
+    Measurable.lintegral_prod_left' hF
+  have hsec {F : ℝ≥0 × Ω → ℝ≥0∞} (hF : Measurable F) (ω : Ω) : Measurable fun s ↦ F (s, ω) :=
+    hF.comp measurable_prodMk_right
+  have hd2 := hin (hδ.pow_const 2)
+  have hz2 := hin (hz.pow_const 2)
+  rw [← lintegral_const_mul _ ((hin hφ).pow_const 2), ← lintegral_const_mul _ hd2,
+    ← lintegral_const_mul _ hz2, ← lintegral_add_right _ (hd2.const_mul _),
+    ← lintegral_add_right _ (hz2.const_mul _)]
+  refine lintegral_mono fun ω ↦ ?_
+  have h1 : ∫⁻ s in Ioc 0 T, γ (s, ω) ∂timeMeasure ≤ ∫⁻ s in Ioc 0 T, φ (s, ω) ∂timeMeasure
+      + K * ∫⁻ s in Ioc 0 T, δ (s, ω) ∂timeMeasure
+      + K * ∫⁻ s in Ioc 0 T, z (s, ω) ∂timeMeasure := by
+    refine (lintegral_mono fun s ↦ hγ (s, ω)).trans_eq ?_
+    rw [lintegral_add_left (hsec hφ ω), lintegral_const_mul' _ _ ENNReal.coe_ne_top,
+      lintegral_add_left (hsec hδ ω), mul_add, add_assoc]
+  refine (pow_le_pow_left₀ zero_le h1 2).trans ((sq_add_three_le _ _ _).trans ?_)
+  rw [mul_pow, mul_pow, mul_assoc, mul_assoc, mul_assoc, mul_assoc]
+  gcongr
+  · exact sq_setLIntegral_timeMeasure_le
+  · exact sq_setLIntegral_timeMeasure_le
+
+/-- **The driver in the energy inequality.** If `γ ≤ φ + K (δ + z)` and `δ ≤ S` up to `T`, then
+`2 n E ∫_t^T 2 δ γ` is at most `4 n E (S ∫₀ᵀ φ) + L ∫_t^T E δ² + E ∫_t^T z²` for
+`L = 4 n K + 4 n² K²`: the term in `z` has the coefficient one. -/
+private lemma lintegral_mul_driver_le [SFinite μ] {φ δ z γ : ℝ≥0 × Ω → ℝ≥0∞} {S : Ω → ℝ≥0∞}
+    (n : ℝ≥0) (hφ : Measurable φ) (hδ : Measurable δ) (hz : Measurable z)
+    (hγ : ∀ p, γ p ≤ φ p + K * (δ p + z p)) (hS : ∀ ω, ∀ s ≤ T, δ (s, ω) ≤ S ω) (t : ℝ≥0) :
+    2 * n * ∫⁻ ω, ∫⁻ s in Ioc t T, 2 * (δ (s, ω) * γ (s, ω)) ∂timeMeasure ∂μ
+      ≤ 4 * n * ∫⁻ ω, S ω * ∫⁻ s in Ioc 0 T, φ (s, ω) ∂timeMeasure ∂μ
+        + (4 * n * K + 4 * n ^ 2 * K ^ 2) * ∫⁻ s in Ioc t T, ∫⁻ ω, δ (s, ω) ^ 2 ∂μ ∂timeMeasure
+        + ∫⁻ ω, ∫⁻ s in Ioc t T, z (s, ω) ^ 2 ∂timeMeasure ∂μ := by
+  have hin {F : ℝ≥0 × Ω → ℝ≥0∞} (hF : Measurable F) :
+      Measurable fun ω ↦ ∫⁻ s in Ioc t T, F (s, ω) ∂timeMeasure :=
+    Measurable.lintegral_prod_left' hF
+  have hsec {F : ℝ≥0 × Ω → ℝ≥0∞} (hF : Measurable F) (ω : Ω) : Measurable fun s ↦ F (s, ω) :=
+    hF.comp measurable_prodMk_right
+  have hpt (p : ℝ≥0 × Ω) : 2 * n * (2 * (δ p * γ p))
+      ≤ 4 * n * (δ p * φ p) + (4 * n * K + 4 * n ^ 2 * K ^ 2) * δ p ^ 2 + z p ^ 2 := by
+    calc 2 * n * (2 * (δ p * γ p)) ≤ 2 * n * (2 * (δ p * (φ p + K * (δ p + z p)))) := by
+          gcongr
+          exact hγ p
+      _ = 4 * n * (δ p * φ p) + 4 * n * K * δ p ^ 2 + 2 * (2 * n * K * δ p * z p) := by ring
+      _ ≤ 4 * n * (δ p * φ p) + 4 * n * K * δ p ^ 2 + ((2 * n * K * δ p) ^ 2 + z p ^ 2) := by
+        gcongr
+        exact two_mul_mul_le_sq_add_sq _ _
+      _ = _ := by ring
+  have hSφ : ∫⁻ ω, ∫⁻ s in Ioc t T, δ (s, ω) * φ (s, ω) ∂timeMeasure ∂μ
+      ≤ ∫⁻ ω, S ω * ∫⁻ s in Ioc 0 T, φ (s, ω) ∂timeMeasure ∂μ := by
+    refine lintegral_mono fun ω ↦ ?_
+    rw [← lintegral_const_mul _ (hsec hφ ω)]
+    refine (setLIntegral_mono' measurableSet_Ioc fun s hs ↦ ?_).trans
+      (lintegral_mono_set (Ioc_subset_Ioc_left zero_le))
+    exact mul_le_mul_left (hS ω s hs.2) _
+  have hswap : ∫⁻ ω, ∫⁻ s in Ioc t T, δ (s, ω) ^ 2 ∂timeMeasure ∂μ
+      = ∫⁻ s in Ioc t T, ∫⁻ ω, δ (s, ω) ^ 2 ∂μ ∂timeMeasure :=
+    lintegral_lintegral_swap ((hδ.pow_const 2).comp measurable_swap).aemeasurable
+  calc 2 * n * ∫⁻ ω, ∫⁻ s in Ioc t T, 2 * (δ (s, ω) * γ (s, ω)) ∂timeMeasure ∂μ
+    _ = ∫⁻ ω, ∫⁻ s in Ioc t T, 2 * n * (2 * (δ (s, ω) * γ (s, ω))) ∂timeMeasure ∂μ := by
+      rw [← lintegral_const_mul' _ _ (by finiteness)]
+      exact lintegral_congr fun ω ↦ (lintegral_const_mul' _ _ (by finiteness)).symm
+    _ ≤ ∫⁻ ω, ∫⁻ s in Ioc t T, (4 * n * (δ (s, ω) * φ (s, ω))
+        + (4 * n * K + 4 * n ^ 2 * K ^ 2) * δ (s, ω) ^ 2 + z (s, ω) ^ 2) ∂timeMeasure ∂μ :=
+      lintegral_mono fun ω ↦ lintegral_mono fun s ↦ hpt (s, ω)
+    _ = 4 * n * ∫⁻ ω, ∫⁻ s in Ioc t T, δ (s, ω) * φ (s, ω) ∂timeMeasure ∂μ
+        + (4 * n * K + 4 * n ^ 2 * K ^ 2)
+          * ∫⁻ ω, ∫⁻ s in Ioc t T, δ (s, ω) ^ 2 ∂timeMeasure ∂μ
+        + ∫⁻ ω, ∫⁻ s in Ioc t T, z (s, ω) ^ 2 ∂timeMeasure ∂μ := by
+      rw [← lintegral_const_mul' _ _ (by finiteness), ← lintegral_const_mul' _ _ (by finiteness),
+        ← lintegral_add_right _ ((hin (hδ.pow_const 2)).const_mul _),
+        ← lintegral_add_right _ (hin (hz.pow_const 2))]
+      refine lintegral_congr fun ω ↦ ?_
+      rw [lintegral_add_right _ (hsec (hz.pow_const 2) ω),
+        lintegral_add_right _ ((hsec (hδ.pow_const 2) ω).const_mul _),
+        lintegral_const_mul' _ _ (by finiteness), lintegral_const_mul' _ _ (by finiteness)]
+    _ ≤ _ := by
+      rw [hswap]
+      gcongr
+
+/-- **The constant of the a priori estimate.** In the application `s` is the second moment of the
+maximum of `|D|`, `u` that of `|D_T|`, `V` and `Γ` those of the integrals of `φ` and `|g|`, `U` the
+mean of the maximum times the integral of `φ`, and `I` and `Z` are the integrals of `|D|²` and
+`|ζ|²`. -/
+private lemma add_le_bsdeConst_mul {n m L x : ℝ≥0} {s u V Γ U I Z A : ℝ≥0∞}
+    (hn : n = Fintype.card ι) (hm : m = Fintype.card J) (hL : L = 4 * n * K + 4 * n ^ 2 * K ^ 2)
+    (hx : x = (Real.exp (L * T)).toNNReal) (hs : s ≠ ∞) (hA : A = 2 * n * u + 4 * n * U)
+    (hΓ : Γ ≤ 3 * V + 3 * K ^ 2 * T * I + 3 * K ^ 2 * T * Z)
+    (hsΓ : s ≤ n ^ 2 * (3 + 48 * m) * (u + Γ + m * Z)) (hI : I ≤ T * (A * x))
+    (hZ : Z ≤ A + L * I) (hU : ∀ k : ℝ≥0, 2 * (k * U) ≤ s + k ^ 2 * V) :
+    s + Z ≤ bsdeConst ι J T K * (u + V) := by
+  obtain ⟨c, hc⟩ : ∃ c : ℝ≥0, c = 1 + L * T * x := ⟨_, rfl⟩
+  obtain ⟨a, ha⟩ : ∃ a : ℝ≥0, a = n ^ 2 * (3 + 48 * m)
+    * (3 * K ^ 2 * T ^ 2 * x + (3 * K ^ 2 * T + m) * c) := ⟨_, rfl⟩
+  obtain ⟨b, hb⟩ : ∃ b : ℝ≥0, b = 6 * n ^ 2 * (3 + 48 * m) + 4 * n * a + 16 * n ^ 2 * a ^ 2 :=
+    ⟨_, rfl⟩
+  have hbsde : bsdeConst ι J T K = 1 + b + c * (4 * n + 2 * n * b) := by
+    rw [hb, ha, hc, hx, hL, hn, hm]
+    rfl
+  rw [hbsde]
+  have hZ' : Z ≤ c * A := by
+    calc Z ≤ A + L * (T * (A * x)) := hZ.trans (by gcongr)
+      _ = c * A := by
+        rw [hc]
+        push_cast
+        ring
+  have hs1 : s ≤ 3 * n ^ 2 * (3 + 48 * m) * (u + V) + a * A := by
+    calc s ≤ n ^ 2 * (3 + 48 * m) * (3 * u
+          + (3 * V + 3 * K ^ 2 * T * (T * (A * x)) + 3 * K ^ 2 * T * (c * A)) + m * (c * A)) := by
+          refine hsΓ.trans ?_
+          gcongr
+          · exact le_mul_of_one_le_left zero_le (by norm_num)
+          · exact hΓ.trans (by gcongr)
+      _ = _ := by
+        rw [ha]
+        push_cast
+        ring
+  have hs2 : s ≤ b * (u + V) := by
+    refine (ENNReal.add_le_add_iff_right hs).1 ?_
+    calc s + s = 2 * s := (two_mul s).symm
+      _ ≤ 2 * (3 * n ^ 2 * (3 + 48 * m) * (u + V) + a * A) := by gcongr
+      _ = 6 * n ^ 2 * (3 + 48 * m) * (u + V) + 4 * n * a * u
+          + 2 * ((4 * n * a : ℝ≥0) * U) := by
+        rw [hA]
+        push_cast
+        ring
+      _ ≤ 6 * n ^ 2 * (3 + 48 * m) * (u + V) + 4 * n * a * (u + V)
+          + (s + (4 * n * a : ℝ≥0) ^ 2 * (u + V)) := by
+        gcongr
+        · exact le_self_add
+        · exact (hU _).trans (by gcongr; exact le_add_self)
+      _ = b * (u + V) + s := by
+        rw [hb]
+        push_cast
+        ring
+  have hA2 : A ≤ (4 * n + 2 * n * b) * (u + V) := by
+    calc A = 2 * n * u + 2 * n * (2 * ((1 : ℝ≥0) * U)) := by
+          rw [hA]
+          push_cast
+          ring
+      _ ≤ 2 * n * (u + V) + 2 * n * (b * (u + V) + (u + V)) := by
+        gcongr
+        · exact le_self_add
+        · refine (hU 1).trans (add_le_add hs2 ?_)
+          rw [ENNReal.coe_one, one_pow, one_mul]
+          exact le_add_self
+      _ = _ := by ring
+  calc s + Z ≤ b * (u + V) + c * ((4 * n + 2 * n * b) * (u + V)) :=
+        add_le_add hs2 (hZ'.trans (by gcongr))
+    _ ≤ (u + V) + (b * (u + V) + c * ((4 * n + 2 * n * b) * (u + V))) := le_add_self
+    _ = _ := by
+      push_cast
+      ring
 
 variable [IsProbabilityMeasure μ] {hB : IsBrownianFamily B ℱ μ}
 
@@ -281,45 +433,31 @@ private lemma lintegral_backward_le_of_nulls (h0 : nullsAlg mΩ μ ≤ ℱ 0)
     measurable_pi_iff.2 fun j ↦ ((hζp i j).mono ℱ.predictable_le_prod).measurable
   let δ (p : ℝ≥0 × Ω) : ℝ≥0∞ := ‖D p.1 p.2‖ₑ
   let z (p : ℝ≥0 × Ω) : ℝ≥0∞ := ‖ζ p.1 p.2‖ₑ
-  let γ (p : ℝ≥0 × Ω) : ℝ≥0∞ := ‖g p.1 p.2‖ₑ
+  let γ (p : ℝ≥0 × Ω) : ℝ≥0∞ := ‖-g p.1 p.2‖ₑ
   have hδ : Measurable δ := hDm.eNorm
   have hz : Measurable z := hζm.eNorm
-  have hγ : Measurable γ := hgm.eNorm
   -- a measurable bound for the part of the driver that is not linear in the solution
   let φ' (p : ℝ≥0 × Ω) : ℝ≥0∞ := γ p - K * (δ p + z p)
-  have hφ'm : Measurable φ' := hγ.sub ((hδ.add hz).const_mul _)
+  have hφ'm : Measurable φ' := hgm.neg.eNorm.sub ((hδ.add hz).const_mul _)
   have hγφ (p : ℝ≥0 × Ω) : γ p ≤ φ' p + K * (δ p + z p) := le_tsub_add
-  have hin {F : ℝ≥0 × Ω → ℝ≥0∞} (hF : Measurable F) (t : ℝ≥0) :
-      Measurable fun ω ↦ ∫⁻ s in Ioc t T, F (s, ω) ∂timeMeasure :=
-    Measurable.lintegral_prod_left' hF
-  have hsec {F : ℝ≥0 × Ω → ℝ≥0∞} (hF : Measurable F) (ω : Ω) : Measurable fun s ↦ F (s, ω) :=
-    hF.comp measurable_prodMk_right
-  have hsec' {F : ℝ≥0 × Ω → ℝ≥0∞} (hF : Measurable F) (s : ℝ≥0) : Measurable fun ω ↦ F (s, ω) :=
-    hF.comp measurable_prodMk_left
-  have hsecD (s : ℝ≥0) : Measurable (D s) := hDm.comp measurable_prodMk_left
-  have hsecζ (ω : Ω) (i : ι) (j : J) : Measurable fun s ↦ ζ s ω i j :=
-    (measurable_pi_apply j).comp ((measurable_pi_apply i).comp (hζm.comp measurable_prodMk_right))
-  have hle : ∫⁻ ω, (∫⁻ t in Ioc 0 T, φ' (t, ω) ∂timeMeasure) ^ 2 ∂μ
-      ≤ ∫⁻ ω, (∫⁻ t in Ioc 0 T, φ t ω ∂timeMeasure) ^ 2 ∂μ := by
+  let S (ω : Ω) : ℝ≥0∞ := runningSup (fun s ↦ D s ω) T
+  let Φ (ω : Ω) : ℝ≥0∞ := ∫⁻ t in Ioc 0 T, φ' (t, ω) ∂timeMeasure
+  have hΦ : Measurable Φ := Measurable.lintegral_prod_left' hφ'm
+  have hle : ∫⁻ ω, Φ ω ^ 2 ∂μ ≤ ∫⁻ ω, (∫⁻ t in Ioc 0 T, φ t ω ∂timeMeasure) ^ 2 ∂μ := by
     refine lintegral_mono_ae ?_
     filter_upwards [hφ] with ω hω
     gcongr ?_ ^ 2
-    exact lintegral_mono_ae (hω.mono fun s hs ↦ tsub_le_iff_right.2 hs)
+    refine lintegral_mono_ae (hω.mono fun s hs ↦ tsub_le_iff_right.2 ?_)
+    simpa only [γ, eNorm_neg] using hs
   refine le_trans ?_ (mul_le_mul_right (add_le_add_right hle _) _)
   let n : ℝ≥0 := Fintype.card ι
   let m : ℝ≥0 := Fintype.card J
-  let S (ω : Ω) : ℝ≥0∞ := runningSup (fun s ↦ D s ω) T
-  let Φ (ω : Ω) : ℝ≥0∞ := ∫⁻ t in Ioc 0 T, φ' (t, ω) ∂timeMeasure
+  let L : ℝ≥0 := 4 * n * K + 4 * n ^ 2 * K ^ 2
   let e (t : ℝ≥0) : ℝ≥0∞ := ∫⁻ ω, δ (t, ω) ^ 2 ∂μ
-  let I : ℝ≥0∞ := ∫⁻ ω, ∫⁻ s in Ioc 0 T, δ (s, ω) ^ 2 ∂timeMeasure ∂μ
   let Z (t : ℝ≥0) : ℝ≥0∞ := ∫⁻ ω, ∫⁻ s in Ioc t T, z (s, ω) ^ 2 ∂timeMeasure ∂μ
-  let Γ : ℝ≥0∞ := ∫⁻ ω, (∫⁻ s in Ioc 0 T, γ (s, ω) ∂timeMeasure) ^ 2 ∂μ
   let V : ℝ≥0∞ := ∫⁻ ω, Φ ω ^ 2 ∂μ
   let U : ℝ≥0∞ := ∫⁻ ω, S ω * Φ ω ∂μ
-  have hΦ : Measurable Φ := hin hφ'm 0
-  have hS : AEMeasurable S μ := aemeasurable_runningSup
-    (fun s ↦ ((hDa s).mono (ℱ.le s)).aestronglyMeasurable)
-    (ae_of_all _ fun ω ↦ (hDc ω).continuousOn)
+  let A : ℝ≥0∞ := 2 * n * e T + 4 * n * U
   change ∫⁻ ω, S ω ^ 2 ∂μ + Z 0 ≤ bsdeConst ι J T K * (e T + V)
   by_cases hfin : e T + V = ∞
   · rw [hfin, ENNReal.mul_top]
@@ -327,194 +465,54 @@ private lemma lintegral_backward_le_of_nulls (h0 : nullsAlg mΩ μ ≤ ℱ 0)
     · rw [ENNReal.coe_ne_zero, bsdeConst]
       positivity
   obtain ⟨heT, hV⟩ := ENNReal.add_ne_top.1 hfin
-  -- the size of the driver
-  have hΓ : Γ ≤ 3 * V + 3 * K ^ 2 * T * I + 3 * K ^ 2 * T * Z 0 := by
-    have hd2 := hin (hδ.pow_const 2) 0
-    have hz2 := hin (hz.pow_const 2) 0
-    calc Γ ≤ ∫⁻ ω, (3 * Φ ω ^ 2 + 3 * K ^ 2 * T * ∫⁻ s in Ioc 0 T, δ (s, ω) ^ 2 ∂timeMeasure
-          + 3 * K ^ 2 * T * ∫⁻ s in Ioc 0 T, z (s, ω) ^ 2 ∂timeMeasure) ∂μ := by
-          refine lintegral_mono fun ω ↦ ?_
-          have h1 : ∫⁻ s in Ioc 0 T, γ (s, ω) ∂timeMeasure
-              ≤ Φ ω + K * ∫⁻ s in Ioc 0 T, δ (s, ω) ∂timeMeasure
-                + K * ∫⁻ s in Ioc 0 T, z (s, ω) ∂timeMeasure := by
-            refine (lintegral_mono fun s ↦ hγφ (s, ω)).trans_eq ?_
-            rw [lintegral_add_left (hsec hφ'm ω), lintegral_const_mul' _ _ ENNReal.coe_ne_top,
-              lintegral_add_left (hsec hδ ω), mul_add, add_assoc]
-          refine (pow_le_pow_left₀ zero_le h1 2).trans ((sq_add_three_le _ _ _).trans ?_)
-          rw [mul_pow, mul_pow, mul_assoc, mul_assoc, mul_assoc, mul_assoc]
-          gcongr
-          · exact sq_setLIntegral_timeMeasure_le (hsec hδ ω)
-          · exact sq_setLIntegral_timeMeasure_le (hsec hz ω)
-      _ = _ := by
-        rw [lintegral_add_right _ (hz2.const_mul _), lintegral_add_right _ (hd2.const_mul _),
-          lintegral_const_mul _ (hΦ.pow_const 2), lintegral_const_mul _ hd2,
-          lintegral_const_mul _ hz2]
-  have hΓfin : Γ ≠ ∞ := ne_top_of_le_ne_top (by finiteness) hΓ
-  -- the components
-  have hgi (i : ι) : ∫⁻ ω, (∫⁻ s in Ioc 0 T, ‖-g s ω i‖ₑ ∂timeMeasure) ^ 2 ∂μ ≤ Γ := by
-    simp only [eNorm_neg]
-    dsimp only [Γ, γ]
-    gcongr with ω s
-    exact eNorm_le_iff_norm_le.2 (norm_le_pi_norm _ i)
-  have hTi (i : ι) : ∫⁻ ω, ‖D T ω i‖ₑ ^ 2 ∂μ ≤ e T := by
-    dsimp only [e, δ]
-    gcongr with ω
-    exact eNorm_le_iff_norm_le.2 (norm_le_pi_norm _ i)
-  have hζij (i : ι) (j : J) (t : ℝ≥0) :
-      ∫⁻ ω, ∫⁻ s in Ioc t T, ‖ζ s ω i j‖ₑ ^ 2 ∂timeMeasure ∂μ ≤ Z t := by
-    dsimp only [Z, z]
-    gcongr with ω s
-    exact eNorm_le_iff_norm_le.2 ((norm_le_pi_norm _ j).trans (norm_le_pi_norm (ζ s ω) i))
-  have hSi (i : ι) : ∫⁻ ω, runningSup (fun s ↦ D s ω i) T ^ 2 ∂μ
-      ≤ (3 + 48 * m) * (e T + Γ + m * Z 0) := by
-    refine ((hD i).lintegral_runningSup_sq_le hBc).trans ?_
-    have h1 : ∑ j, ∫⁻ ω, ∫⁻ s in Ioc 0 T, ‖ζ s ω i j‖ₑ ^ 2 ∂timeMeasure ∂μ ≤ m * Z 0 := by
-      refine (Finset.sum_le_card_nsmul _ _ _ fun j _ ↦ hζij i j 0).trans_eq ?_
-      rw [nsmul_eq_mul, Finset.card_univ]
-      simp [m]
-    refine (mul_le_mul_right (add_le_add (add_le_add (hTi i) (hgi i)) h1) _).trans_eq ?_
-    simp [m]
-  have hSle : ∫⁻ ω, S ω ^ 2 ∂μ ≤ n ^ 2 * (3 + 48 * m) * (e T + Γ + m * Z 0) := by
-    have hSim (i : ι) : AEMeasurable (fun ω ↦ runningSup (fun s ↦ D s ω i) T) μ :=
-      aemeasurable_runningSup
-        (fun s ↦ ((measurable_pi_apply i).comp (hsecD s)).aestronglyMeasurable)
-        (ae_of_all _ fun ω ↦ ((continuous_apply i).comp (hDc ω)).continuousOn)
-    calc ∫⁻ ω, S ω ^ 2 ∂μ ≤ ∫⁻ ω, n * ∑ i, runningSup (fun s ↦ D s ω i) T ^ 2 ∂μ := by
-          refine lintegral_mono fun ω ↦ ?_
-          refine (pow_le_pow_left₀ zero_le (runningSup_le fun s hs ↦ ?_) 2).trans
-            ((sq_sum_le_card_mul Finset.univ fun i ↦ runningSup (fun s ↦ D s ω i) T).trans_eq
-              (by simp [n]))
-          have h1 := pi_enorm_pow_le_sum (D s ω) one_ne_zero
-          simp only [pow_one] at h1
-          exact h1.trans (Finset.sum_le_sum fun i _ ↦
-            enorm_le_runningSup (fun s ↦ D s ω i) hs)
-      _ = n * ∑ i, ∫⁻ ω, runningSup (fun s ↦ D s ω i) T ^ 2 ∂μ := by
-        rw [lintegral_const_mul' _ _ ENNReal.coe_ne_top,
-          lintegral_finsetSum' _ fun i _ ↦ (hSim i).pow_const 2]
-      _ ≤ n * (n * ((3 + 48 * m) * (e T + Γ + m * Z 0))) := by
-        gcongr
-        refine (Finset.sum_le_card_nsmul _ _ _ fun i _ ↦ hSi i).trans_eq ?_
-        rw [nsmul_eq_mul, Finset.card_univ]
-        simp [n]
-      _ = _ := by ring
   have hZfin (t : ℝ≥0) : Z t ≠ ∞ := ne_top_of_le_ne_top hζ2 (lintegral_mono fun ω ↦
     lintegral_mono_set (Ioc_subset_Ioc_left zero_le))
-  have hB0 : (3 + 48 * m) * (e T + Γ + m * Z 0) ≠ ∞ := by finiteness [hZfin 0]
+  -- the driver and the maximum have second moments
+  have hΓ := lintegral_sq_driver_le (T := T) (μ := μ) hφ'm hδ hz hγφ
+  have hΓfin := ne_top_of_le_ne_top (by finiteness [hZfin 0]) hΓ
+  have hSle := lintegral_runningSup_sq_le_of_components (a := fun t ω ↦ -g t ω) hBc hD
+    (fun s ↦ ((hDa s).mono (ℱ.le s)).measurable) hDc
   have hSfin : ∫⁻ ω, S ω ^ 2 ∂μ ≠ ∞ := ne_top_of_le_ne_top (by finiteness [hZfin 0]) hSle
   -- the energy inequality
-  let L : ℝ≥0 := 4 * n * K + 4 * n ^ 2 * K ^ 2
-  have hswap (t : ℝ≥0) : ∫⁻ ω, ∫⁻ s in Ioc t T, δ (s, ω) ^ 2 ∂timeMeasure ∂μ
-      = ∫⁻ s in Ioc t T, e s ∂timeMeasure :=
-    lintegral_lintegral_swap ((hδ.pow_const 2).comp measurable_swap).aemeasurable
-  have hen (t : ℝ≥0) (ht : t ≤ T) : e t + Z t ≤ (2 * n * e T + 4 * n * U)
-      + L * ∫⁻ s in Ioc t T, e s ∂timeMeasure := by
+  have hen (t : ℝ≥0) (ht : t ≤ T) : e t + Z t ≤ A + L * ∫⁻ s in Ioc t T, e s ∂timeMeasure := by
+    have h1 := lintegral_sq_add_le_of_components (a := fun t ω ↦ -g t ω) h0 hBc hD hDa hDc hζm
+      hSfin hΓfin hζ2 ht
+    have h2 := lintegral_mul_driver_le (T := T) (μ := μ) n hφ'm hδ hz hγφ
+      (fun ω s hs ↦ enorm_le_runningSup (fun s ↦ D s ω) hs) t
     let Q : ℝ≥0∞ := ∫⁻ ω, ∫⁻ s in Ioc t T, 2 * (δ (s, ω) * γ (s, ω)) ∂timeMeasure ∂μ
-    have h1 (i : ι) : ∫⁻ ω, ‖D t ω i‖ₑ ^ 2 ∂μ
-        + ∫⁻ ω, ∫⁻ s in Ioc t T, ∑ j, ‖ζ s ω i j‖ₑ ^ 2 ∂timeMeasure ∂μ ≤ e T + Q := by
-      refine ((hD i).lintegral_sq_add_le h0 hBc
-        (fun s ↦ (measurable_pi_apply i).stronglyMeasurable.comp_measurable (hDa s).measurable)
-        (fun ω ↦ (continuous_apply i).comp (hDc ω)) (ne_top_of_le_ne_top hB0 (hSi i))
-        (ne_top_of_le_ne_top hΓfin (hgi i))
-        (fun j ↦ ne_top_of_le_ne_top (hZfin 0) (hζij i j 0)) ht).trans ?_
-      simp only [eNorm_neg]
-      refine add_le_add (hTi i) ?_
-      dsimp only [Q, δ, γ]
-      gcongr with ω s
-      · exact eNorm_le_iff_norm_le.2 (norm_le_pi_norm _ i)
-      · exact eNorm_le_iff_norm_le.2 (norm_le_pi_norm _ i)
-    have h2 : e t + Z t ≤ n * (e T + Q) := by
-      calc e t + Z t ≤ ∫⁻ ω, ∑ i, ‖D t ω i‖ₑ ^ 2 ∂μ
-            + ∫⁻ ω, ∑ i, ∫⁻ s in Ioc t T, ∑ j, ‖ζ s ω i j‖ₑ ^ 2 ∂timeMeasure ∂μ := by
-            refine add_le_add (lintegral_mono fun ω ↦ pi_enorm_pow_le_sum _ two_ne_zero)
-              (lintegral_mono fun ω ↦ ?_)
-            rw [← lintegral_finsetSum _ fun i _ ↦ Finset.measurable_fun_sum _ fun j _ ↦
-              ((hsecζ ω i j).eNorm.pow_const 2)]
-            exact lintegral_mono fun s ↦ (pi_enorm_pow_le_sum _ two_ne_zero).trans
-              (Finset.sum_le_sum fun i _ ↦ pi_enorm_pow_le_sum _ two_ne_zero)
-        _ = ∑ i, (∫⁻ ω, ‖D t ω i‖ₑ ^ 2 ∂μ
-            + ∫⁻ ω, ∫⁻ s in Ioc t T, ∑ j, ‖ζ s ω i j‖ₑ ^ 2 ∂timeMeasure ∂μ) := by
-          have h3 (i : ι) : Measurable fun ω ↦ ‖D t ω i‖ₑ ^ 2 :=
-            ((measurable_pi_apply i).comp (hsecD t)).eNorm.pow_const 2
-          have h4 (i : ι) : Measurable fun p : ℝ≥0 × Ω ↦ ∑ j, ‖ζ p.1 p.2 i j‖ₑ ^ 2 :=
-            Finset.measurable_fun_sum _ fun j _ ↦
-              ((measurable_pi_apply j).comp ((measurable_pi_apply i).comp hζm)).eNorm.pow_const 2
-          rw [lintegral_finsetSum _ fun i _ ↦ h3 i, lintegral_finsetSum _ fun i _ ↦ hin (h4 i) t,
-            Finset.sum_add_distrib]
-        _ ≤ _ := by
-          refine (Finset.sum_le_card_nsmul _ _ _ fun i _ ↦ h1 i).trans_eq ?_
-          rw [nsmul_eq_mul, Finset.card_univ]
-          simp [n]
-    have h3 : 2 * n * Q ≤ 4 * n * U + L * ∫⁻ s in Ioc t T, e s ∂timeMeasure + Z t := by
-      have h4 (p : ℝ≥0 × Ω) : 2 * n * (2 * (δ p * γ p))
-          ≤ 4 * n * (δ p * φ' p) + L * δ p ^ 2 + z p ^ 2 := by
-        calc 2 * n * (2 * (δ p * γ p)) ≤ 2 * n * (2 * (δ p * (φ' p + K * (δ p + z p)))) := by
-              gcongr
-              exact hγφ p
-          _ = 4 * n * (δ p * φ' p) + 4 * n * K * δ p ^ 2 + 2 * (2 * n * K * δ p * z p) := by ring
-          _ ≤ 4 * n * (δ p * φ' p) + 4 * n * K * δ p ^ 2 + ((2 * n * K * δ p) ^ 2 + z p ^ 2) := by
-            gcongr
-            exact two_mul_mul_le_sq_add_sq _ _
-          _ = _ := by
-            dsimp only [L]
-            push_cast
-            ring
-      have h5 : Measurable fun p ↦ δ p * φ' p := hδ.mul hφ'm
-      have h6 : ∫⁻ ω, ∫⁻ s in Ioc t T, δ (s, ω) * φ' (s, ω) ∂timeMeasure ∂μ ≤ U := by
-        refine lintegral_mono fun ω ↦ ?_
-        calc ∫⁻ s in Ioc t T, δ (s, ω) * φ' (s, ω) ∂timeMeasure
-          _ ≤ ∫⁻ s in Ioc t T, S ω * φ' (s, ω) ∂timeMeasure :=
-            setLIntegral_mono' measurableSet_Ioc fun s hs ↦
-              mul_le_mul_left (enorm_le_runningSup (fun s ↦ D s ω) hs.2) _
-          _ = S ω * ∫⁻ s in Ioc t T, φ' (s, ω) ∂timeMeasure :=
-            lintegral_const_mul _ (hsec hφ'm ω)
-          _ ≤ S ω * Φ ω := mul_le_mul_right (lintegral_mono_set (Ioc_subset_Ioc_left zero_le)) _
-      calc 2 * n * Q
-        _ = ∫⁻ ω, ∫⁻ s in Ioc t T, 2 * n * (2 * (δ (s, ω) * γ (s, ω))) ∂timeMeasure ∂μ := by
-            simp only [Q]
-            rw [← lintegral_const_mul' _ _ (by finiteness)]
-            exact lintegral_congr fun ω ↦ (lintegral_const_mul' _ _ (by finiteness)).symm
-        _ ≤ ∫⁻ ω, ∫⁻ s in Ioc t T, (4 * n * (δ (s, ω) * φ' (s, ω)) + L * δ (s, ω) ^ 2
-            + z (s, ω) ^ 2) ∂timeMeasure ∂μ :=
-          lintegral_mono fun ω ↦ lintegral_mono fun s ↦ h4 (s, ω)
-        _ = 4 * n * ∫⁻ ω, ∫⁻ s in Ioc t T, δ (s, ω) * φ' (s, ω) ∂timeMeasure ∂μ
-            + L * ∫⁻ ω, ∫⁻ s in Ioc t T, δ (s, ω) ^ 2 ∂timeMeasure ∂μ + Z t := by
-          rw [← lintegral_const_mul' _ _ (by finiteness),
-            ← lintegral_const_mul' _ _ (by finiteness),
-            ← lintegral_add_right _ ((hin (hδ.pow_const 2) t).const_mul _),
-            ← lintegral_add_right _ (hin (hz.pow_const 2) t)]
-          refine lintegral_congr fun ω ↦ ?_
-          rw [lintegral_add_right _ (hsec (hz.pow_const 2) ω),
-            lintegral_add_right _ ((hsec (hδ.pow_const 2) ω).const_mul _),
-            lintegral_const_mul' _ _ (by finiteness), lintegral_const_mul' _ _ (by finiteness)]
-        _ ≤ _ := by
-          rw [hswap t]
-          gcongr
     refine (ENNReal.add_le_add_iff_right (hZfin t)).1 ?_
     calc e t + Z t + Z t ≤ 2 * (e t + Z t) := by
           rw [two_mul]
           gcongr
           exact le_add_self
-      _ ≤ 2 * (n * (e T + Q)) := by gcongr
+      _ ≤ 2 * (n * (e T + Q)) := by
+        gcongr
+        exact h1
       _ = 2 * n * e T + 2 * n * Q := by ring
-      _ ≤ 2 * n * e T + (4 * n * U + L * ∫⁻ s in Ioc t T, e s ∂timeMeasure + Z t) := by gcongr
-      _ = _ := by ring
+      _ ≤ 2 * n * e T + (4 * n * U + L * ∫⁻ s in Ioc t T, e s ∂timeMeasure + Z t) := by
+        gcongr
+        exact h2.trans_eq (by simp [L, e, U, S, Φ, Z])
+      _ = _ := by
+        simp only [A]
+        ring
   -- the backward Gronwall inequality
-  let A : ℝ≥0∞ := 2 * n * e T + 4 * n * U
   let x : ℝ≥0 := (Real.exp (L * T)).toNNReal
-  have hIe : ∫⁻ s in Ioc 0 T, e s ∂timeMeasure = I := (hswap 0).symm
+  have hswap : ∫⁻ ω, ∫⁻ s in Ioc 0 T, δ (s, ω) ^ 2 ∂timeMeasure ∂μ
+      = ∫⁻ s in Ioc 0 T, e s ∂timeMeasure :=
+    lintegral_lintegral_swap ((hδ.pow_const 2).comp measurable_swap).aemeasurable
   have hgr (t : ℝ≥0) (ht : t ≤ T) : e t ≤ A * x :=
-    le_mul_exp_of_le_add_lintegral_Ioc (hIe ▸ hD2)
-      (fun t ht ↦ (le_self_add).trans (hen t ht)) ht
-  have hI : I ≤ T * (A * x) := by
-    rw [← hIe]
+    Volterra.le_mul_exp_of_le_add_lintegral_Ioc (hswap ▸ hD2)
+      (fun t ht ↦ le_self_add.trans (hen t ht)) ht
+  refine add_le_bsdeConst_mul rfl rfl rfl rfl hSfin (A := A) (U := U) rfl hΓ ?_ ?_ ?_ fun k ↦ ?_
+  · refine hSle.trans_eq ?_
+    simp [e, Z, γ, δ, z]
+  · rw [hswap]
     refine (setLIntegral_mono' measurableSet_Ioc fun s hs ↦ hgr s hs.2).trans_eq ?_
     rw [setLIntegral_const, timeMeasure_Ioc, NNReal.coe_zero, sub_zero, ENNReal.ofReal_coe_nnreal,
       mul_comm]
-  have hZ : Z 0 ≤ A + L * I := by
-    rw [← hIe]
+  · rw [hswap]
     exact le_add_self.trans (hen 0 zero_le)
-  have hUk (k : ℝ≥0) : 2 * (k * U) ≤ ∫⁻ ω, S ω ^ 2 ∂μ + k ^ 2 * V := by
-    calc 2 * (k * U) = ∫⁻ ω, 2 * (S ω * (k * Φ ω)) ∂μ := by
+  · calc 2 * (k * U) = ∫⁻ ω, 2 * (S ω * (k * Φ ω)) ∂μ := by
           simp only [U]
           rw [← lintegral_const_mul' _ _ ENNReal.coe_ne_top,
             ← lintegral_const_mul' _ _ ENNReal.ofNat_ne_top]
@@ -524,104 +522,9 @@ private lemma lintegral_backward_le_of_nulls (h0 : nullsAlg mΩ μ ≤ ℱ 0)
       _ = _ := by
         rw [lintegral_add_right _ ((hΦ.pow_const 2).const_mul _),
           lintegral_const_mul _ (hΦ.pow_const 2)]
-  -- the constant
-  obtain ⟨c, hc⟩ : ∃ c : ℝ≥0, c = 1 + L * T * x := ⟨_, rfl⟩
-  obtain ⟨a, ha⟩ : ∃ a : ℝ≥0, a = n ^ 2 * (3 + 48 * m)
-    * (3 * K ^ 2 * T ^ 2 * x + (3 * K ^ 2 * T + m) * c) := ⟨_, rfl⟩
-  obtain ⟨b, hb⟩ : ∃ b : ℝ≥0, b = 6 * n ^ 2 * (3 + 48 * m) + 4 * n * a + 16 * n ^ 2 * a ^ 2 :=
-    ⟨_, rfl⟩
-  have hbsde : bsdeConst ι J T K = 1 + b + c * (4 * n + 2 * n * b) := by
-    rw [hb, ha, hc]
-    rfl
-  rw [hbsde]
-  have hA : A = 2 * n * e T + 4 * n * U := rfl
-  clear_value A L x n m
-  generalize ∫⁻ ω, S ω ^ 2 ∂μ = s at *
-  generalize e T = u at *
-  have hZ' : Z 0 ≤ c * A := by
-    calc Z 0 ≤ A + L * (T * (A * x)) := hZ.trans (by gcongr)
-      _ = c * A := by
-        rw [hc]
-        push_cast
-        ring
-  have hS1 : s ≤ 3 * n ^ 2 * (3 + 48 * m) * (u + V) + a * A := by
-    calc s ≤ n ^ 2 * (3 + 48 * m) * (3 * u
-          + (3 * V + 3 * K ^ 2 * T * (T * (A * x)) + 3 * K ^ 2 * T * (c * A)) + m * (c * A)) := by
-          refine hSle.trans ?_
-          gcongr
-          · exact le_mul_of_one_le_left zero_le (by norm_num)
-          · exact hΓ.trans (by gcongr)
-      _ = _ := by
-        rw [ha]
-        push_cast
-        ring
-  have hS2 : s ≤ b * (u + V) := by
-    refine (ENNReal.add_le_add_iff_right hSfin).1 ?_
-    calc s + s = 2 * s := (two_mul s).symm
-      _ ≤ 2 * (3 * n ^ 2 * (3 + 48 * m) * (u + V) + a * A) := by gcongr
-      _ = 6 * n ^ 2 * (3 + 48 * m) * (u + V) + 4 * n * a * u
-          + 2 * ((4 * n * a : ℝ≥0) * U) := by
-        rw [hA]
-        push_cast
-        ring
-      _ ≤ 6 * n ^ 2 * (3 + 48 * m) * (u + V) + 4 * n * a * (u + V)
-          + (s + (4 * n * a : ℝ≥0) ^ 2 * (u + V)) := by
-        gcongr
-        · exact le_self_add
-        · exact (hUk _).trans (by gcongr; exact le_add_self)
-      _ = b * (u + V) + s := by
-        rw [hb]
-        push_cast
-        ring
-  have hA2 : A ≤ (4 * n + 2 * n * b) * (u + V) := by
-    calc A = 2 * n * u + 2 * n * (2 * ((1 : ℝ≥0) * U)) := by
-          rw [hA]
-          push_cast
-          ring
-      _ ≤ 2 * n * (u + V) + 2 * n * (b * (u + V) + (u + V)) := by
-        gcongr
-        · exact le_self_add
-        · refine (hUk 1).trans (add_le_add hS2 ?_)
-          rw [ENNReal.coe_one, one_pow, one_mul]
-          exact le_add_self
-      _ = _ := by ring
-  calc s + Z 0 ≤ b * (u + V) + c * ((4 * n + 2 * n * b) * (u + V)) :=
-        add_le_add hS2 (hZ'.trans (by gcongr))
-    _ ≤ (u + V) + (b * (u + V) + c * ((4 * n + 2 * n * b) * (u + V))) := le_add_self
-    _ = _ := by
-      push_cast
-      ring
 
 variable {f f' : ℝ≥0 → Ω → (ι → ℝ) → (ι → J → ℝ) → ι → ℝ} {ξ ξ' : Ω → ι → ℝ}
   {Y Y' : ℝ≥0 → Ω → ι → ℝ} {Z Z' : ℝ≥0 → Ω → ι → J → ℝ}
-
-/-! ### The representation property of the Brownian filtration -/
-
-/-- The joint natural filtration of a Brownian family with continuous paths has the predictable
-representation property. -/
-theorem hasPredictableRepresentation_jointNatFiltration {hBm : ∀ j t, Measurable (B j t)}
-    (h : IsBrownianFamily B (jointNatFiltration hBm) μ)
-    (hBc : ∀ j ω, Continuous fun t ↦ B j t ω) (T : ℝ≥0) : HasPredictableRepresentation h T := by
-  intro F hF hFm
-  obtain ⟨φ, hφ, -⟩ := existsUnique_sum_itoIntegral_representation h hBc T (hF.toLp F)
-    (hFm.aestronglyMeasurable.congr hF.coeFn_toLp.symm)
-  exact ⟨fun _ ↦ ∫ x, hF.toLp F x ∂μ, φ, stronglyMeasurable_const, hF.coeFn_toLp.symm.trans hφ⟩
-
-/-- The representation property survives when the null sets are added to the filtration. -/
-theorem HasPredictableRepresentation.nullAugmentation (h : HasPredictableRepresentation hB T) :
-    HasPredictableRepresentation hB.nullAugmentation T := by
-  intro F hF hFm
-  have hle (t : ℝ≥0) : ℱ t ≤ ItoLocalMartingale.nullAugmentation ℱ μ t := le_sup_left
-  have hFi : Integrable F μ := hF.integrable one_le_two
-  have he : F =ᵐ[μ] μ[F | ℱ T] := by
-    have h1 := condExp_of_stronglyMeasurable
-      ((ItoLocalMartingale.nullAugmentation ℱ μ).le T) hFm hFi
-    exact (Eq.eventuallyEq h1.symm).trans (condExp_sup_nulls (ℱ.le T) hFi)
-  obtain ⟨x, φ, hx, hφ⟩ := h _ ((memLp_congr_ae he).1 hF) stronglyMeasurable_condExp
-  refine ⟨x, fun j ↦ CommonLift.lpLift hle T (φ j), hx.mono (hle 0), ?_⟩
-  simp only [fun j ↦ CommonLift.integral_commutes hle (hB.filtered j)
-    (hB.nullAugmentation.filtered j) T (φ j)]
-  exact he.trans hφ
 
 /-! ### Solutions -/
 
@@ -939,7 +842,7 @@ private lemma exists_isBSDESolution_const (hrep : HasPredictableRepresentation h
     filter_upwards [hvle i] with ω hω using pow_le_pow_left₀ zero_le hω 2
   choose x η hx hη using fun i ↦ hrep _ (hFL i) ((hF i).add (hvT i))
   choose σ hσ hσT hσ2 using fun i j ↦
-    exists_localItoMod_eq_itoIntegralCLMT h0 (hB.filtered j) (hBc j) (η i j)
+    exists_localItoMod_eq_itoIntegralCLM h0 (hB.filtered j) (hBc j) (η i j)
   -- the solution, first without a continuous version
   let X (i : ι) (t : ℝ≥0) (ω : Ω) : ℝ := x i ω - driftPath (v i) t ω
     + ∑ j, localItoMod (hB.filtered j) (hσ i j) t ω
@@ -956,7 +859,7 @@ private lemma exists_isBSDESolution_const (hrep : HasPredictableRepresentation h
       fun j ↦ ae_of_all _ fun ω ↦ ae_of_all _ fun s ↦ rfl
   have hXT (i : ι) : ∀ᵐ ω ∂μ, Y₀ i T ω = ξ ω i := by
     filter_upwards [hη i, hFe i, ae_all_iff.2 (hσT i),
-      Lp.coeFn_finsetSum Finset.univ fun j ↦ itoIntegralCLMT (hB.filtered j) T (η i j), hYe i]
+      Lp.coeFn_finsetSum Finset.univ fun j ↦ itoIntegralCLM (hB.filtered j) T (η i j), hYe i]
       with ω h1 h2 h3 h4 h5
     rw [h5 T le_rfl]
     simp only [X, h3]
@@ -1030,8 +933,6 @@ private lemma lintegral_sq_lintegral_le {F : Type*} [SeminormedAddCommGroup F] {
     {g : ℝ≥0 → Ω → F} (u : Lp E 2 (trimMeasureT (μ := μ) T ℱ))
     (h : ∀ᵐ ω ∂μ, ∀ᵐ t ∂timeMeasureT T, ‖g t ω‖ₑ ≤ c * ‖u (t, ω)‖ₑ) :
     ∫⁻ ω, (∫⁻ t in Ioc 0 T, ‖g t ω‖ₑ ∂timeMeasure) ^ 2 ∂μ ≤ (T * c ^ 2 : ℝ≥0) * ‖u‖ₑ ^ 2 := by
-  have hum (ω : Ω) : Measurable fun s ↦ ‖u (s, ω)‖ₑ :=
-    ((Lp.stronglyMeasurable u).mono ℱ.predictable_le_prod).eNorm.comp measurable_prodMk_right
   rw [enorm_sq_eq_lintegral u, ← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
   refine lintegral_mono_ae ?_
   filter_upwards [h] with ω hω
@@ -1041,7 +942,7 @@ private lemma lintegral_sq_lintegral_le {F : Type*} [SeminormedAddCommGroup F] {
     _ ≤ c ^ 2 * (T * ∫⁻ t in Ioc 0 T, ‖u (t, ω)‖ₑ ^ 2 ∂timeMeasure) := by
       rw [lintegral_const_mul' _ _ ENNReal.coe_ne_top, mul_pow]
       gcongr
-      exact sq_setLIntegral_timeMeasure_le (hum ω)
+      exact sq_setLIntegral_timeMeasure_le
     _ = _ := by
       push_cast
       ring

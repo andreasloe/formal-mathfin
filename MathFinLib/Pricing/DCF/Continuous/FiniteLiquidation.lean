@@ -8,7 +8,6 @@ import TCFFromGains
 
 open MeasureTheory
 open scoped NNReal
-set_option maxHeartbeats 5000000
 noncomputable section
 namespace MathFinLib.DCF.ContinuousTCF
 
@@ -550,6 +549,7 @@ theorem finite_liquidation_from_gains
   exact finite_liquidation_common_market hQgain.ac V (L t) d k r b ht hd hb
     hP hQwealth p q hp hq hc hcut
 
+set_option maxHeartbeats 1000000 in
 /-- Nonnegative-time gains-to-liquidation theorem. The same Q is assumed to
 be an equivalent martingale measure for the discounted gains of both firms.
 The remaining P/Q reinvested-wealth martingales are explicit hypotheses; in
@@ -659,7 +659,7 @@ theorem finite_liquidation_from_gains_nnreal
   let bfun : ℝ → ℝ := fun _ => τ * r * l
   let pdisc : ℝ → Ω → ℝ := fun s ω => uplift (-kfun) (t : ℝ) s * p s ω
   let x : ℝ → Ω → ℝ := fun s ω =>
-    uplift (-rfun) 0 s * (d * V s.toNNReal ω)
+    uplift (-rfun) 0 (s.toNNReal : ℝ) * (d * V s.toNNReal ω)
   let v : ℝ≥0 → Ω → ℝ := fun s ω => uplift (-rfun) 0 (s : ℝ) * L s ω
   let qx : ℝ → Ω → ℝ := fun s ω =>
     uplift (-rfun) 0 (t : ℝ) * (d * q s ω)
@@ -673,9 +673,11 @@ theorem finite_liquidation_from_gains_nnreal
       Real.exp_add]
   have hqflow (s : ℝ) (hs : s ∈ Set.Icc (t : ℝ) (T : ℝ)) :
       qx s =ᵐ[Q] Q[x s | F t] := by
+    have hs0 : 0 ≤ s := t.coe_nonneg.trans hs.1
     have hx : x s = (uplift (-rfun) 0 s * d) • V s.toNNReal := by
       funext ω
       simp only [x, Pi.smul_apply, smul_eq_mul]
+      rw [Real.coe_toNNReal _ hs0]
       ring
     have hce : Q[x s | F t] =ᵐ[Q]
         fun ω => (uplift (-rfun) 0 s * d) • Q[V s.toNNReal | F t] ω := by
@@ -701,20 +703,11 @@ theorem finite_liquidation_from_gains_nnreal
       A_L s ω = ∫ z in (0 : ℝ)..(s : ℝ),
         x z ω + bfun z * v z.toNNReal ω := by
     intro s ω
-    rw [hA s ω]
-    apply intervalIntegral.integral_congr
-    intro z hz
-    simp only [x, v, bfun, rfun]
-    rw [Set.uIcc_of_le s.coe_nonneg] at hz
-    rw [Real.coe_toNNReal _ hz.1]
+    exact hA s ω
   have hpath' : ∀ ω, IntervalIntegrable
       (fun z => x z ω + bfun z * v z.toNNReal ω) volume 0 (T : ℝ) := by
     intro ω
-    apply IntervalIntegrable.congr_ae (hpath ω)
-    filter_upwards [ae_restrict_mem measurableSet_uIoc] with z hz
-    rw [Set.uIoc_of_le T.coe_nonneg] at hz
-    simp only [x, v, bfun, rfun]
-    rw [Real.coe_toNNReal _ hz.1.le]
+    exact hpath ω
   have hs : ∀ s ∈ Set.Icc (t : ℝ) (T : ℝ),
       Integrable (x s) Q ∧ Integrable (v s.toNNReal) Q ∧
         qx s =ᵐ[Q] Q[x s | F t] ∧
@@ -722,8 +715,7 @@ theorem finite_liquidation_from_gains_nnreal
     intro s hs
     have hs0 : 0 ≤ s := t.coe_nonneg.trans hs.1
     have hxs : Integrable (x s) Q := by
-      simpa only [x, rfun, Real.coe_toNNReal _ hs0] using
-        (hintegrable s hs).1
+      exact (hintegrable s hs).1
     have hvs : Integrable (v s.toNNReal) Q := by
       simpa only [v, rfun, Real.coe_toNNReal _ hs0] using
         (hintegrable s hs).2
@@ -735,9 +727,13 @@ theorem finite_liquidation_from_gains_nnreal
       rw [hv]
       exact hy s hs
     exact ⟨hxs, hvs, hqflow s hs, hys⟩
-  have hcut₀ := MathFinLib.DCF.Continuous.tcf_from_gains
-    (t := t) (T := T) ht hQmarket.2 ha hi x qx y bfun continuous_const
-    hcont hA' hpath' hs hf
+  have hcut₀ : ∀ᵐ ω ∂Q,
+      v t ω = (∫ s in (t : ℝ)..(T : ℝ), uplift bfun (t : ℝ) s * qx s ω) +
+        uplift bfun (t : ℝ) (T : ℝ) * Q[v T | F t] ω :=
+    MathFinLib.DCF.Continuous.tcf_from_gains
+      (v := v) (A := A_L) (P := P) (Q := Q) (F := F)
+      (t := t) (T := T) ht hQmarket.2 ha hi x qx y bfun continuous_const
+      hcont hA' hpath' hs hf
   have hterminalCond :
       Q[v T | F t] =ᵐ[Q]
         fun ω => uplift (-rfun) 0 (T : ℝ) • Q[V T | F t] ω := by
@@ -806,7 +802,9 @@ theorem finite_liquidation_from_gains_nnreal
   have hprod (s : ℝ) :
       uplift bfun (t : ℝ) s * uplift (-kfun) (t : ℝ) s =
         Real.exp (-((μ + d) - τ * r * l) * (s - (t : ℝ))) := by
-    simp [uplift, intervalIntegral.integral_const, bfun, kfun]
+    simp only [uplift, bfun, kfun, unleveredCost, Pi.neg_apply,
+      intervalIntegral.integral_const, smul_eq_mul, ← Real.exp_add]
+    congr 1
     ring
   filter_upwards [hout] with ω ⟨hvalue, hpayout⟩
   refine ⟨hvalue, ?_⟩
@@ -823,15 +821,14 @@ theorem finite_liquidation_from_gains_nnreal
       _ = Real.exp (-((μ + d) - τ * r * l) * (s - (t : ℝ))) *
           (d * p s ω) := by rw [hprod s]
   · calc
-      uplift bfun (t : ℝ) (T : ℝ) * (dfun (T : ℝ) * pdisc (T : ℝ) ω) =
+      uplift bfun (t : ℝ) (T : ℝ) * pdisc (T : ℝ) ω =
           (uplift bfun (t : ℝ) (T : ℝ) *
-            uplift (-kfun) (t : ℝ) (T : ℝ)) * (d * p (T : ℝ) ω) := by
-              simp only [dfun, pdisc]
+            uplift (-kfun) (t : ℝ) (T : ℝ)) * p (T : ℝ) ω := by
+              simp only [pdisc]
               ring
       _ = Real.exp (-((μ + d) - τ * r * l) * ((T : ℝ) - (t : ℝ))) *
           p (T : ℝ) ω := by
             rw [hprod (T : ℝ)]
-            ring
 
 #print axioms MathFinLib.DCF.ContinuousTCF.finite_liquidation_from_gains
 #print axioms MathFinLib.DCF.ContinuousTCF.discounted_price_nnreal

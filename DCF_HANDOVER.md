@@ -3444,3 +3444,242 @@ Any future implementation must start with the smallest fixed-date conditional
 WACC result. It must not begin with conditional payout Fubini, Itô calculus,
 simultaneous proportionality, levered dynamics, TCF/APV/FTE or time-dependent
 extensions.
+
+## 32. Definitive WACC research scope
+
+This section supersedes all earlier scopes where they conflict. The research
+objective is solely the finite-horizon, constant-coefficient GBM WACC
+valuation. No other valuation approach is authorized.
+
+### 32.1 Target valuation
+
+For fixed real valuation date `t` and finite horizon `T`,
+
+\[
+V_t^L=
+\int_t^T e^{-(k^U-\tau rl)(s-t)}E_t^P[X_s]\,ds
++e^{-(k^U-\tau rl)(T-t)}E_t^P[H],
+\]
+
+with
+
+\[
+k^U=\mu+d,\qquad k^{WACC}=\mu+d-\tau rl.
+\]
+
+The result must be a fixed-date conditional valuation formula. It does not
+require an interpretation of \(k^{WACC}\) as a weighted average of equity
+and debt costs.
+
+### 32.2 Relevant theorem
+
+The principal existing theorem is
+`finite_liquidation_from_gains_nnreal` in
+`MathFinLib/Pricing/DCF/Continuous/FiniteLiquidation.lean:1045`.
+
+It takes:
+
+```lean
+(V L A_U A_L : ℝ≥0 → Ω → ℝ) (μ d r τ l : ℝ)
+{t T : ℝ≥0} (ht : t ≤ T)
+```
+
+and assumes:
+
+- a common `IsEMM F P` for the unlevered and levered discounted gains;
+- an explicit cumulative unlevered payout representation `A_U`;
+- unlevered value/payout adaptedness and integrability;
+- pathwise interval integrability of unlevered payouts;
+- interval payout integrability under `Q`;
+- conditional payout Fubini;
+- continuous versions of fixed-date unlevered conditional means;
+- levered cumulative-payout representation and regularity;
+- fixed-date conditional-price versions;
+- continuity of those conditional versions;
+- terminal equality `L T =ᵐ[Q] V T`;
+- P/Q reinvested-wealth premises used in the proof.
+
+Its conclusion for the specified fixed valuation date is the finite-life
+constant-coefficient levered-price valuation with discount factor
+
+\[
+e^{-((\mu+d)-\tau rl)(s-t)}
+\]
+
+and also expresses the payout integral in terms of the fixed-date conditional
+versions.
+
+The existing result is therefore already close to the desired WACC theorem.
+It has not been reduced to the smallest concise GBM-only theorem.
+
+### 32.3 Economic assumptions
+
+Economic assumptions include:
+
+- the finite horizon \(T\);
+- constant unlevered drift \(\mu\), payout yield \(d\), risk-free rate \(r\),
+  tax rate \(\tau\), and debt ratio \(l\);
+- the explicit GBM law of the unlevered value;
+- the common equivalent martingale measure for both firms’ discounted gains;
+- the cumulative levered tax/payout representation;
+- the common pre-distribution terminal payment \(L_T=V_T^U\);
+- the P-side reinvested-wealth martingale when it is used as a market
+  assumption rather than derived;
+- the no-additional-proportionality/no-simultaneous-path-position scope.
+
+The common EMM remains an economic market assumption. The value of the
+discounted final payment and operating payout are economic interpretation,
+not regularity assumptions.
+
+### 32.4 Mathematical regularity conditions
+
+Mathematical regularity conditions include:
+
+- measurable sections and adapted processes;
+- continuous Brownian paths in the explicit GBM specialization;
+- joint measurability of the payout process;
+- interval integrability and finite product integrability;
+- integrability of cumulative payouts;
+- terminal measurability;
+- measurable/continuous versions of conditional expectations;
+- conditional Fubini;
+- equivalence/absolute continuity between P and Q;
+- finite-horizon stopping and cutoff conventions.
+
+No positivity of the initial firm value is needed.
+
+### 32.5 Derivable from the GBM model
+
+The following properties are already formalized or are mechanically derivable
+from the explicit GBM model:
+
+- `gbmValue` is continuous pathwise when the Brownian process has continuous
+  paths;
+- payout paths are continuous and interval-integrable;
+- cumulative discounted payouts are adapted;
+- the signed-GBM absolute moment
+  \[
+  E^Q|V_s^U|=|V_0^U|e^{(r-d)s};
+  \]
+- finite-horizon product integrability of payouts;
+- P-side constant-coefficient reinvested-wealth martingale;
+- fixed-date P and Q reinvested-wealth/discounted-value conditional identities;
+- `discounted_price_nnreal`;
+- `gbmValue_discounted_price`.
+
+The common EMM, terminal-payment interpretation, and levered cumulative
+payout representation are not consequences of the GBM law alone.
+
+### 32.6 Conditional payout identities
+
+The theorem has two distinct conditional-payout roles:
+
+1. **Valuation regularity**
+
+   The right-side value integral and conditional expected flows require a
+   conditional integration identity for the unlevered payout. This must be
+   stated or derived as part of the concrete valuation specialization.
+
+2. **EMM construction**
+
+   The `hQconditionalFubini` hypothesis in
+   `finite_liquidation_from_gains_nnreal` is used to derive the unlevered
+   reinvested-wealth martingale from the unlevered gains EMM. It belongs to
+   construction of the equivalent-measure bridge, not to the elementary
+   fixed-date `discounted_price_nnreal` declaration.
+
+The existing payout-flow hypothesis
+`hQflowCond` in `gbmValue_discounted_gains_isEMM_Q_nonneg` is correspondingly
+an EMM-construction regularity premise.
+
+For a concise final valuation theorem, a reasonable architecture is:
+
+- keep the common gains EMM as a market assumption;
+- accept or directly derive the reinvested-wealth martingales;
+- state only valuation regularity needed to form and exchange conditional
+  expected payouts;
+- avoid re-proving the explicit unlevered gains EMM construction.
+
+Conditional-payout Fubini may remain an independent regularity hypothesis
+until it is derived from the explicit GBM model.
+
+### 32.7 Concise final theorem
+
+A concrete final theorem should specialize
+`finite_liquidation_from_gains_nnreal` to
+
+\[
+d(s)=d,\quad
+r(s)=r,\quad
+\tau(s)=\tau,\quad
+l(s)=l,\quad
+b(s)=\tau rl,
+\]
+
+and conclude:
+
+\[
+L_t=
+\int_t^T
+e^{-(\mu+d-\tau rl)(s-t)}
+(d\,V_s^U)\,ds
++e^{-(\mu+d-\tau rl)(T-t)}H
+\]
+
+or, as an expected conditional-value form,
+
+\[
+V_t^L=
+\int_t^T
+e^{-(\mu+d-\tau rl)(s-t)}
+E_t^P[X_s]\,ds
++e^{-(\mu+d-\tau rl)(T-t)}E_t^P[H].
+\]
+
+The first statement should use the existing cumulative-payout representation
+and terminal equality. The second statement should use existing
+`discounted_price_nnreal`/`gbmValue_discounted_price` conditional-value
+identities for the concrete GBM process.
+
+### 32.8 Verification status
+
+- Last successful DCF verification: commit
+  `e1e33dbe9bc8ffdd182974e82aa18b806367fc89`, workflow
+  `51774793727`; all 74 historical axiom reports used only
+  `propext`, `Classical.choice`, and `Quot.sound`.
+- Upstream-compatible branch verification: commit
+  `74d841375e0729437f402851954f993d33b3b112`, workflow
+  `51790462552`, all eight continuous DCF modules succeeded.
+- Previous failed compatibility run: `51786273666`.
+- Prior conditional-mean implementation attempts: `51793402295`,
+  `51795795634`, `51796815951`, and `51798822497`.
+- The conditional-mean attempts are unsuccessful and preserved in this
+  handover; no such declaration is in the current source.
+- No source or workflow verification was performed for the revised WACC scope.
+
+### 32.9 Documentation consolidation
+
+The remaining documentation work is:
+
+1. update `README.md` to present the finite-horizon constant-coefficient
+   WACC formula and distinguish it from TCF/APV/FTE;
+2. update `PR_DRAFT.md` to mark the WACC-first objective, verified state,
+   remaining regularity assumptions and explicit deferrals;
+3. preserve attribution and the existing discrete-time DCF documentation;
+4. do not claim a theorem is established until its Lean module compiles and
+   the axiom report excludes `sorryAx`.
+
+### 32.10 Definitive excluded work
+
+Excluded:
+
+- weighted-average interpretation;
+- levered equity cost declarations;
+- simultaneous proportionality;
+- levered path continuity/process dynamics;
+- Itô decomposition;
+- explicit unlevered/leverage EMM construction;
+- separate TCF, APV and FTE approaches;
+- time-dependent coefficients;
+- infinite horizons;
+- further generalizations.

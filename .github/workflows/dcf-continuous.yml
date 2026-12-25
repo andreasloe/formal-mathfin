@@ -25,7 +25,7 @@ jobs:
           lint: "false"
           use-mathlib-cache: "true"
       - name: Build pricing imports
-        run: lake build MathFinLib.Pricing.ContinuousMarket MathFinLib.Init MathFinLib.Pricing.FTAP.ContinuousFTAP MathFinLib.Pricing.Girsanov MathFinLib.Probability.Brownian.Ito.ItoFormulaGBM
+        run: lake build MathFinLib.Pricing.ContinuousMarket MathFinLib.Init MathFinLib.Pricing.FTAP.ContinuousFTAP MathFinLib.Pricing.Girsanov
       - name: Check eight research files and their axiom reports
         shell: bash
         run: |

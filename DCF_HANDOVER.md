@@ -1365,3 +1365,66 @@ implemented here. Last successful verification remains `e1e33dbe9`
   standalone P-side Itô identity by migrating it to
   `ito_formula_brownian_itoProcessCLM`, or remove that unused declaration
   and its obsolete dependency as part of a narrowly scoped CI repair.
+
+## 19. Work package 0c — Restore DCF compilation
+
+### 19.1 Complete preserved statement and proof of `gbmValue_relative_drift`
+
+The isolated declaration and proof below are preserved verbatim before its
+temporary removal from active Lean source.
+
+The original `ConstantCoefficientP.lean` imports included:
+
+```lean
+import FiniteLiquidation
+import MathFinLib.Pricing.FTAP.ContinuousFTAP
+import MathFinLib.Pricing.Girsanov
+import MathFinLib.Probability.Brownian.Ito.ItoFormulaGBM
+```
+
+The complete declaration and proof were:
+
+```lean
+/-- `μ` is the relative drift of `gbmValue`: by `ito_formula_gbm`,
+`dV = σ V dB + μ V dt` on `[0, T]`, with `V` the ex-dividend value. -/
+theorem gbmValue_relative_drift {Ω : Type*} {m : MeasurableSpace Ω} {P : Measure Ω}
+    [IsProbabilityMeasure P] {X : ℝ≥0 → Ω → ℝ} (hX : IsPreBrownianReal X P)
+    (hXmeas : ∀ t, Measurable (X t)) (hXcont : ∀ ω, Continuous fun s : ℝ≥0 ↦ X s ω)
+    (T : ℝ≥0) (V₀ μ σ : ℝ) :
+    ∃ gfx : Lp ℝ 2 (trimMeasureT (μ := P) T (natFiltration hXmeas)),
+      (⇑gfx =ᵐ[trimMeasureT (μ := P) T (natFiltration hXmeas)] fun z ↦
+        σ * gbmValue V₀ μ σ X z.1 z.2) ∧
+      (fun ω ↦ gbmValue V₀ μ σ X T ω - gbmValue V₀ μ σ X 0 ω) =ᵐ[P]
+        (fun ω ↦ (itoIntegralCLM hX T hXmeas gfx) ω +
+          ∫ s in Set.Ioc 0 T, μ * gbmValue V₀ μ σ X s ω
+            ∂ItoIntegralL2.timeMeasure) := by
+  obtain ⟨gfx, hname, hito⟩ := ito_formula_gbm hX hXmeas hXcont T V₀ μ σ
+  refine ⟨gfx, ?_, ?_⟩
+  · simpa only [gbmValue] using hname
+  · simpa [gbmValue, gbmValue_zero] using hito
+```
+
+The proposed future migration remains:
+
+- replace `ItoFormulaGBM` with
+  `MathFinLib.Probability.Brownian.Ito.Filtered.LocalItoFormulaScalar`;
+- instantiate `ito_formula_brownian_itoProcessCLM` with
+  `f(t,x)=V₀ exp((μ-σ²/2)t+σx)`;
+- verify the finite-horizon exponential-growth bound and the
+  `MemLp 2`/`itoIntegralCLMT` bridge;
+- restore this declaration only in a future separate implementation package.
+
+No migration or other Lean proof is performed in work package 0c.
+
+### 19.2 Implemented compatibility changes
+
+- Removed `import MathFinLib.Probability.Brownian.Ito.ItoFormulaGBM` from
+  `MathFinLib/Pricing/DCF/Continuous/ConstantCoefficientP.lean`.
+- Removed only `gbmValue_relative_drift` and its `#print axioms` entry.
+  No other Lean declaration was changed.
+- Removed the deleted `ItoFormulaGBM` target from the
+  `Build pricing imports` step of
+  `.github/workflows/dcf-continuous.yml`.
+- The complete removed declaration and proof are preserved in Section 19.1.
+- The workflow is expected to compile the eight continuous DCF files once
+  pushed. Verification status is pending until a workflow run completes.

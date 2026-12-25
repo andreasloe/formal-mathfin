@@ -6,7 +6,6 @@ Authors: Andreas Löffler
 import FiniteLiquidation
 import MathFinLib.Pricing.FTAP.ContinuousFTAP
 import MathFinLib.Pricing.Girsanov
-import MathFinLib.Probability.Brownian.Ito.ItoFormulaGBM
 
 /-!
 # Constant-coefficient P-side reinvested-wealth martingale
@@ -653,24 +652,6 @@ theorem gbmValue_discounted_gains_isEMM_Q_of_continuous_paths
   exact gbmValue_discounted_gains_isEMM_Q_nonneg V₀ μ σ d r hσ T Q hQ A
     hAform hAadapt hAint hQflowPath hQflowInt hQflowCond
 
-/-- `μ` is the relative drift of `gbmValue`: by `ito_formula_gbm`,
-`dV = σ V dB + μ V dt` on `[0, T]`, with `V` the ex-dividend value. -/
-theorem gbmValue_relative_drift {Ω : Type*} {m : MeasurableSpace Ω} {P : Measure Ω}
-    [IsProbabilityMeasure P] {X : ℝ≥0 → Ω → ℝ} (hX : IsPreBrownianReal X P)
-    (hXmeas : ∀ t, Measurable (X t)) (hXcont : ∀ ω, Continuous fun s : ℝ≥0 ↦ X s ω)
-    (T : ℝ≥0) (V₀ μ σ : ℝ) :
-    ∃ gfx : Lp ℝ 2 (trimMeasureT (μ := P) T (natFiltration hXmeas)),
-      (⇑gfx =ᵐ[trimMeasureT (μ := P) T (natFiltration hXmeas)] fun z ↦
-        σ * gbmValue V₀ μ σ X z.1 z.2) ∧
-      (fun ω ↦ gbmValue V₀ μ σ X T ω - gbmValue V₀ μ σ X 0 ω) =ᵐ[P]
-        (fun ω ↦ (itoIntegralCLM hX T hXmeas gfx) ω +
-          ∫ s in Set.Ioc 0 T, μ * gbmValue V₀ μ σ X s ω
-            ∂ItoIntegralL2.timeMeasure) := by
-  obtain ⟨gfx, hname, hito⟩ := ito_formula_gbm hX hXmeas hXcont T V₀ μ σ
-  refine ⟨gfx, ?_, ?_⟩
-  · simpa only [gbmValue] using hname
-  · simpa [gbmValue, gbmValue_zero] using hito
-
 /-- Bridge to `discounted_price`: the existing theorem applies to the
 constant-coefficient Brownian value, with the martingale premise derived. -/
 theorem gbmValue_discounted_price {Ω : Type*} {m : MeasurableSpace Ω} {P : Measure Ω}
@@ -701,5 +682,4 @@ end MathFinLib.DCF.ContinuousTCF
 #print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_abs_moment_Q_nonneg
 #print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_discounted_gains_isEMM_Q_nonneg
 #print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_discounted_gains_isEMM_Q_of_continuous_paths
-#print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_relative_drift
 #print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_discounted_price

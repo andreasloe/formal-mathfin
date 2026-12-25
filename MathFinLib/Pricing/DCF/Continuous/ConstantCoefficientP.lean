@@ -240,6 +240,47 @@ theorem gbmValue_flow_integrable_of_martingale {Ω : Type*} {m : MeasurableSpace
   simp_rw [intervalIntegral.integral_of_le (NNReal.coe_le_coe.mpr hsu)]
   exact hi
 
+/-- The expected absolute discounted payout has a finite deterministic
+integral, including when the initial value is negative. -/
+theorem gbmValue_flow_abs_integral {Ω : Type*} {m : MeasurableSpace Ω}
+    {Q : Measure Ω} [IsProbabilityMeasure Q] {F : Filtration ℝ≥0 m}
+    {X : ℝ≥0 → Ω → ℝ} (V₀ μ σ d r : ℝ) (T : ℝ≥0)
+    (hXm : ∀ t, Measurable (X t))
+    (hXc : ∀ ω, Continuous fun t => X t ω)
+    (hX0 : ∀ᵐ ω ∂Q, X 0 ω = 0)
+    (hM : Martingale (fun u : ℝ≥0 => fun ω =>
+      Real.exp (-(r - d) * ((min u T : ℝ≥0) : ℝ)) *
+        gbmValue 1 μ σ X (min u T) ω) F Q) :
+    (∫ ω, (∫ z in (0 : ℝ)..(T : ℝ),
+      |Real.exp (-r * z) * (d * gbmValue V₀ μ σ X z.toNNReal ω)|) ∂Q) =
+    |d| * |V₀| * ∫ z in (0 : ℝ)..(T : ℝ), Real.exp (-d * z) := by
+  have hVint : ∀ v ≤ T, Integrable (gbmValue V₀ μ σ X v) Q :=
+    fun _ hv => gbmValue_integrable_of_martingale V₀ μ σ (r - d) hv hM
+  have hMom : ∀ v ≤ T, (∫ ω, |gbmValue V₀ μ σ X v ω| ∂Q) =
+      |V₀| * Real.exp ((r - d) * (v : ℝ)) :=
+    fun _ hv => gbmValue_abs_moment_of_martingale V₀ μ σ (r - d) hv hX0 hM
+  have hp := gbmValue_flow_integrable_prod V₀ μ σ d r (s := 0)
+    le_rfl hXm hXc hVint hMom
+  simp only [NNReal.coe_zero] at hp
+  have hpabs : Integrable (fun z : Ω × ℝ =>
+      |Real.exp (-r * z.2) * (d * gbmValue V₀ μ σ X z.2.toNNReal z.1)|)
+      (Q.prod (volume.restrict (Set.Ioc (0 : ℝ) (T : ℝ)))) := by
+    simpa only [Real.norm_eq_abs] using hp.norm
+  simp only [intervalIntegral.integral_of_le T.coe_nonneg]
+  rw [integral_integral_swap hpabs]
+  have heq : ∀ᵐ z ∂volume.restrict (Set.Ioc (0 : ℝ) (T : ℝ)),
+      (∫ ω, |Real.exp (-r * z) * (d * gbmValue V₀ μ σ X z.toNNReal ω)| ∂Q) =
+      |d| * |V₀| * Real.exp (-d * z) := by
+    filter_upwards [ae_restrict_mem measurableSet_Ioc] with z hz
+    have hz0 : 0 ≤ z := le_of_lt hz.1
+    have hzT : z.toNNReal ≤ T := Real.toNNReal_le_iff_le_coe.mpr hz.2
+    have hzreal : (z.toNNReal : ℝ) = z := Real.coe_toNNReal z hz0
+    simp_rw [abs_mul, abs_of_pos (Real.exp_pos _), ← mul_assoc]
+    rw [integral_const_mul, hMom z.toNNReal hzT, hzreal]
+    rw [show -d * z = -r * z + (r - d) * z by ring, Real.exp_add]
+    ring
+  rw [integral_congr_ae heq, integral_const_mul]
+
 theorem gbmValue_zero {Ω : Type*} (V₀ μ σ : ℝ) (X : ℝ≥0 → Ω → ℝ) (ω : Ω) :
     gbmValue V₀ μ σ X 0 ω = V₀ * Real.exp (σ * X 0 ω) := by
   simp [gbmValue]
@@ -654,6 +695,7 @@ end MathFinLib.DCF.ContinuousTCF
 #print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_integrable_of_martingale
 #print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_flow_integrable_prod
 #print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_flow_integrable_of_martingale
+#print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_flow_abs_integral
 #print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_reinvested_martingale
 #print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_reinvested_martingale_Q_nonneg
 #print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_abs_moment_Q_nonneg

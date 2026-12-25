@@ -636,9 +636,12 @@ $E^Q|V_s|=|V_0|e^{\rho s}$ for $s\le T$, for arbitrary signed $V_0$, given
 the unit-initial-value discounted martingale and $X_0=0$ Q-almost surely.
 `gbmValue_abs_moment_Q_nonneg` applies it to the Girsanov-constructed Q.
 `gbmValue_flow_integrable_prod` establishes finite-horizon product
-integrability, using the pointwise absolute moment. Deriving conditional
-Fubini and the conditional flow identity remains open. The latest proof
-arguments have been checked locally only in an isolated harness;
+integrability, using the pointwise absolute moment. Under the same unit-value
+martingale hypothesis, `gbmValue_flow_abs_integral` states
+$E^Q[\int_0^T |e^{-rs}dV_s|\,ds]
+=|d||V_0|\int_0^T e^{-ds}\,ds$.
+Deriving conditional Fubini and the conditional flow identity remains open.
+The latest proof arguments have been checked locally only in an isolated harness;
 full-module CI is pending.
 
 **Nonnegative-time interface.**

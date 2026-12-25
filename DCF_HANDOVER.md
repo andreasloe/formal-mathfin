@@ -2677,6 +2677,24 @@ was restored exactly to `c210dd2800499f771a6f91dbdfcbed2bdda7700e`:
 The remaining mathematical identity is still exactly
 `E_t^Q[V_s]=exp((r-d)(s-t))V_t`.
 
+## 28. Work package 3b.1 — Targeted repair
+
+The source edit on this work package recovers the second-attempt theorem block
+and addresses only the concrete normalization and duplicate-entry issues:
+
+```lean
+have hexp : Real.exp (ρ * (u : ℝ)) *
+    Real.exp (-ρ * (u : ℝ)) = 1 := by
+  rw [← Real.exp_add, show ρ * (u : ℝ) + -ρ * (u : ℝ) = 0 by ring,
+    Real.exp_zero]
+```
+
+The file now contains exactly one declaration and exactly one
+`#print axioms` entry for `gbmValue_conditional_mean_Q_nonneg`.
+
+The source diff is restricted to this theorem and its single axiom-report
+entry. No payout-flow wrapper or gains-EMM theorem was changed.
+
 ## 25. Work package 3b.1 — Correct fixed-date conditional mean
 
 ### 25.1 Diagnosis

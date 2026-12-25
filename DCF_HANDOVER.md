@@ -1525,3 +1525,501 @@ Verification failure is therefore beyond the isolated Itô declaration:
 Lean APIs and imports. Per work package 0c, no further source changes or
 migrations were attempted. No pull request was opened and no conditional
 payout-flow proof was started.
+
+## 20. Work package 1 — Continuation handover
+
+Repository for this handover:
+`https://github.com/andreasloe/formal-mathfin`
+
+Branch: `feat/dcf-continuous`. The following is for two independent
+continuation tasks. It does not authorize or propose source changes.
+
+### 20.1 A — Upstream compatibility handover
+
+#### 20.1.1 Exact workflow evidence
+
+- Workflow: `51786273666`
+- URL:
+  `https://github.com/andreasloe/formal-mathfin/actions/runs/51786273666`
+- Job: `160097026694`
+- Commit checked: `79e82b15bba03a867581fc4d972654c4ccbd2b90`
+- Result: failure in `Check eight research files and their axiom reports`.
+- The `Build pricing imports` step succeeded.
+- Seven files before `ConstantCoefficientP` compiled; `ConstantCoefficientP`
+  is the remaining failure.
+
+#### 20.1.2 Primary versus cascading errors
+
+Primary/independent-looking upstream compatibility errors:
+
+```text
+ConstantCoefficientP.lean:26:37:
+  unknown namespace `MathFinLib.ItoIntegralCLM`
+
+ConstantCoefficientP.lean:77:13:
+  unknown identifier `measurable_uncurry_of_continuous_of_measurable`
+
+ConstantCoefficientP.lean:85:
+  unknown identifier `Filtration`
+
+ConstantCoefficientP.lean:86:
+  unknown identifier `StronglyAdapted`
+
+ConstantCoefficientP.lean:103:
+  unknown identifier `volume.restrict`
+```
+
+The first error is definitive: the file opens the removed
+`MathFinLib.ItoIntegralCLM` namespace. On authoritative upstream
+`01eb42bab7bf56bebcf56877094f72120dc58a34`,
+`itoIntegralCLM` is declared in
+`MathFinLib.FilteredIto.CommonIntegral`:
+
+```lean
+namespace MathFinLib.FilteredIto.CommonIntegral
+
+def itoIntegralCLM (hB : IsFilteredPreBrownian B ℱ μ) (T : ℝ≥0) :
+    Lp ℝ 2 (trimMeasureT (μ := μ) T ℱ) →ₗ[ℝ] Lp ℝ 2 μ
+```
+
+Its source path is
+`MathFinLib/Probability/Brownian/Ito/Filtered/CommonIntegral.lean:166`.
+Known upstream usage is:
+
+```lean
+open MathFinLib.FilteredIto.CommonIntegral (itoIntegralCLM)
+```
+
+The `measurable_uncurry_of_continuous_of_measurable` identifier still exists
+on authoritative upstream and in Mathlib. Its exact Mathlib declaration is:
+
+```lean
+theorem measurable_uncurry_of_continuous_of_measurable
+    {α β ι : Type*} [TopologicalSpace ι]
+    [MetrizableSpace ι] [MeasurableSpace ι]
+    [SecondCountableTopology ι] [OpensMeasurableSpace ι]
+    {mβ : MeasurableSpace β} [TopologicalSpace β]
+    [PseudoMetrizableSpace β] [BorelSpace β]
+    {m : MeasurableSpace α} {u : ι → α → β}
+    (hu_cont : ∀ x, Continuous fun i => u i x)
+    (h : ∀ i, Measurable (u i)) :
+    Measurable (Function.uncurry u)
+```
+
+Its source is
+`Mathlib/MeasureTheory/Function/StronglyMeasurable/Basic.lean:1276`.
+It is still used directly in many authoritative-upstream files, so this is
+an import/exposure issue in `ConstantCoefficientP.lean`, not evidence that
+the declaration was removed.
+
+`Filtration` and `StronglyAdapted` remain in the upstream Brownian/Mathlib
+infrastructure. `volume.restrict` remains valid. The source file's
+effective imports no longer expose these names. Potential replacement imports
+include `import Mathlib` or narrower imports already used throughout the
+upstream Brownian modules. Known relevant modules are:
+
+- `MathFinLib.Probability.Brownian.Ito.IntegralBase`
+  exports `natFiltration`, `stronglyAdapted_natFiltration`, and
+  `isFilteredPreBrownian_natFiltration`;
+- `MathFinLib.Probability.Brownian.Ito.Filtered.CommonPredictable`
+  exports `trimMeasureT`;
+- `MathFinLib.Probability.Brownian.Ito.Filtered.CommonIntegral`
+  exports `itoIntegralCLM`;
+- `MathFinLib.Probability.Brownian.Ito.Filtered` modules export
+  `Filtration`/`StronglyAdapted` infrastructure through their imports.
+
+The exact authoritative declarations are:
+
+```lean
+noncomputable abbrev natFiltration
+    (hBmeas : ∀ t, Measurable (B t)) : Filtration ℝ≥0 mΩ :=
+  Filtration.natural B (fun t ↦ (hBmeas t).stronglyMeasurable)
+
+theorem stronglyAdapted_natFiltration
+    (hBmeas : ∀ t, Measurable (B t)) :
+    StronglyAdapted (natFiltration hBmeas) B :=
+  Filtration.stronglyAdapted_natural _
+```
+
+Source:
+`MathFinLib/Probability/Brownian/Ito/IntegralBase.lean:80–91`.
+
+Likely cascading errors:
+
+```text
+ConstantCoefficientP.lean:41:7: unsolved goals
+```
+
+This is a proof at `uplift_neg_cost_div`, not necessarily an API name change.
+It may reflect a broken import context or a changed Mathlib theorem; it is
+not known to be the primary upstream-migration failure.
+
+```text
+invalid binder annotation, type is not a class instance
+unknown constant ... declarations inaccessible
+unknown identifier `volume.restrict`
+```
+
+These are cascading consequences of unresolved namespace/import inference
+from lines 26, 77, 85, 86 and 103.
+
+The first four declarations reached by the partially elaborated file report:
+
+```text
+uplift_neg_cost_div
+  [propext, sorryAx, Classical.choice, Quot.sound]
+gbmValue_flow_path
+  [propext, sorryAx, Classical.choice, Quot.sound]
+gbmValue_flow_joint
+  [propext, sorryAx, Classical.choice, Quot.sound]
+gbmValue_payments_adapted
+  [propext, sorryAx, Classical.choice, Quot.sound]
+```
+
+These axiom reports are not evidence of verified Lean declarations; they
+are produced after failed elaboration and include `sorryAx`.
+
+#### 20.1.3 Affected imports and declarations
+
+Original `ConstantCoefficientP.lean` imports, before work package 0c:
+
+```lean
+import FiniteLiquidation
+import MathFinLib.Pricing.FTAP.ContinuousFTAP
+import MathFinLib.Pricing.Girsanov
+import MathFinLib.Probability.Brownian.Ito.ItoFormulaGBM
+```
+
+Active imports after 0c:
+
+```lean
+import FiniteLiquidation
+import MathFinLib.Pricing.FTAP.ContinuousFTAP
+import MathFinLib.Pricing.Girsanov
+```
+
+The top opens in the active file remain:
+
+```lean
+open MathFinLib.ItoIntegralL2 (natFiltration)
+open MathFinLib.FilteredIto.CommonPredictable (trimMeasureT)
+open MeasureTheory ProbabilityTheory MathFinLib.ItoIntegralCLM
+open scoped NNReal
+```
+
+The broken open is specifically
+`open MeasureTheory ProbabilityTheory MathFinLib.ItoIntegralCLM`.
+Potential replacement opens:
+
+```lean
+open MathFinLib.ItoIntegralL2 (natFiltration)
+open MathFinLib.FilteredIto.CommonPredictable (trimMeasureT)
+open MeasureTheory ProbabilityTheory
+open MathFinLib.FilteredIto.CommonIntegral (itoIntegralCLM)
+open scoped NNReal
+```
+
+Affected declarations because they depend on the broken imports:
+
+- `uplift_neg_cost_div`
+- `uplift_neg_const`
+- `gbmValue`
+- `gbmValue_flow_path`
+- `gbmValue_flow_joint`
+- `gbmValue_payments_adapted`
+- `gbmValue_zero`
+- `gbmValue_reinvested_martingale`
+- `gbmValue_reinvested_martingale_Q_nonneg`
+- `gbmValue_abs_moment_Q_nonneg`
+- `gbmValue_discounted_gains_isEMM_Q_nonneg`
+- `gbmValue_discounted_gains_isEMM_Q_of_continuous_paths`
+- `gbmValue_discounted_price`
+- all axiom-report lines below the declaration area
+
+`gbmValue_relative_drift` was temporarily removed and is preserved in
+Sections 19.1 and 17.2. It is not the cause of workflow 51786273666.
+
+### 20.2 B — Outstanding conditional payout-flow proof
+
+#### 20.2.1 Complete Lean theorem statement
+
+The complete theorem is in
+`MathFinLib/Pricing/DCF/Continuous/ConstantCoefficientP.lean`,
+declaration
+`MathFinLib.DCF.ContinuousTCF.gbmValue_discounted_gains_isEMM_Q_nonneg`.
+
+```lean
+theorem gbmValue_discounted_gains_isEMM_Q_nonneg
+    {Ω : Type*} {m : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P]
+    {𝓕 : Filtration ℝ≥0 m} [SigmaFiniteFiltration P 𝓕]
+    {X : ℝ≥0 → Ω → ℝ} [IsFilteredPreBrownian X 𝓕 P]
+    (V₀ μ σ d r : ℝ) (hσ : σ ≠ 0) (T : ℝ≥0)
+    (Q : Measure Ω)
+    (hQ : Q = P.withDensity fun ω => ENNReal.ofReal
+      (Real.exp (-((μ - (r - d)) / σ) * X T ω -
+        ((μ - (r - d)) / σ) ^ 2 * (T : ℝ) / 2)))
+    (A : ℝ≥0 → Ω → ℝ)
+    (hAform : ∀ u ω, A u ω = ∫ z in (0 : ℝ)..(u : ℝ),
+      Real.exp (-r * z) * (d * gbmValue V₀ μ σ X z.toNNReal ω))
+    (hAadapt : ∀ s ≤ T, StronglyMeasurable[𝓕 s] (A s))
+    (hAint : ∀ s ≤ T, Integrable (A s) Q)
+    (hQflowPath : ∀ s u, s ≤ u → u ≤ T → ∀ ω,
+      IntervalIntegrable
+        (fun z => Real.exp (-r * z) *
+          (d * gbmValue V₀ μ σ X z.toNNReal ω)) volume (s : ℝ) (u : ℝ))
+    (hQflowInt : ∀ s u, s ≤ u → u ≤ T →
+      Integrable (fun ω => ∫ z in (s : ℝ)..(u : ℝ),
+        Real.exp (-r * z) * (d * gbmValue V₀ μ σ X z.toNNReal ω))
+        Q)
+    (hQflowCond : ∀ s u, s ≤ u → u ≤ T →
+      Q[(fun ω => ∫ z in (s : ℝ)..(u : ℝ),
+        Real.exp (-r * z) * (d * gbmValue V₀ μ σ X z.toNNReal ω)) | 𝓕 s] =ᵐ[Q]
+      fun ω => ∫ z in (s : ℝ)..(u : ℝ),
+        d * (Real.exp (-d * (z - (s : ℝ))) *
+          (Real.exp (-r * (s : ℝ)) * gbmValue V₀ μ σ X s ω))) :
+    IsEMM 𝓕 P
+      (fun u ω => Real.exp (-r * (u : ℝ)) * gbmValue V₀ μ σ X u ω + A u ω)
+      T Q := by
+```
+
+The continuous-path wrapper
+`gbmValue_discounted_gains_isEMM_Q_of_continuous_paths` retains
+`hQflowCond` as an explicit argument and derives only
+`hAadapt`, `hAint`, `hQflowPath`, and `hQflowInt` in the explicit GBM
+model.
+
+#### 20.2.2 Exact remaining mathematical hypothesis
+
+The remaining hypothesis is, for every `0 ≤ s ≤ u ≤ T`,
+
+\[
+\mathbb E^Q\!\left[
+\int_s^u e^{-rz}d\,V_z^U\,dz
+\mid\mathcal F_s\right]
+=
+\int_s^u d\,e^{-d(z-s)}e^{-rs}V_s^U\,dz
+\quad\text{Q-a.s.}
+\]
+
+Equivalently,
+
+\[
+\mathbb E^Q\!\left[
+\int_s^u e^{-rz}d\,V_z^U\,dz
+\mid\mathcal F_s\right]
+= d\,e^{-rs}V_s^U
+\int_s^u e^{-d(z-s)}dz.
+\]
+
+It is already the right shape if one uses the Q conditional mean
+
+\[
+\mathbb E^Q[V_z^U\mid\mathcal F_s]
+=e^{(r-d)(z-s)}V_s^U,
+\]
+
+because
+
+\[
+\mathbb E^Q[e^{-rz}dV_z^U\mid\mathcal F_s]
+=d e^{-rz}e^{(r-d)(z-s)}V_s^U
+=d e^{-d(z-s)}e^{-rs}V_s^U.
+\]
+
+This is conditional payout-flow identity, not merely fixed-value
+martingale theory.
+
+#### 20.2.3 Precise probability/time/measurability assumptions
+
+- Probability space: `(Ω, m)`, probability measures `P` and `Q`.
+- Filtration: `𝓕 : Filtration ℝ≥0 m`.
+- Brownian process:
+  `X : ℝ≥0 → Ω → ℝ`, `[IsFilteredPreBrownian X 𝓕 P]`.
+- `Q` is the Girsanov density at horizon `T`:
+  `P.withDensity exp(-((μ-(r-d))/σ) X_T - ((μ-(r-d))/σ)^2 T/2)`.
+- Nonnegative time for the value process:
+  `V u ω = gbmValue V₀ μ σ X u ω`,
+  with `u : ℝ≥0`.
+- Deterministic integration uses real times
+  `z : ℝ`, `s,u : ℝ≥0` with `z` viewed in real intervals.
+- The outstanding integral measure is Lebesgue volume on the real interval
+  `[s,u]`, represented in Lean as
+  `∫ z in (s : ℝ)..(u : ℝ), ... ∂volume`.
+- Cumulative payouts:
+  `A u ω = ∫ z in (0)..(u), e^{-rz} d V_{z.toNNReal} ω`.
+- Required adaptedness:
+  `∀ s ≤ T, StronglyMeasurable[𝓕 s] (A s)`.
+- Required integrability:
+  `∀ s ≤ T, Integrable (A s) Q`.
+- Required path interval integrability:
+  for all `s ≤ u ≤ T` and every `ω`,
+  `e^{-r·}dV_·^Uω` is interval-integrable on `[s,u]`.
+- Required interval integral integrability under `Q`.
+- Required conditional integration version of the Q conditional means.
+
+No pathwise positivity of `V₀` is assumed.
+
+#### 20.2.4 Established results that support the proof
+
+From `ConstantCoefficientP.lean`:
+
+- `gbmValue_reinvested_martingale_Q_nonneg`: constructed Q is a
+  reinvested-wealth martingale at the stopping horizon.
+- `gbmValue_abs_moment_Q_nonneg`: Q absolute moment formula
+  `∫ |gbmValue ... s| dQ = |V₀| exp((r-d)s)`.
+- `gbmValue_flow_path`: continuous paths imply interval integrability.
+- `gbmValue_payments_adapted`: adapted cumulative discounted payouts.
+- `gbmValue_flow_joint`: joint measurability of the discounted payout
+  process under measurable sections and continuous paths.
+- `gbmValue_flow_integrable_of_martingale` and related moment/flow
+  declarations: interval payout integrability under the relevant measure.
+- `gbmValue_reinvested_martingale`: P-side constant-coefficient result.
+- `gbmValue_reinvested_martingale_Q_nonneg`: source of
+  `𝔼_t^Q[V_u^U]=e^{(r-d)(u-t)}V_t^U`-style conditional behavior.
+
+From `FiniteLiquidation.lean`:
+
+- `discounted_gains_reinvested_martingale`
+  (`FiniteLiquidation.lean:319`);
+- `reinvested_martingale_discounted_gains_emm`
+  (`FiniteLiquidation.lean:384`);
+- `discounted_gains_reinvested_condExp`
+  (`FiniteLiquidation.lean:170` approximate), used to connect conditional
+  gains and reinvested wealth;
+- `stopped_discounted_gains_iff_reinvested_wealth`
+  (`FiniteLiquidation.lean:529` approximate), equivalent stopped-gains
+  and reinvested-wealth formulation;
+- `conditional_payment_integral` is not called by the GBM theorem directly;
+  it is the general conditional-Fubini wrapper available for the
+  remaining proof.
+
+From `ConditionalPayments.lean`:
+
+- `conditional_payment_integral`
+- `conditional_tcf_cutoff`
+- `conditional_tcf_paths`
+
+#### 20.2.5 Available conditional-Fubini declarations
+
+The project declaration
+`MathFinLib.DCF.Continuous.conditional_payment_integral` is at
+`MathFinLib/Pricing/DCF/Continuous/ConditionalPayments.lean`.
+Its exact signature is:
+
+```lean
+theorem conditional_payment_integral
+    {Ω : Type*} {I : MeasurableSpace Ω} [m : MeasurableSpace Ω]
+    {Q : Measure Ω} [IsProbabilityMeasure Q]
+    {ν : Measure ℝ} [IsFiniteMeasure ν] (hI : I ≤ m)
+    (x p : ℝ → Ω → ℝ)
+    (hs : ∀ᵐ s ∂ν, Integrable (x s) Q ∧ p s =ᵐ[Q] Q[x s | I])
+    (hx : Integrable (fun ω => ∫ s, x s ω ∂ν) Q)
+    (hp : Integrable (fun ω => ∫ s, p s ω ∂ν) Q)
+    (hm : AEStronglyMeasurable[I] (fun ω => ∫ s, p s ω ∂ν) Q)
+    (hprod : ∀ A, MeasurableSet[I] A →
+      Integrable (fun z : Ω × ℝ => x z.2 z.1) ((Q.restrict A).prod ν) ∧
+      Integrable (fun z : Ω × ℝ => p z.2 z.1) ((Q.restrict A).prod ν)) :
+    Q[(fun ω => ∫ s, x s ω ∂ν) | I] =ᵐ[Q] fun ω => ∫ s, p s ω ∂ν
+```
+
+It uses:
+
+```lean
+ae_eq_condExp_of_forall_setIntegral_eq
+integral_integral_swap
+integral_congr_ae
+ae_restrict_of_ae
+setIntegral_condExp
+```
+
+Exact Mathlib signatures in the installed dependency are:
+
+```lean
+theorem setIntegral_condExp
+    (hm : m ≤ m₀) [SigmaFinite (μ.trim hm)]
+    (hf : Integrable f μ) (hs : MeasurableSet[m] s) :
+    ∫ x in s, (μ[f | m]) x ∂μ = ∫ x in s, f x ∂μ
+
+theorem ae_eq_condExp_of_forall_setIntegral_eq
+    (hm : m ≤ m₀) [SigmaFinite (μ.trim hm)]
+    {f g : α → E} (hf : Integrable f μ)
+    (hg_int_finite : ∀ s, MeasurableSet[m] s → μ s < ∞ →
+      IntegrableOn g s μ)
+    (hg_eq : ∀ s : Set α, MeasurableSet[m] s → μ s < ∞ →
+      ∫ x in s, g x ∂μ = ∫ x in s, f x ∂μ)
+    (hgm : AEStronglyMeasurable[m] g μ) :
+    g =ᵐ[μ] μ[f | m]
+
+theorem integral_integral_swap
+    ⦃f : α → β → E⦄
+    (hf : Integrable (Function.uncurry f) (μ.prod ν)) :
+    ∫ x, ∫ y, f x y ∂ν ∂μ =
+      ∫ y, ∫ x, f x y ∂μ ∂ν
+
+theorem condExp_add
+    (hf : Integrable f μ) (hg : Integrable g μ)
+    (m : MeasurableSpace α) :
+    μ[f + g | m] =ᵐ[μ] μ[f | m] + μ[g | m]
+
+theorem condExp_smul
+    [NormedSpace 𝕜 E] (c : 𝕜) (f : α → E)
+    (m : MeasurableSpace α) :
+    μ[c • f | m] =ᵐ[μ] c • μ[f | m]
+```
+
+Relevant source paths:
+
+- `Mathlib/MeasureTheory/Function/ConditionalExpectation/Basic.lean`
+- `Mathlib/MeasureTheory/Integral/Prod.lean`
+- `MathFinLib/Pricing/DCF/Continuous/ConditionalPayments.lean`
+- `MathFinLib/Pricing/DCF/Continuous/FiniteLiquidation.lean`
+- `MathFinLib/Pricing/DCF/Continuous/ConstantCoefficientP.lean`
+
+#### 20.2.6 Mathematical obligation versus Lean difficulty
+
+Mathematical proof obligation:
+
+1. Establish the fixed-`s` conditional GBM identity
+   \[
+   \mathbb E^Q[V_z^U\mid\mathcal F_s]
+   =e^{(r-d)(z-s)}V_s^U
+   \]
+   for the relevant `z≥s≤T`, with a suitable measurable/continuous
+   conditional-expectation version.
+2. Multiply by `d e^{-rz}` and integrate in `z`.
+3. Apply conditional Fubini:
+   conditional expectation of the time integral equals the integral of
+   conditional expectations.
+4. Identify the integrated result with
+   `d e^{-rs}V_s ∫ e^{-d(z-s)} dz`.
+
+The GBM conditional identity is already supported by
+`gbmValue_reinvested_martingale_Q_nonneg`, but the formal bridge to
+the `z`-by-`z` conditional expectation and the product integrability
+hypotheses remains to be proved.
+
+Lean implementation difficulty:
+
+- `hQflowCond` currently includes the final identity directly.
+- `hFubini`-style transport, restricted-product integrability,
+  measurable versions of conditional expectations, and exact interval
+  measure conversions are not yet discharged.
+- `ConstantCoefficientP.lean` currently does not compile against
+  authoritative upstream, so even the known-theory proof cannot be
+  instantiated in the present active source.
+- Conditional Fubini infrastructure exists in
+  `conditional_payment_integral`; the missing specialized proof is a
+  GBM instantiation plus restricted-product and measurability discharge,
+  not absence of a general Fubini theorem.
+
+No conditional payout-flow proof was attempted in work package 1.
+
+### 20.3 Handover status
+
+- Work package 1 changes only `DCF_HANDOVER.md`.
+- No Lean source, workflow, dependency, toolchain, or CI change is made.
+- Correct repository URL:
+  `https://github.com/andreasloe/formal-mathfin`
+- DCF run 51786273666 and commit 79e82b15b are recorded.
+- The upstream API and outstanding mathematical proof can be continued
+  independently from this section.

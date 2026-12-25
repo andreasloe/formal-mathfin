@@ -2677,6 +2677,72 @@ was restored exactly to `c210dd2800499f771a6f91dbdfcbed2bdda7700e`:
 The remaining mathematical identity is still exactly
 `E_t^Q[V_s]=exp((r-d)(s-t))V_t`.
 
+## 29. Work package 3b.1 — Targeted repair result
+
+### 29.1 Attempted source repair
+
+The source edit recovered the second-attempt theorem block and replaced the
+unit-scaling normalization with:
+
+```lean
+  have hexp : Real.exp (ρ * (u : ℝ)) *
+      Real.exp (-ρ * (u : ℝ)) = 1 := by
+    rw [← Real.exp_add, show ρ * (u : ℝ) + -ρ * (u : ℝ) = 0 by ring,
+      Real.exp_zero]
+```
+
+It retained exactly one theorem declaration and exactly one axiom-report
+entry. No payout-flow wrapper or gains-EMM theorem was changed.
+
+The complete theorem was the exact second-attempt block documented in
+Section 27.1, with this normalization replacement.
+
+### 29.2 Verification result
+
+- Workflow: `51798822497`
+- URL:
+  https://github.com/andreasloe/formal-mathfin/actions/runs/51798822497
+- Commit checked: `4c2737f915bd6ffb069543cd884566ef064325dc`
+- Pricing-import build: success
+- Overall DCF check: failure
+
+The exact remaining compiler error was:
+
+```text
+ConstantCoefficientP.lean:438:8: error:
+Tactic rewrite failed: Did not find an occurrence of the pattern
+  Real.exp (ρ * ↑u) * Real.exp (-ρ * ↑u)
+in the target expression
+  gbmValue 1 μ σ X u ω =
+    Real.exp (ρ * ↑u) *
+      (Real.exp (-ρ * ↑u) * gbmValue 1 μ σ X u ω)
+```
+
+The surrounding goal is already in the unit-scaling proof:
+
+```lean
+⊢ gbmValue 1 μ σ X u ω =
+    Real.exp (ρ * ↑u) *
+      (Real.exp (-ρ * ↑u) * gbmValue 1 μ σ X u ω)
+```
+
+The standalone normalization lemma is not matched as a rewrite in the
+current target because the two exponentials are nested in a product.
+
+The theorem reported `sorryAx` in the failed elaboration. This is not a
+verified theorem result.
+
+### 29.3 Rollback
+
+Per the user instruction, no third implementation or verification attempt was
+performed. The source was restored exactly to
+`c210dd2800499f771a6f91dbdfcbed2bdda7700e`:
+
+- no conditional-mean declaration remains;
+- no conditional-mean axiom-report entry remains;
+- no payout-flow wrapper or gains-EMM theorem changed;
+- no upstream or discrete-time DCF file changed.
+
 ## 28. Work package 3b.1 — Targeted repair
 
 The source edit on this work package recovers the second-attempt theorem block

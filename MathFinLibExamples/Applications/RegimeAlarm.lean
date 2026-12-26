@@ -134,7 +134,7 @@ private lemma posterior_loss (s : Bool) :
     posterior prior switch loss (fun _ ↦ true) 0 s
       = ((if s then 2 / 3 else 1 / 3 : ℝ≥0) : ℝ≥0∞) := by
   have h0 : (1 / 40 : ℝ≥0) ≠ 0 := by positivity
-  rw [posterior, update, sum_prior_mul_loss, loss_true]
+  rw [RegimeFilter.posterior, update, sum_prior_mul_loss, loss_true]
   cases s
   all_goals
     simp only [prior_true, prior_false]

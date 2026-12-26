@@ -3683,3 +3683,38 @@ Excluded:
 - time-dependent coefficients;
 - infinite horizons;
 - further generalizations.
+
+
+## 33. Source audit and minimal completion plan (2026-12-26)
+
+This section supersedes conflicting statements in sections 31–32. ChatGPT inspected the actual theorem signature and proof in FiniteLiquidation.lean and the GBM bridge in ConstantCoefficientP.lean. No Lean source was changed or compiled.
+
+### Findings
+
+- finite_liquidation_from_gains_nnreal already proves the fixed-date physical-measure WACC valuation and proportionality, Q-a.e. (hence P-a.e. by equivalence). Its coefficients are already constants. No new constant-coefficient specialization of time-dependent coefficients is necessary.
+- The first, unconditional realized-cash-flow formula in section 32.7 is incorrect in general and must not be a target. Use conditional expectations of operating cash flows and terminal payment only.
+- hQconditionalFubini and hQconditionalMeanContinuous are actually consumed by discounted_gains_reinvested_martingale in the valuation proof, not merely by an optional construction of Q. The current theorem derives hQwealth; it does not assume it. Its docstring is stale.
+- hf is a distinct conditional integration regularity package consumed by tcf_from_gains for levered discounted gains. Keep it unless a verified replacement is available.
+- gbmValue_discounted_price and gbmValue_reinvested_martingale discharge the P-side conditional price and martingale for the explicit GBM. Do not re-prove these.
+- The Girsanov construction results concern their specified Q, not an arbitrary common market EMM. Do not use them for the latter without justification.
+- finite_wacc is a deterministic fixed-information-state valuation lemma; finite_adjustment is the separate return algebra. Neither needs new work.
+
+### Proposed final theorem (mathematical statement, not compiled Lean)
+
+Fix 0 <= t <= T, a filtered probability space with the existing filtered Brownian process, and V_s = gbmValue V0 μ σ X s. Assume the common equivalent gains martingale measure Q, the two cumulative payout representations (operating rate d V and levered rate d V + τ r l L), terminal equality L_T = V_T, and the mathematical regularity premises of finite_liquidation_from_gains_nnreal that are not discharged by existing GBM lemmas. Then Q-a.e., and equivalently P-a.e.,
+
+\[
+L_t=\int_t^T e^{-(\mu+d-\tau rl)(s-t)}d\,p_s\,ds+
+e^{-(\mu+d-\tau rl)(T-t)}p_T,
+\qquad p_s=E^P[V_s\mid\mathcal F_t]
+\]
+
+where p is a suitable continuous conditional version. This is the sole required valuation conclusion. No return interpretation or process-level identity is required.
+
+### Implementation boundary
+
+Prefer a wrapper in ConstantCoefficientP.lean around finite_liquidation_from_gains_nnreal: instantiate V with gbmValue, discharge hP with gbmValue_reinvested_martingale (check the exact uplift expression), project the second conjunct. Reuse existing adaptedness and path-integrability lemmas where immediate. Retain the remaining explicit regularity premises initially, including hQconditionalFubini, hQconditionalMeanContinuous, hf, and conditional versions p,q,y. If convenient define p_s = exp(μ(s-t)) V_t using gbmValue_discounted_price; do not make this a prerequisite to completion. The exact Lean wrapper signature and compilation remain pending.
+
+Do not replace the common gains EMM with a stronger market assumption merely to shorten the proof. A direct Q wealth premise is an optional alternative only with explicit user approval; it is not the preferred route. Do not assume proportionality or the desired valuation as an input. Do not resume the failed Girsanov conditional-flow proof, Itô migration, or other excluded work. The existing general theorem is sufficient if a wrapper adds no scientific value; in that case document the GBM instantiation and stop after verification.
+
+Next package: implement only the minimal wrapper, or report why the existing theorem suffices; verify affected modules and established DCF CI, inspect axioms, then consolidate documentation. Preserve all prior results and history. No PR. No new verification is claimed by this audit.

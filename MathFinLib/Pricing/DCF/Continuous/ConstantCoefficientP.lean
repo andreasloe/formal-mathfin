@@ -674,7 +674,7 @@ theorem gbmValue_wacc_from_gains
     {P Q : Measure Ω} [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
     {F : Filtration ℝ≥0 m}
     {X : ℝ≥0 → Ω → ℝ} [IsFilteredPreBrownian X F P]
-    (L A_U A_L : ℝ≥0 → Ω → ℝ) ((gbmValue V₀ μ σ X)₀ μ σ d r τ l : ℝ)
+    (L A_U A_L : ℝ≥0 → Ω → ℝ) (V₀ μ σ d r τ l : ℝ)
     {t T : ℝ≥0} (ht : t ≤ T)
     (hQmarket :
       IsEMM F P

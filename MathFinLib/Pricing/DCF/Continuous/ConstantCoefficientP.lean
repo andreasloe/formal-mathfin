@@ -667,6 +667,123 @@ theorem gbmValue_discounted_price {Ω : Type*} {m : MeasurableSpace Ω} {P : Mea
   exact discounted_price_nnreal (M := P) (F := 𝓕) (gbmValue V₀ μ σ X)
     (fun _ => d) (unleveredCost (fun _ => μ) (fun _ => d)) ht hs hm
 
+/-- Fixed-date WACC valuation for the explicit constant-coefficient GBM.
+The common gains EMM and integration regularity are retained. -/
+theorem gbmValue_wacc_from_gains
+    {Ω : Type*} [m : MeasurableSpace Ω]
+    {P Q : Measure Ω} [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
+    {F : Filtration ℝ≥0 m}
+    {X : ℝ≥0 → Ω → ℝ} [IsFilteredPreBrownian X F P]
+    (L A_U A_L : ℝ≥0 → Ω → ℝ) ((gbmValue V₀ μ σ X)₀ μ σ d r τ l : ℝ)
+    {t T : ℝ≥0} (ht : t ≤ T)
+    (hQmarket :
+      IsEMM F P
+        (MathFinLib.DCF.Continuous.gains
+          (fun s => uplift (-(fun _ : ℝ => r)) 0 (s : ℝ) • (gbmValue V₀ μ σ X) s) A_U) T Q ∧
+      IsEMM F P
+        (MathFinLib.DCF.Continuous.gains
+          (fun s => uplift (-(fun _ : ℝ => r)) 0 (s : ℝ) • L s) A_L) T Q)
+    (hA_U : ∀ s ω, A_U s ω =
+      ∫ z in (0 : ℝ)..(s : ℝ),
+        uplift (-(fun _ : ℝ => r)) 0 (z.toNNReal : ℝ) *
+          (d * (gbmValue V₀ μ σ X) z.toNNReal ω))
+    (hQvalueAdapt : ∀ s ≤ T, StronglyMeasurable[F s] ((gbmValue V₀ μ σ X) s))
+    (hQvalueInt : ∀ s ≤ T, Integrable
+      (fun ω => Real.exp (-r * (s : ℝ)) * (gbmValue V₀ μ σ X) s ω) Q)
+    (hQpaymentsAdapt : ∀ s ≤ T, StronglyMeasurable[F s] (A_U s))
+    (hQpaymentsInt : ∀ s ≤ T, Integrable (A_U s) Q)
+    (hQflowPath : ∀ s u, s ≤ u → u ≤ T → ∀ ω,
+      IntervalIntegrable
+        (fun z => Real.exp (-r * z) * (d * (gbmValue V₀ μ σ X) z.toNNReal ω))
+        volume (s : ℝ) (u : ℝ))
+    (hQflowInt : ∀ s u, s ≤ u → u ≤ T →
+      Integrable (fun ω => ∫ z in (s : ℝ)..(u : ℝ),
+        Real.exp (-r * z) * (d * (gbmValue V₀ μ σ X) z.toNNReal ω)) Q)
+    (hQconditionalFubini : ∀ s u (hsu : s ≤ u) (huT : u ≤ T),
+      Q[(fun ω => ∫ z in (s : ℝ)..(u : ℝ),
+        Real.exp (-r * z) * (d * (gbmValue V₀ μ σ X) z.toNNReal ω)) | F s] =ᵐ[Q]
+        fun ω => ∫ z in (s : ℝ)..(u : ℝ),
+          d * (condExp (F s) Q
+            (fun ω => Real.exp (-r * z) * (gbmValue V₀ μ σ X) z.toNNReal ω) ω))
+    (hQconditionalMeanContinuous : ∀ s ≤ T, ∀ᵐ ω ∂Q,
+      Continuous (fun z => condExp (F s) Q
+        (fun ω => Real.exp (-r * z) * (gbmValue V₀ μ σ X) z.toNNReal ω) ω))
+    (ha : StronglyMeasurable[F t] (A_L t)) (hi : Integrable (A_L t) Q)
+    (hA : ∀ s ω, A_L s ω =
+      ∫ z in (0 : ℝ)..(s : ℝ),
+        uplift (-(fun _ : ℝ => r)) 0 (z.toNNReal : ℝ) *
+            (d * (gbmValue V₀ μ σ X) z.toNNReal ω) +
+          τ * r * l *
+            (uplift (-(fun _ : ℝ => r)) 0 (z.toNNReal : ℝ) *
+              L z.toNNReal ω))
+    (hpath : ∀ ω, IntervalIntegrable
+      (fun z => uplift (-(fun _ : ℝ => r)) 0 (z.toNNReal : ℝ) *
+          (d * (gbmValue V₀ μ σ X) z.toNNReal ω) +
+        τ * r * l *
+          (uplift (-(fun _ : ℝ => r)) 0 (z.toNNReal : ℝ) *
+            L z.toNNReal ω))
+      volume 0 (T : ℝ))
+    (hintegrable : ∀ s ∈ Set.Icc (t : ℝ) (T : ℝ),
+      Integrable (fun ω =>
+        uplift (-(fun _ : ℝ => r)) 0 (s.toNNReal : ℝ) *
+          (d * (gbmValue V₀ μ σ X) s.toNNReal ω)) Q ∧
+      Integrable (fun ω =>
+        uplift (-(fun _ : ℝ => r)) 0 (s.toNNReal : ℝ) *
+          L s.toNNReal ω) Q)
+    (y : ℝ → Ω → ℝ)
+    (hy : ∀ s ∈ Set.Icc (t : ℝ) (T : ℝ),
+      y s =ᵐ[Q] Q[uplift (-(fun _ : ℝ => r)) 0 s • L s.toNNReal | F t])
+    (hcy : ∀ᵐ ω ∂Q, Continuous (fun s => y s ω))
+    (p q : ℝ → Ω → ℝ)
+    (hp : ∀ s ∈ Set.Icc (t : ℝ) (T : ℝ),
+      p s =ᵐ[P] P[(gbmValue V₀ μ σ X) s.toNNReal | F t])
+    (hq : ∀ s ∈ Set.Icc (t : ℝ) (T : ℝ),
+      q s =ᵐ[Q] (uplift (-(fun _ : ℝ => r)) (t : ℝ) s) •
+        Q[(gbmValue V₀ μ σ X) s.toNNReal | F t])
+    (hc : ∀ᵐ ω ∂Q, Continuous (fun s => p s ω) ∧ Continuous (fun s => q s ω))
+    (hterminal : L T =ᵐ[Q] (gbmValue V₀ μ σ X) T)
+    (hf : ∀ u ∈ Set.Icc (t : ℝ) (T : ℝ),
+      let ν := volume.restrict (Set.Ioc (t : ℝ) u)
+      Integrable (fun ω => ∫ s,
+        uplift (-(fun _ : ℝ => r)) 0 (s.toNNReal : ℝ) *
+            (d * (gbmValue V₀ μ σ X) s.toNNReal ω) +
+          τ * r * l *
+            (uplift (-(fun _ : ℝ => r)) 0 (s.toNNReal : ℝ) *
+              L s.toNNReal ω) ∂ν) Q ∧
+      Integrable (fun ω => ∫ s,
+        uplift (-(fun _ : ℝ => r)) 0 (t : ℝ) * (d * q s ω) +
+          τ * r * l * y s ω ∂ν) Q ∧
+      AEStronglyMeasurable[F t] (fun ω => ∫ s,
+        uplift (-(fun _ : ℝ => r)) 0 (t : ℝ) * (d * q s ω) +
+          τ * r * l * y s ω ∂ν) Q ∧
+      ∀ B, MeasurableSet[F t] B →
+        Integrable (fun z : Ω × ℝ =>
+          uplift (-(fun _ : ℝ => r)) 0 (z.2.toNNReal : ℝ) *
+              (d * (gbmValue V₀ μ σ X) z.2.toNNReal z.1) +
+            τ * r * l * (uplift (-(fun _ : ℝ => r)) 0
+              (z.2.toNNReal : ℝ) * L z.2.toNNReal z.1))
+          ((Q.restrict B).prod ν) ∧
+        Integrable (fun z : Ω × ℝ =>
+          uplift (-(fun _ : ℝ => r)) 0 (t : ℝ) * (d * q z.2 z.1) +
+            τ * r * l * y z.2 z.1)
+          ((Q.restrict B).prod ν))
+    :
+    ∀ᵐ ω ∂Q,
+      L t ω =
+        (∫ s in (t : ℝ)..(T : ℝ),
+          Real.exp (-((μ + d) - τ * r * l) * (s - (t : ℝ))) *
+            (d * p s ω)) +
+          Real.exp (-((μ + d) - τ * r * l) * ((T : ℝ) - (t : ℝ))) *
+            p (T : ℝ) ω := by
+  have h := finite_liquidation_from_gains_nnreal
+    (gbmValue V₀ μ σ X) L A_U A_L μ d r τ l ht hQmarket hA_U
+    hQvalueAdapt hQvalueInt hQpaymentsAdapt hQpaymentsInt hQflowPath
+    hQflowInt hQconditionalFubini hQconditionalMeanContinuous
+    ha hi hA hpath hintegrable y hy hcy p q hp hq hc hterminal hf
+    (gbmValue_reinvested_martingale (P := P) (𝓕 := F) (X := X) V₀ μ σ d t T)
+  filter_upwards [h] with ω hω
+  exact hω.2
+
 end MathFinLib.DCF.ContinuousTCF
 
 #print axioms MathFinLib.DCF.ContinuousTCF.uplift_neg_cost_div
@@ -684,3 +801,5 @@ end MathFinLib.DCF.ContinuousTCF
 #print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_discounted_gains_isEMM_Q_nonneg
 #print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_discounted_gains_isEMM_Q_of_continuous_paths
 #print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_discounted_price
+
+#print axioms MathFinLib.DCF.ContinuousTCF.gbmValue_wacc_from_gains

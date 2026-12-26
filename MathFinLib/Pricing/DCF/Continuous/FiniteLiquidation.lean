@@ -700,7 +700,7 @@ theorem discounted_price_nnreal {Ω : Type*} [m : MeasurableSpace Ω]
 /-- The same version prices each unlevered payment under either measure.
 Choose c = d s for the rate before T and c = 1 for liquidation at T. -/
 theorem payment_version {Ω : Type*} [m : MeasurableSpace Ω]
-    {M : Measure Ω} [IsProbabilityMeasure M] {F : Filtration ℝ m}
+    {M : Measure Ω} {F : Filtration ℝ m}
     (V : ℝ → Ω → ℝ) (d k : ℝ → ℝ) {t s T : ℝ} (ht : t ≤ s) (hs : s ≤ T)
     (hm : Martingale (fun u => (uplift (-k) t (min u T) / uplift (-d) t (min u T)) •
       V (min u T)) F M) (c : ℝ) :
@@ -716,7 +716,7 @@ theorem payment_version {Ω : Type*} [m : MeasurableSpace Ω]
 conditional means. The measure on paths is Q. Equivalence transfers P-a.e.
 equalities to Q. The terminal price is measured before the last payment. -/
 theorem liquidation_from_cutoff {Ω : Type*} [m : MeasurableSpace Ω]
-    {P Q : Measure Ω} [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
+    {P Q : Measure Ω}
     {F : Filtration ℝ m} (hQP : Q ≪ P)
     (V : ℝ → Ω → ℝ) (L : Ω → ℝ) (d k r b : ℝ → ℝ) {t T : ℝ} (ht : t ≤ T)
     (hd : Continuous d) (hb : Continuous b)
@@ -779,7 +779,7 @@ theorem liquidation_from_cutoff {Ω : Type*} [m : MeasurableSpace Ω]
 process and filtration use `ℝ≥0`; conditional-price versions and interval
 integrals retain their natural real-time arguments. -/
 theorem liquidation_from_cutoff_nnreal {Ω : Type*} [m : MeasurableSpace Ω]
-    {P Q : Measure Ω} [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
+    {P Q : Measure Ω}
     {F : Filtration ℝ≥0 m} (hQP : Q ≪ P)
     (V : ℝ≥0 → Ω → ℝ) (L : Ω → ℝ) (d k r b : ℝ → ℝ)
     {t T : ℝ≥0} (ht : t ≤ T) (hd : Continuous d) (hb : Continuous b)
@@ -882,7 +882,7 @@ valuation identity supplied as a hypothesis; this theorem does not derive it
 from an EMM for discounted gains or primitive price dynamics. -/
 theorem finite_liquidation_common_market
     {Ω : Type*} [m : MeasurableSpace Ω]
-    {P Q : Measure Ω} [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
+    {P Q : Measure Ω}
     {F : Filtration ℝ m} (hQP : Q ≪ P)
     (V : ℝ → Ω → ℝ) (L : Ω → ℝ) (d k r b : ℝ → ℝ) {t T : ℝ} (ht : t ≤ T)
     (hd : Continuous d) (hb : Continuous b)

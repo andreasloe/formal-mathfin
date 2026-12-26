@@ -3737,3 +3737,22 @@ Do not expand the research scope.
 ### 34.1 First CI repair
 
 Run 51939706358 failed at ConstantCoefficientP.lean:677:31 (unexpected token `(`). The automated substitution of V also matched the initial-value binder V₀. Corrected that binder only in commit 05096783822c60d160a0d15884f92ba118c4613f. No mathematical changes. Await CI for the corrected source; further elaboration errors may surface. No verification claimed.
+
+## 35. Verified completion of scoped objective
+
+## Final research scope and verified result (2026-12-26)
+
+The concrete finite-horizon constant-coefficient GBM WACC valuation is now verified in Lean: `gbmValue_wacc_from_gains` in ConstantCoefficientP.lean. For a fixed valuation date, with operating payout rate X_s = d V_s^U and common pre-distribution terminal value H, it establishes (using continuous conditional versions):
+
+\[
+V_t^L=\int_t^T e^{-(\mu+d-\tau rl)(s-t)} E_t^P[X_s]\,ds
++e^{-(\mu+d-\tau rl)(T-t)} E_t^P[H].
+\]
+
+The theorem is Q-a.e., hence P-a.e. by equivalence. The common gains EMM, payout representations, terminal equality and explicit conditional-integration regularity remain hypotheses. The physical-measure wealth martingale is derived from the GBM, and the Q-side wealth martingale is derived in the underlying valuation theorem. No weighted-average interpretation is claimed.
+
+Verified source commit: 05096783822c60d160a0d15884f92ba118c4613f. [Workflow 51940579728](https://github.com/andreasloe/formal-mathfin/actions/runs/51940579728) succeeded for all eight research modules; 74 axiom reports, including the new theorem, contain only the standard axioms (propext, Classical.choice, Quot.sound); no sorryAx. This supersedes historical status statements below. No full repository build is claimed.
+
+The scoped objective is met under the stated assumptions. Further regularity minimization, explicit EMM construction, weighted cost identities, levered dynamics, simultaneous proportionality, Itô migration and separate TCF/APV/FTE approaches are not completion requirements. Earlier results and historical notes are retained.
+
+README.md and PR_DRAFT.md now lead with the verified result and preserve historical notes. Stop research expansion. Any further assumption audit is optional and requires a separate decision. No Lean source changes in this documentation package. No PR opened.

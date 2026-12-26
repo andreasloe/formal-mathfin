@@ -1,5 +1,23 @@
 # DCF in continuous time
 
+## Final research scope and verified result (2026-12-26)
+
+The concrete finite-horizon constant-coefficient GBM WACC valuation is now verified in Lean: `gbmValue_wacc_from_gains` in ConstantCoefficientP.lean. For a fixed valuation date, with operating payout rate X_s = d V_s^U and common pre-distribution terminal value H, it establishes (using continuous conditional versions):
+
+\[
+V_t^L=\int_t^T e^{-(\mu+d-\tau rl)(s-t)} E_t^P[X_s]\,ds
++e^{-(\mu+d-\tau rl)(T-t)} E_t^P[H].
+\]
+
+The theorem is Q-a.e., hence P-a.e. by equivalence. The common gains EMM, payout representations, terminal equality and explicit conditional-integration regularity remain hypotheses. The physical-measure wealth martingale is derived from the GBM, and the Q-side wealth martingale is derived in the underlying valuation theorem. No weighted-average interpretation is claimed.
+
+Verified source commit: 05096783822c60d160a0d15884f92ba118c4613f. [Workflow 51940579728](https://github.com/andreasloe/formal-mathfin/actions/runs/51940579728) succeeded for all eight research modules; 74 axiom reports, including the new theorem, contain only the standard axioms (propext, Classical.choice, Quot.sound); no sorryAx. This supersedes historical status statements below. No full repository build is claimed.
+
+The scoped objective is met under the stated assumptions. Further regularity minimization, explicit EMM construction, weighted cost identities, levered dynamics, simultaneous proportionality, Itô migration and separate TCF/APV/FTE approaches are not completion requirements. Earlier results and historical notes are retained.
+
+## Historical development notes
+
+
 We study discounted cash flow valuation in continuous time under market-value financing. The main model has finite lifetime, a common liquidation payment and deterministic unlevered payout yield. We distinguish assumptions about the market from conclusions of the valuation argument.
 
 **Current status.** Workflow run `51774793727` compiled all eight continuous DCF research files at commit `e1e33dbe9` and checked their axiom reports; all 74 reports list only `propext`, `Classical.choice` and `Quot.sound`. After the subsequent upstream merge, run `51776118067` failed before checking the DCF files because `ItoFormulaGBM.lean` was deleted; its direct import `ItoFormulaItoProcess.lean` was also deleted. The merged branch is therefore not verified. `finite_liquidation_from_gains_nnreal` assumes one common Q is an EMM for both firms' discounted gains, derives the unlevered Q reinvested-wealth martingale from the unlevered gains EMM, and retains the P-side wealth martingale and explicit regularity conditions. Under continuous Brownian paths, the Brownian gains bridge derives the payout measurability and integrability conditions but still assumes the conditional-flow identity. No market completeness or uniqueness is assumed. APV and FTE remain out of scope. See Section 8 for dependencies and open steps.

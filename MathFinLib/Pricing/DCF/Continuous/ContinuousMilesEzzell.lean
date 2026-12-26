@@ -20,7 +20,7 @@ the form v exp(R - Δ), as obtained from the risk-neutral SDE under
 appropriate martingale conditions. Conditional Fubini, the SDE and
 Girsanov's theorem are not proved here.
 
-## Reference
+## References
 
 A. Löffler, *Zwei Anmerkungen zu WACC*, Zeitschrift für Betriebswirtschaft
 74 (2004), 933–942, Section C.
@@ -28,6 +28,14 @@ A. Löffler, *Zwei Anmerkungen zu WACC*, Zeitschrift für Betriebswirtschaft
 ## Tags
 
 discounted cash flow, tax shield, continuous time, MSC 91G50, JEL G32
+
+## Main definitions
+
+No new definitions.
+
+## Main results
+
+Deterministic tax-shield integration under a prescribed conditional mean.
 -/
 
 @[expose] public section

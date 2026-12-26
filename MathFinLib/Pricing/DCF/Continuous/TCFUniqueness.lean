@@ -9,6 +9,22 @@ public import MathFinLib.Pricing.DCF.Continuous.ContinuousTCF
 public import MathFinLib.Pricing.DCF.Continuous.ContinuousGains
 
 
+/-!
+# Uniqueness of cash-flow differential equations
+
+## Main definitions
+
+`Solves` describes solutions of the cash-flow differential equation.
+
+## Main results
+
+`solution_gap` and `adjusted_unique` characterize uniqueness under a terminal limit.
+
+## Tags
+
+continuous time, discounted cash flow, JEL G32
+-/
+
 @[expose] public section
 
 open MeasureTheory Filter

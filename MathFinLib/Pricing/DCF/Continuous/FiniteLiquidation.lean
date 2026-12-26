@@ -9,6 +9,22 @@ public import MathFinLib.Pricing.DCF.Continuous.ContinuousTCF
 public import MathFinLib.Pricing.DCF.Continuous.TCFFromGains
 
 
+/-!
+# Finite-horizon liquidation and valuation
+
+## Main definitions
+
+`multiple` is the deterministic finite-horizon value multiplier.
+
+## Main results
+
+`finite_liquidation_from_gains_nnreal` derives finite-horizon valuation from common gains martingales.
+
+## Tags
+
+continuous time, discounted cash flow, JEL G32
+-/
+
 @[expose] public section
 
 open MeasureTheory
@@ -86,7 +102,7 @@ theorem payout_split {d : ℝ → ℝ} (hd : Continuous d) (t T v : ℝ) :
 /-- A continuous version satisfying the constant-coefficient Volterra
 equation is uniquely determined by its value at the initial date. -/
 theorem continuous_volterra_const_eq_exp
-    {Ω : Type*} {m : MeasurableSpace Ω} {Q : Measure Ω} [IsProbabilityMeasure Q]
+    {Ω : Type*} {m : MeasurableSpace Ω} {Q : Measure Ω}
     {t T d : ℝ} {y : ℝ → Ω → ℝ}
     (hcont : ∀ᵐ ω ∂Q, Continuous (fun s => y s ω))
     (hvolterra : ∀ s ∈ Set.Icc t T, ∀ᵐ ω ∂Q,
@@ -637,7 +653,7 @@ theorem finite_adjustment {d b : ℝ → ℝ} {T t v : ℝ}
 the pre-distribution terminal value. The martingale is the discounted
 wealth of reinvesting payouts, normalized at the valuation date. -/
 theorem discounted_price {Ω : Type*} [m : MeasurableSpace Ω]
-    {M : Measure Ω} [IsProbabilityMeasure M] {F : Filtration ℝ m}
+    {M : Measure Ω} {F : Filtration ℝ m}
     (V : ℝ → Ω → ℝ) (d k : ℝ → ℝ) {t s T : ℝ} (ht : t ≤ s) (hs : s ≤ T)
     (hm : Martingale (fun u => (uplift (-k) t (min u T) / uplift (-d) t (min u T)) •
       V (min u T)) F M) :
@@ -656,7 +672,7 @@ theorem discounted_price {Ω : Type*} [m : MeasurableSpace Ω]
 /-- Nonnegative-time version of `discounted_price`. The stochastic value and
 filtration are indexed by `ℝ≥0`; only deterministic discounting uses `ℝ`. -/
 theorem discounted_price_nnreal {Ω : Type*} [m : MeasurableSpace Ω]
-    {M : Measure Ω} [IsProbabilityMeasure M] {F : Filtration ℝ≥0 m}
+    {M : Measure Ω} {F : Filtration ℝ≥0 m}
     (V : ℝ≥0 → Ω → ℝ) (d k : ℝ → ℝ) {t s T : ℝ≥0}
     (ht : t ≤ s) (hs : s ≤ T)
     (hm : Martingale

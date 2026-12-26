@@ -24,6 +24,14 @@ Conditional-mean calculus at a fixed valuation date and state, not an Itô model
 * A. Löffler, Zwei Anmerkungen zu WACC, ZfB 74 (2004), §C, Satz 2.
 * J. A. Miles and J. R. Ezzell, The Weighted Average Cost of Capital, Perfect
   Capital Markets, and Project Life: A Clarification, JFQA 15 (1980).
+
+## Main definitions
+
+`tcf`, `unleveredCost` and `uplift` describe cash-flow rates and discounting.
+
+## Tags
+
+continuous time, discounted cash flow, JEL G32
 -/
 
 @[expose] public section

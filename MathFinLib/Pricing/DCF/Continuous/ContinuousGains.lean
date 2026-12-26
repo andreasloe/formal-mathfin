@@ -25,6 +25,14 @@ do not assume that the discounted ex-payment price itself is a martingale.
 
 * L. Kruschwitz and A. Löffler, Stochastic Discounted Cash Flow, Chapter 1
   (discrete-time motivation).
+
+## Main definitions
+
+No new definitions; uses the existing discounted gains process.
+
+## Tags
+
+continuous time, discounted cash flow, JEL G32
 -/
 
 @[expose] public section

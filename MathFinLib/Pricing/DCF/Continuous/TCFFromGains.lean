@@ -10,6 +10,22 @@ public import MathFinLib.Pricing.DCF.Continuous.ConditionalPayments
 public import MathFinLib.Pricing.DCF.Continuous.ContinuousTCF
 
 
+/-!
+# Conditional total cash flow from gains
+
+## Main definitions
+
+No new definitions.
+
+## Main results
+
+`tcf_from_gains` derives conditional valuation from discounted gains.
+
+## Tags
+
+continuous time, discounted cash flow, JEL G32
+-/
+
 @[expose] public section
 
 open MeasureTheory

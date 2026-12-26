@@ -14,6 +14,18 @@ public import Mathlib
 Fix the information available at the valuation date. Use a finite time
 measure, for instance Lebesgue measure restricted to a bounded payment
 interval. The conditional means must be chosen compatibly in time.
+
+## Main definitions
+
+No new definitions.
+
+## Main results
+
+`conditional_payment_integral` identifies the conditional integral under restricted-product integrability.
+
+## Tags
+
+continuous time, discounted cash flow, JEL G32
 -/
 
 @[expose] public section

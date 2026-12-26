@@ -22,6 +22,18 @@ For the Brownian instance `V_u = V₀ exp((μ - σ² / 2)u + σ X_u)` with const
 `ℝ≥0`, stopped at the finite horizon `T`. Dates in deterministic calculus
 remain real-valued. The stopped process equals the pre-distribution value at
 `T`, not the zero value after the final payment.
+
+## Main definitions
+
+No new definitions; uses the library GBM value.
+
+## Main results
+
+`gbmValue_wacc_from_gains` specializes finite-horizon valuation to a Brownian unlevered value.
+
+## Tags
+
+continuous time, discounted cash flow, JEL G32
 -/
 
 @[expose] public section
@@ -155,7 +167,7 @@ theorem gbmValue_abs_moment_of_martingale
 /-- Integrability of a signed GBM value follows from the discounted
 unit-initial-value martingale. -/
 theorem gbmValue_integrable_of_martingale {Ω : Type*} {m : MeasurableSpace Ω}
-    {Q : Measure Ω} [IsProbabilityMeasure Q] {F : Filtration ℝ≥0 m}
+    {Q : Measure Ω} {F : Filtration ℝ≥0 m}
     {X : ℝ≥0 → Ω → ℝ} (V₀ μ σ ρ : ℝ) {T s : ℝ≥0} (hs : s ≤ T)
     (hM : Martingale (fun u : ℝ≥0 => fun ω =>
       Real.exp (-ρ * ((min u T : ℝ≥0) : ℝ)) *

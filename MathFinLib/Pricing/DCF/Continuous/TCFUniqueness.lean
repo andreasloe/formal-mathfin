@@ -17,6 +17,7 @@ noncomputable section
 
 namespace MathFinLib.DCF.ContinuousTCF
 
+/-- A differentiable solution of the discounted cash-flow differential equation. -/
 def Solves (a q y : ℝ → ℝ) (t : ℝ) : Prop :=
   ∀ s, t ≤ s → HasDerivAt y (-(q s + a s * y s)) s
 
@@ -59,7 +60,9 @@ namespace Example
 /-- Discounted operating flow, levered value and total payment rate.
 Take r = 4, tax rate = debt ratio = 1/2, hence the saving coefficient is 1. -/
 def flow (s : ℝ) := Real.exp (-s) ^ 2
+/-- Discounted value in the nonuniqueness example. -/
 def price (c s : ℝ) := flow s + c * Real.exp (-s)
+/-- Total discounted payment rate in the example. -/
 def payment (c s : ℝ) := flow s + price c s
 
 theorem price_solves (c : ℝ) : Solves (fun _ => 1) flow (price c) 0 := by

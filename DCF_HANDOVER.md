@@ -3733,3 +3733,7 @@ compilation was available and no successful CI result is claimed yet.
 Next: inspect the workflow for this exact source commit, repair only wrapper
 errors if necessary, then consolidate README and PR_DRAFT after success.
 Do not expand the research scope.
+
+### 34.1 First CI repair
+
+Run 51939706358 failed at ConstantCoefficientP.lean:677:31 (unexpected token `(`). The automated substitution of V also matched the initial-value binder V₀. Corrected that binder only in commit 05096783822c60d160a0d15884f92ba118c4613f. No mathematical changes. Await CI for the corrected source; further elaboration errors may surface. No verification claimed.

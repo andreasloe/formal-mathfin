@@ -3718,3 +3718,18 @@ Prefer a wrapper in ConstantCoefficientP.lean around finite_liquidation_from_gai
 Do not replace the common gains EMM with a stronger market assumption merely to shorten the proof. A direct Q wealth premise is an optional alternative only with explicit user approval; it is not the preferred route. Do not assume proportionality or the desired valuation as an input. Do not resume the failed Girsanov conditional-flow proof, Itô migration, or other excluded work. The existing general theorem is sufficient if a wrapper adds no scientific value; in that case document the GBM instantiation and stop after verification.
 
 Next package: implement only the minimal wrapper, or report why the existing theorem suffices; verify affected modules and established DCF CI, inspect axioms, then consolidate documentation. Preserve all prior results and history. No PR. No new verification is claimed by this audit.
+
+
+## 34. Concrete GBM wrapper submitted for verification
+
+Source commit: c8d1c6be12263f7aad0059717aa24aa516869f18.
+Added gbmValue_wacc_from_gains in ConstantCoefficientP.lean and its axiom report.
+The wrapper substitutes gbmValue for V in the existing theorem, discharges hP
+using gbmValue_reinvested_martingale, and projects the valuation conjunct.
+All other premises are retained, including the common gains EMM and conditional
+integration regularity. No existing declaration was removed or changed.
+The push is intended to trigger the existing DCF workflow. No local Lean
+compilation was available and no successful CI result is claimed yet.
+Next: inspect the workflow for this exact source commit, repair only wrapper
+errors if necessary, then consolidate README and PR_DRAFT after success.
+Do not expand the research scope.

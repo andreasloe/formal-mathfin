@@ -908,7 +908,7 @@ payment is `hterminal`. All identities are for one fixed `t`; no process-level
 proportionality is asserted. -/
 theorem finite_liquidation_from_gains
     {Ω : Type*} [m : MeasurableSpace Ω]
-    {P Q : Measure Ω} [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
+    {P Q : Measure Ω}
     {F : Filtration ℝ m}
     (V L A : ℝ → Ω → ℝ) (d k r b : ℝ → ℝ) {t T : ℝ}
     (ht0 : 0 ≤ t) (ht : t ≤ T)
@@ -1065,7 +1065,7 @@ results in `ConstantCoefficientP.lean` discharge the unlevered instances.
 Real-valued conditional versions and time integrals are retained. -/
 theorem finite_liquidation_from_gains_nnreal
     {Ω : Type*} [m : MeasurableSpace Ω]
-    {P Q : Measure Ω} [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
+    {P Q : Measure Ω} [IsProbabilityMeasure Q]
     {F : Filtration ℝ≥0 m}
     (V L A_U A_L : ℝ≥0 → Ω → ℝ) (μ d r τ l : ℝ)
     {t T : ℝ≥0} (ht : t ≤ T)

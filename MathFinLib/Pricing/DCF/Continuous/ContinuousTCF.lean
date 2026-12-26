@@ -5,6 +5,7 @@ Authors: Andreas Löffler
 -/
 module
 
+public import MathFinLib.Init
 public import Mathlib
 
 /-!

@@ -1941,3 +1941,12 @@ public import MathFinLib.Probability.Brownian.Ito.Filtered.EnlargedRepresentatio
 public import MathFinLib.Pricing.CovarianceMarket
 public import MathFinLib.Pricing.Duality.SupportingPrice
 public import MathFinLib.Pricing.ProportionalCosts
+
+public import MathFinLib.Pricing.DCF.Continuous.ContinuousTCF
+public import MathFinLib.Pricing.DCF.Continuous.ContinuousGains
+public import MathFinLib.Pricing.DCF.Continuous.ContinuousMilesEzzell
+public import MathFinLib.Pricing.DCF.Continuous.ConditionalPayments
+public import MathFinLib.Pricing.DCF.Continuous.TCFFromGains
+public import MathFinLib.Pricing.DCF.Continuous.TCFUniqueness
+public import MathFinLib.Pricing.DCF.Continuous.FiniteLiquidation
+public import MathFinLib.Pricing.DCF.Continuous.ConstantCoefficientP

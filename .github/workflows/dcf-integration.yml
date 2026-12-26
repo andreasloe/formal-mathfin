@@ -1,0 +1,30 @@
+name: DCF integration checks
+on:
+  push:
+    branches: [feat/dcf-continuous-integration]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/lean-setup
+      - name: Build library
+        run: lake build
+      - name: Lint library
+        if: always()
+        run: lake lint
+  gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pytest
+      - run: python3 -m pytest tests/ -q
+      - if: always()
+        run: python3 -m tools.verify.ledger status

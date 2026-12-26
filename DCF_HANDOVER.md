@@ -3756,3 +3756,30 @@ Verified source commit: 05096783822c60d160a0d15884f92ba118c4613f. [Workflow 5194
 The scoped objective is met under the stated assumptions. Further regularity minimization, explicit EMM construction, weighted cost identities, levered dynamics, simultaneous proportionality, Itô migration and separate TCF/APV/FTE approaches are not completion requirements. Earlier results and historical notes are retained.
 
 README.md and PR_DRAFT.md now lead with the verified result and preserve historical notes. Stop research expansion. Any further assumption audit is optional and requires a separate decision. No Lean source changes in this documentation package. No PR opened.
+
+
+## 36. Pre-PR audit (2026-12-26; no PR authorized)
+
+Compared authoritative upstream main e7e227c558e7872b67f41d176bc4a44e84270bb0
+with the feature branch before this documentation commit. Merge base
+01eb42bab7bf56bebcf56877094f72120dc58a34; 133 ahead, 482 behind.
+The 15-file merge-base diff is confined to continuous DCF, its workflow,
+handover and five added lines in root README. No discrete DCF changes.
+
+Current upstream CONTRIBUTING.md requires lake build, lake lint,
+python3 -m pytest tests/ -q, ledger status, architecture/router/doc/ratchet
+checks and module conventions. The feature modules currently use standalone
+imports and are absent from MathFinLib.lean; the dedicated eight-file CI
+does not establish umbrella integration. Current comparator.yml checks
+registered Palomar/Catedra challenge-solution pairs, not automatically
+the new WACC declaration. Do not claim comparator verification of WACC.
+
+No full build, lint, pytest, ledger or comparator execution was possible
+through the available GitHub connection (no workflow dispatch or Lean
+execution available). No merge, rebase or PR performed. Existing successful
+DCF run 51940579728 remains valid for its source revision only.
+Next technical package: use an isolated integration branch/worktree on
+current upstream; preserve research branch; inspect current APIs, convert
+module headers/imports and integrate umbrella as required, run prescribed
+gates and assess comparator registration with maintainers if appropriate.
+Do not reopen mathematical research or claim PR readiness before gates.

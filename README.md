@@ -12,8 +12,8 @@ hypothesis is stated and every step is checked by Lean's kernel. It covers stoch
 no-arbitrage theory, derivative pricing, fixed income, portfolio choice, risk measures and
 actuarial mathematics.
 
-The [corpus](docs/glossary.md#corpus) records 1575 results in [`benchmarks/`](benchmarks), each
-with a Lean statement, proof and literature references. Of these, 1537 are proved in
+The [corpus](docs/glossary.md#corpus) records 1597 results in [`benchmarks/`](benchmarks), each
+with a Lean statement, proof and literature references. Of these, 1559 are proved in
 full, 19 restate a lemma from Mathlib or BrownianMotion, and 19 are
 [reduced cores](docs/glossary.md#status) that prove less than the result they are named after,
 and say so. The library contains no `sorry`, and a build-time audit checks that every library
@@ -52,10 +52,13 @@ the Lean statements of selected results below and describes the scope of each.
 - **Stochastic calculus.** Itô's formula for f(t, B_t) with no growth condition, and for
   finitely many Itô processes driven by finitely many independent Brownian motions with continuous
   adapted coefficients; for finitely many semimartingales with jumps, on an open set which they and
-  their left limits do not leave; Lévy's characterization; Girsanov's theorem under
+  their left limits do not leave; and for convex functions of one continuous semimartingale, with its
+  local time; Lévy's characterization; Girsanov's theorem under
   Novikov's condition; martingale representation for finitely many independent Brownian motions, of
   integrable variables and of every local martingale; for Lipschitz coefficients, a stochastic
-  differential equation in several dimensions has exactly one solution, path by path.
+  differential equation in several dimensions has exactly one solution, path by path; for smooth
+  coefficients, a smooth payoff and a constant rate the discounted expectation solves the
+  Feynman–Kac equation, and is its only solution of polynomial growth.
 - **No arbitrage.** Both [fundamental theorems of asset pricing](docs/ftap.md) for finitely
   many assets and trading dates on a general probability space. For continuous paths, no free
   lunch with vanishing risk for limits of localized gains is equivalent to the existence of an
@@ -75,6 +78,8 @@ the Lean statements of selected results below and describes the scope of each.
   call and put values. The call price equals the terminal superreplication cost for holdings
   square-integrable under the stock's bracket measure and funds the terminal delta hedge.
   An admissible trading gain plus that price tracks the discounted call value through expiry.
+  The delta of a Lipschitz payoff is the mean of the discounted payoff times one weight that does
+  not depend on the payoff, by the Malliavin derivative on Brownian paths.
 - **Contracts.** The compiler turns piecewise-linear expressions in one terminal price into a
   bond, a forward and calls. Their path values agree whenever the terminal price is nonnegative.
   Under a pricing measure with a deterministic numéraire, the prices of those instruments give
@@ -175,13 +180,14 @@ To depend on it, add to your `lakefile.toml`, with a `lean-toolchain` matching t
 [[require]]
 name = "MathFinLib"
 git = "https://github.com/formal-applied-math/mathfinlib"
-rev = "v3.1.0"
+rev = "v4.0.0"
 ```
 
 and `import MathFinLib`. [`scripts/reproduce.sh`](scripts/reproduce.sh) reproduces a release's claims
 from its tag; [`docs/README.md`](docs/README.md) indexes the rest of the documentation.
 
-For upgrades from v2, see the [MathFinLib migration guide](docs/migration-v3.md).
+For upgrades from v3, see [Upgrading to v4](docs/migration-v4.md), and from v2 the
+[MathFinLib migration guide](docs/migration-v3.md).
 
 ## Contributors
 

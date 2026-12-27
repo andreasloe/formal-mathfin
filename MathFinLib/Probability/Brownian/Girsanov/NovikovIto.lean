@@ -8,8 +8,8 @@ module
 public import MathFinLib.Probability.Brownian.Girsanov.NovikovCore
 public import MathFinLib.Probability.Brownian.Girsanov.GirsanovPredictableTheta
 public import MathFinLib.Probability.Analysis.TimeClamp
-public import MathFinLib.Probability.Brownian.Ito.Filtered.CommonContinuous
-public import MathFinLib.Probability.Brownian.Ito.Filtered.CommonProcessIsometry
+public import MathFinLib.Probability.Brownian.Ito.Filtered.ContinuousModification
+public import MathFinLib.Probability.Brownian.Ito.Filtered.ProcessIsometry
 public import MathFinLib.Probability.Brownian.Ito.ItoIntegralRiemannBridgeAdapted
 
 /-!
@@ -72,8 +72,7 @@ MSC 60H05, MSC 60G44
 
 @[expose] public section
 
-open MathFinLib.FilteredIto.CommonIntegral (itoIntegralCLM)
-open MathFinLib.FilteredIto.CommonPredictable (trimMeasureT timeMeasureT)
+open MathFinLib.FilteredIto (itoIntegralCLM trimMeasureT timeMeasureT)
 namespace MathFinLib
 
 open MeasureTheory ProbabilityTheory Filter Topology NNReal

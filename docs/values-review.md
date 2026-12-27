@@ -139,6 +139,132 @@ area. An unrelated call, a copied statement or an API test does not demonstrate 
 
 ## Review log
 
+## 2026-12-25 — corpus 1586, modules 1886 — the entries without a place on the tree, and the follow-ups of the review
+
+The branch carries out the follow-ups of the last two reviews (#1102) and gives a place on the tree to
+the corpus entries that had none, by a theorem that uses them or by folding them into the entry that
+contains them. It includes the LIBOR market model of Huishu Xue (#1340). Three reviewers split the
+eight lenses on the joined branch: prose, first principles and clarity; coherence, slop and register;
+inspired and beautiful mathematics, architecture and use. No statement is contradictory. The findings
+below were fixed on the branch unless they appear under next work.
+
+- **Inspired math.** Convex order on the line is the order of the call prices at a common mean. With
+  Strassen's theorem, two laws are the marginals of a martingale step exactly when the calls are
+  ordered (`exists_martingaleKernel_iff_callTransform_le`). The identity behind it had been proved for
+  Dupire's formula and used there only.
+- **Beautiful math.** The first default of independent names adds the hazard curves, whatever the
+  curves are. The entry had assumed exponential times. A callable convertible bond is worth the value of
+  the game between its holder and its issuer, with the two stopping rules named.
+- **Architectural ingenuity.** The verification theorems and the comparison of viscosity solutions speak
+  of one equation, so a smooth value is the only bounded viscosity solution. A stochastic Volterra
+  equation with a singular kernel has a solution, for Lipschitz coefficients. An intensity gives a
+  compensator, and the Snell envelope of a scheduled exercise has one.
+- **Coherence.** The survival curve had two definitions and has one, `survivalFromIntensity`. The log
+  contract had its own notion of Brownian motion, on real time and without independence; it uses
+  Mathlib's now. The namespaces `FilteredIto.Common…`, named after files that are gone, are one
+  namespace.
+- **First principles.** The ratios of performance ask for square-integrable returns. For others Mathlib's
+  variance is zero by convention, and their invariance would say nothing.
+- **Prose against statement.** The tree said that the LIBOR model prices every caplet by Black's formula;
+  the theorem asks for a positive variance and strike, and the tree says so. Weights on states were
+  called a pricing measure without being one. Two texts left out the condition under which the
+  convertible bond is a game.
+- **Zero slop.** Two parallel branches had changed one signature and one lemma's place, and the joined
+  tree did not compile; a reviewer found the first by reading. Every joined branch is compiled as a whole
+  before its review from now on.
+- **Credit.** The LIBOR files keep their author's commits and headers. A lemma of axknxla moved to a file
+  whose header names them. All folded entries were the maintainer's.
+
+### Next work in order
+
+1. Worked examples for execution, Volterra equations, Kou prices and the LIBOR model. [#1344]
+2. The Esscher tilt of a Kou law is a Kou law. [#1345]
+3. Volterra equations: more kernels, a random forcing, a shorter existence proof. [#1343]
+4. The LIBOR model as a market, and game options in a finite complete market. [#1349]
+5. Adapted schedules for the mean cost of execution, and the limit of the discrete optimum. [#1347]
+6. Netting any finite family of trades lowers the SA-CCR exposure. [#1346]
+7. Payoffs with a kink, stochastic Fubini at all times, local time continuous in the level. [#1348]
+8. Shared steps that still have two proofs, and general lemmas in model files. [#1342]
+
+## 2026-12-25 — corpus 1584, modules 1870 — the clean-up of the calculus, and entries that prove their name
+
+The branch finishes the clean-up of the stochastic calculus and raises the standard of the corpus, the
+examples and the landmarks. Four reviewers split the eight lenses on the joined branch: prose against
+statement, first principles, coherence and register, architecture and examples. No statement is
+contradictory and none is weaker than the one it replaces. The findings below were fixed on the
+branch unless they appear under next work.
+
+- **First principles.** A solution of a semimartingale equation has drivers with an integral, by
+  definition. Before, on a filtration that is not complete, the integral could be the process `0` by
+  convention, and `X = J` would have solved every equation. The binomial entry says that exactly one
+  probability is fair and, apart from that, that every claim is replicated; as one statement it said
+  less.
+- **Architectural ingenuity.** One differentiability hypothesis, `HasC12On`, serves every Itô formula,
+  with jumps and without. The local integral is one local martingale on the half-line, and the
+  integral of a locally bounded integrand is a case of it. The dependence of the indifference price on
+  the risk aversion uses two facts on attained maxima with a penalty, and says so.
+- **Coherence.** The kernel `e^{−κ(T−s)}` and its variance were proved for the Vasicek model and again
+  for the Ornstein–Uhlenbeck density. They are one file in the probability layer. The bound of a
+  Gaussian density and the predictability of the clock had two proofs each.
+- **Concept clarity.** The notes on distortion risk measures explain why value-at-risk and expected
+  shortfall are distortions; they had said that this was not proved. The notes on the first contact
+  time explain why it is optimal.
+- **Prose against statement.** Three descriptions left out a hypothesis. Five rows of the migration
+  guide named a replacement that does not state the removed result; each names the library lemma now.
+  Three worked examples claimed a little more than they proved, and prove it now.
+- **Credit.** One removed entry was by Yang Ye and says something no other entry does; it is back.
+  Three others of theirs were folded into more general ones after they agreed on #1024.
+
+### Next work in order
+
+1. The optimality of the first contact for every set of exercise dates, so that the Bermudan and the
+   American statements are one. [#1102]
+2. Itô's formula for one state on an open set, with a short name for its differentiability
+   hypothesis. [#1102]
+3. A pricing measure equivalent up to the horizon only, for self-financing portfolios. [#1102]
+4. The second name of the American exercise boundary in `MarketPrice.lean`. [#1102]
+
+## 2026-12-25 — corpus 1606, modules 1871 — local time, viscosity solutions, flows and the Malliavin derivative
+
+The branch joins sixteen contributed pull requests, ten by axknxla and six by Yang Ye. One reader took
+each. Three reviewers then split the eight lenses on the joined branch. No theorem is false or vacuous.
+The findings below were fixed on the branch unless they appear under next work.
+
+- **Inspired math.** Alexandrov's theorem serves twice: in Ishii's lemma, which gives the comparison
+  of viscosity solutions, and in the uniqueness of risk contributions at almost every portfolio. Local
+  time gives the Itô–Tanaka–Meyer formula and the time value of a call. The Malliavin derivative gives
+  one weight for the delta of every Lipschitz payoff. The solution of a stochastic differential
+  equation is differentiable in its start, and with that the Feynman–Kac solution is constructed.
+- **Architectural ingenuity.** The class of functions that defines the Malliavin derivative is larger
+  than the usual one. The smooth functions of compact support give the same operator
+  (`graph_malliavinDeriv_eq_closure_hasCompactSupport`), so it is the derivative of the textbooks. A
+  stochastic Volterra equation may have its own kernel for each component. Two worked examples on the
+  Heston model needed one step, that its price depends on the parameters and the start only. It is a
+  theorem of the library now (`Heston.price_eq_of_solvesSDE`).
+- **Coherence.** Several facts had two proofs, among them the change to an exponentially tilted law, a
+  function whose integrals over half-lines vanish, and the uniqueness of a law with a given transform.
+  Each has one now. A lemma on linear maps and two on the continuous part of the covariation moved to
+  the files of their subject. The definition that only named the payoff of a gap option is gone.
+- **First principles.** The entry on the derivative of the mean asks for one derivative of the
+  coefficients instead of two. An option on a put has exactly one critical price when the first strike
+  is below the discounted second one. The bond that converts into nothing is worth the straight
+  defaultable bond in the game. The time value of a call says that the local time is integrable.
+- **Prose against statement.** One sentence said that the Feynman–Kac solution is unique for a payoff
+  with a kink, where its existence is not proved. One entry named another for a hypothesis which that
+  one does not have. Each of the new docstrings says what is not proved: the existence of viscosity
+  solutions, of a Volterra solution with a singular kernel, and of jumps of infinite variation.
+- **Credit.** Every commit keeps its author. axknxla is named in the header of the market file, whose
+  measure for a tilted law comes from their proof. The notes on contributors list the new results.
+
+### Next work in order
+
+1. One Hamilton–Jacobi–Bellman equation for the verification theorems and for the comparison of
+   viscosity solutions, and then the value function as the solution. [#1102]
+2. A stochastic Volterra equation with a singular kernel that has a solution. [#1102]
+3. A market with a complete filtration, so that the time value of a call applies to a market the
+   library builds. [#1102]
+4. The delta and the pricing equation for a payoff with a kink. [#1102]
+
 ## 2026-12-25 — corpus 1575, modules 1810 — limits of the tree, laws of Brownian motion, and Poisson measures
 
 The branch joins fifteen contributed pull requests, by axknxla, Yang Ye and Aleksey Salkutsan. Three

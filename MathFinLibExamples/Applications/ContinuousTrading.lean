@@ -43,13 +43,12 @@ JEL G13
 
 @[expose] public section
 
-open MathFinLib.FilteredIto.CommonProcessGeneral (itoProcessCLM)
+open MathFinLib.FilteredIto (itoProcessCLM IsBrownianFamily isBrownianFamily_natFiltration)
 
 open MeasureTheory ProbabilityTheory Set
 open MathFinLib MathFinLib.Contracts MathFinLib.Contracts.BlackScholes
   MathFinLib.ContinuousMarket MathFinLib.ItoIntegralL2 MathFinLib.ItoIntegralAgainstMartingale
 
-open MathFinLib.FilteredIto.CommonNoise (IsBrownianFamily isBrownianFamily_natFiltration)
 open scoped NNReal InnerProductSpace
 
 namespace MathFinLib.Examples.ContinuousTrading
@@ -148,7 +147,7 @@ theorem twoCalls_closeout_cost {t : ℝ≥0} (ht : t ≤ 1) :
   rw [integral_const_mul, integral_congr_ae (callHedge_discounted_liquidation ht)]
   change 2 * (∫ ω, c + I ω ∂gaussianLimit) = 2 * c
   have hmean : ∫ ω, I ω ∂gaussianLimit = 0 :=
-    FilteredIto.CommonProcessGeneral.integral_itoProcessCLM _ 1 t _
+    FilteredIto.integral_itoProcessCLM _ 1 t _
   rw [integral_add (integrable_const _) ((Lp.memLp I).integrable one_le_two),
     integral_const, hmean]
   simp
@@ -202,7 +201,7 @@ theorem discountedStock_expected_sale (t : ℝ≥0) :
     rw [sub_self] at h
     exact h
   have hmean : ∫ ω, I ω ∂gaussianLimit = 0 :=
-    FilteredIto.CommonProcessGeneral.integral_itoProcessCLM _ t t _
+    FilteredIto.integral_itoProcessCLM _ t t _
   rw [integral_congr_ae hmark, integral_add (integrable_const _)
     ((Lp.memLp I).integrable one_le_two), integral_const, hmean]
   simp
@@ -252,8 +251,8 @@ theorem financedStockTrade :
   have hT : scheduledShare.time (Fin.last scheduledShare.N) ≤ 1 := by
     change ((1 : ℕ) : ℝ≥0) ≤ 1
     norm_num
-  refine ⟨scheduledShare.isSelfFinancing (hB := driver) (fun _ ↦ continuous_brownian)
-    (fun _ ↦ le_sup_left)
+  refine ⟨scheduledShare.isSelfFinancing (hB := driver) Measure.AbsolutelyContinuous.rfl
+    Measure.AbsolutelyContinuous.rfl (fun _ ↦ continuous_brownian) (fun _ ↦ le_sup_left)
     (hasItoDifferential_pathAssets (driver.filtered ()) continuous_brownian 1 100 0.08 0.2)
     (HasItoDifferential.exp_mul driver (fun _ ↦ continuous_brownian) 1 0.05) 0, ?_⟩
   filter_upwards [isBrownianReal_brownian.eval_zero_ae_eq_zero] with ω hω

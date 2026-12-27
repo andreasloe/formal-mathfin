@@ -7,11 +7,11 @@ module
 
 public import MathFinLib.Probability.Analysis.LpIndicator
 public import MathFinLib.Probability.Analysis.LpMulIsometry
-public import MathFinLib.Probability.Brownian.Ito.Filtered.CommonPredictable
+public import MathFinLib.Probability.Brownian.Ito.Filtered.PredictableKernel
 public import MathFinLib.Probability.Dependence.IndepLimit
 public import MathFinLib.Probability.Martingales.ContinuousMartingaleIntegral
 import MathFinLib.Probability.Analysis.ExtendOfNormIsometry
-import MathFinLib.Probability.Brownian.Ito.Filtered.CommonL2
+import MathFinLib.Probability.Brownian.Ito.Filtered.SimpleIntegralL2
 import MathFinLib.Probability.Brownian.Ito.Filtered.LocalItoGradient
 import MathFinLib.Probability.Martingales.ContinuousMartingaleLimit
 import MathFinLib.Probability.Martingales.MartingaleSetIntegral
@@ -77,7 +77,6 @@ open MathFinLib.ItoIntegralL2 (timeMeasure)
 open MathFinLib.ItoLocalMartingale (nullsAlg)
 open MathFinLib.LpMulIsometry (sqWeight sqWeight_congr_ae mulLI coeFn_mulLI sqDensity_ne_zero
   measurable_sqDensity)
-open MathFinLib.FilteredIto.CommonPredictable
 open scoped NNReal ENNReal InnerProductSpace
 
 variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {P : Measure Ω} {𝓕 : Filtration ℝ≥0 mΩ}
@@ -591,7 +590,7 @@ theorem exists_continuous_version [IsProbabilityMeasure P] (h0 : nullsAlg mΩ P 
     {G : Lp E 2 (predMeasure 𝓕 P)} (hG : G ∈ predictableSpan S) :
     ∃ N : ℝ≥0 → Ω → ℝ, StronglyAdapted 𝓕 N ∧ (∀ ω, Continuous fun t ↦ N t ω) ∧
       (∀ ω, N 0 ω = 0) ∧ ∀ t, N t =ᵐ[P] J (cutTime 0 t G) :=
-  CommonIto.exists_continuous_version_of_forall h0 fun n ↦ hJ.exists_continuous_version_le h h0 hG n
+  exists_continuous_version_of_forall h0 fun n ↦ hJ.exists_continuous_version_le h h0 hG n
 
 end IsIntegralMap
 
@@ -738,7 +737,7 @@ theorem IsIntegralMap.map_eq_integralCLM (hJ : IsIntegralMap z S J)
     refine Lp.ext (EventuallyEq.trans ?_ (hA.integralCLM_simple hM hL2 T _).symm)
     have h1 : SimpleProcess.integral (ContinuousLinearMap.mul ℝ ℝ) (iocSPT 𝓕 hab hbT hF).val M T
         = F.indicator fun ω ↦ M b ω - M a ω := by
-      rw [← CommonL2.itoSimple_iocSPT 𝓕 hab hbT hF]
+      rw [← itoSimple_iocSPT 𝓕 hab hbT hF]
       exact funext fun ω ↦ simpleIntegral_horizon _ M ω
     rw [h1]
     filter_upwards [coeFn_indicatorLpTwoCLM (𝓕.le a F hF) (z i b - z i a),

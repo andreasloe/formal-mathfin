@@ -6,8 +6,9 @@ Authors: axknxla
 module
 
 public import MathFinLib.Probability.Analysis.BoundedVariationPath
-public import MathFinLib.Probability.Brownian.Ito.Filtered.CommonClock
-public import MathFinLib.Probability.Brownian.Ito.Filtered.CommonItoFormula
+public import MathFinLib.Probability.Analysis.Viscosity.ViscosityComparison
+public import MathFinLib.Probability.Brownian.Ito.Filtered.ClockKernel
+public import MathFinLib.Probability.Brownian.Ito.Filtered.ItoFormulaTest
 public import MathFinLib.Probability.Brownian.Ito.Filtered.FiniteMeanEnergy
 public import MathFinLib.Probability.Brownian.Ito.Filtered.IntegrationByParts
 public import MathFinLib.Probability.Brownian.Ito.Filtered.ItoSecondMoment
@@ -82,6 +83,8 @@ for the smoothed solution, under continuity of the control.
 * `pathwiseSquareIntegrable_integral_leftLimit`: the integrands of the stochastic integrals are
   predictable with square integrable paths when `g` does not depend on the outcome.
 * `zakaiGenerator_eq_generator`: in coordinates the generator is the one of Itô's formula.
+* `diffusionOperator_eq_zakaiGenerator`: it is the operator of the Hamilton–Jacobi–Bellman equation
+  without discount and reward, at the derivatives of the function.
 * `zakaiGenerator_cos`, `zakaiGenerator_sin`, `isZakaiTest_cos`, `isZakaiTest_sin`: the functions
   `cos ⟪l, ·⟫` and `sin ⟪l, ·⟫` are test functions, and the generator acts on them as in
   `KernelEstimate`.
@@ -112,9 +115,7 @@ localisation, MSC 60G35, MSC 60H15, MSC 60G57, MSC 93E11
 
 open MeasureTheory Real Set Filter Topology ProbabilityTheory
 open MathFinLib.ItoIntegralL2 (timeMeasure timeMeasure_singleton timeMeasure_Ioc)
-open MathFinLib.FilteredIto.CommonNoise MathFinLib.FilteredIto.LocalIto
-open MathFinLib.FilteredIto.CommonStopping
-open MathFinLib.FilteredIto.CommonIto (generator pd pd2)
+open MathFinLib.FilteredIto MathFinLib.FilteredIto.LocalIto
 open scoped RealInnerProductSpace ENNReal NNReal BoundedContinuousFunction
 
 namespace MathFinLib
@@ -208,6 +209,19 @@ lemma zakaiGenerator_eq_generator {d : Type*} [Fintype d] [DecidableEq d]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [Finset.sum_div]
     exact Finset.sum_congr rfl fun j _ ↦ by ring
+
+open scoped Gradient in
+/-- The generator of the Zakai equation is the operator `diffusionOperator` of the
+Hamilton–Jacobi–Bellman equation without discount and reward, at the derivatives of `φ`. There the
+volatility is an operator on the space `G` of the noise, here it is given by its columns for an
+orthonormal basis `e` of `G`. -/
+lemma diffusionOperator_eq_zakaiGenerator [FiniteDimensional ℝ E] {G : Type*}
+    [NormedAddCommGroup G] [InnerProductSpace ℝ G] [FiniteDimensional ℝ G]
+    (e : OrthonormalBasis ι ℝ G) (b : E → E) (σ : E → G →L[ℝ] E) {φ : E → ℝ} {x : E}
+    (hφ : ContDiffAt ℝ 2 φ x) (r : ℝ) :
+    diffusionOperator b σ 0 0 x r (∇ φ x) (fderiv ℝ (∇ φ) x) =
+      zakaiGenerator b (fun y ↦ WithLp.toLp 2 fun k ↦ σ y (e k)) φ x := by
+  simp [diffusionOperator_gradient e hφ, zakaiGenerator]
 
 /-- The generator at `cos ⟪l, ·⟫` is `generatorCos`. -/
 lemma zakaiGenerator_cos (l : E) (b : E → E) (σ : E → PiLp 2 fun _ : ι ↦ E) (x : E) :
@@ -337,7 +351,7 @@ lemma pathwiseSquareIntegrable_integral_leftLimit {T : ℝ≥0} {ζ ζm : ℝ≥
   have hm : Measurable[ℱ.predictable] fun p : ℝ≥0 × Ω ↦ ζm p.1 p.2 := by
     let : MeasurableSpace (ℝ≥0 × Ω) := ℱ.predictable
     refine measurable_measure_of_forall_integral fun f ↦ ?_
-    have h := FilteredIto.CommonRiemann.isStronglyPredictable_leftLim (ℱ := ℱ)
+    have h := FilteredIto.isStronglyPredictable_leftLim (ℱ := ℱ)
       (v := fun s ω ↦ ∫ x, f x ∂ζ s ω)
       (fun s ↦ by
         let : MeasurableSpace Ω := ℱ s
@@ -350,7 +364,7 @@ lemma pathwiseSquareIntegrable_integral_leftLimit {T : ℝ≥0} {ζ ζm : ℝ≥
     exact h.measurable
   have ht : Measurable[ℱ.predictable] fun p : ℝ≥0 × Ω ↦ p.1 := by
     simpa only [Real.toNNReal_coe] using
-      (FilteredIto.CommonClock.measurable_time_predictable (ℱ := ℱ)).real_toNNReal
+      (FilteredIto.measurable_time_predictable (ℱ := ℱ)).real_toNNReal
   have hP : IsStronglyPredictable ℱ fun s ω ↦ ∫ x, φ x * g s x j ∂ζm s ω := by
     rw [IsStronglyPredictable]
     let : MeasurableSpace (ℝ≥0 × Ω) := ℱ.predictable

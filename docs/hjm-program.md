@@ -62,7 +62,7 @@ once for any continuous linear map, and each integral is an instance.
   integral is the continuous version of the process of the integrated integrand; and such versions
   exist for every Bochner integrable family `φ` with jointly integrable representatives `ψ`, over a
   Brownian motion with continuous paths and `0 < T`, so the pathwise identity holds with no
-  hypothesis on the versions. The existence goes through `CommonPathCLM.itoPathCLM`, the Itô integral as a
+  hypothesis on the versions. The existence goes through `FilteredIto.itoPathCLM`, the Itô integral as a
   continuous linear map `L²(trim_T) →L Lp C([0,T], ℝ) 2 μ` of norm at most `2` (Doob), and
   `Lp.exists_jointVersion_ae` (`Probability/Analysis/JointVersion.lean`), a jointly measurable
   version of an `Lp`-valued family. Corpus entry `sc-stochastic-fubini-process`.
@@ -156,13 +156,13 @@ once for any continuous linear map, and each integral is an instance.
 |---|---|
 | [#138](https://github.com/formal-applied-math/mathfinlib/issues/138) | umbrella |
 | [#144](https://github.com/formal-applied-math/mathfinlib/issues/144) | Stochastic Fubini, Wiener, and the Vasicek refactor |
-| [#145](https://github.com/formal-applied-math/mathfinlib/issues/145) | Stochastic Fubini, Lévy (also unblocks #132, #133) |
+| [#145](https://github.com/formal-applied-math/mathfinlib/issues/145) | Stochastic Fubini, Lévy (also unblocks #133) |
 | [#155](https://github.com/formal-applied-math/mathfinlib/issues/155) | The short rate `f(t,t)` and its equation |
 | [#158](https://github.com/formal-applied-math/mathfinlib/issues/158) | Musiela parametrization |
 
-The Itô-jump consumers of the Lévy instance are
-[#132](https://github.com/formal-applied-math/mathfinlib/issues/132) (the Itô–Lévy formula)
-and [#133](https://github.com/formal-applied-math/mathfinlib/issues/133) (the Merton PIDE).
+The Itô-jump consumer of the Lévy instance is
+[#133](https://github.com/formal-applied-math/mathfinlib/issues/133) (the Merton PIDE). The Itô–Lévy
+formula for jumps of finite variation is proved without it (`IsItoLevyProcess.ito_levy_formula`).
 The model bundle (#139) and the tower-agnostic primitive (#141) are closed.
 
 ## References

@@ -63,7 +63,7 @@ landmarks = [
 [[cell]]
 key = "probability/martingales"
 title = "Continuous martingales"
-blurb = "changes of measure, localisation, brackets, convergence, stopped and time-changed processes, the integral against a semimartingale, jumps included, the quadratic covariation, and Itô's formula for semimartingales"
+blurb = "changes of measure, localisation, brackets, convergence, stopped and time-changed processes, the integral against a semimartingale, jumps included, the quadratic covariation, Itô's formula for semimartingales, and the local time of a continuous semimartingale"
 modules = ["MathFinLib.Probability.Martingales"]
 subjects = ["MSC 60G44", "MSC 60G48"]
 landmarks = [
@@ -84,8 +84,8 @@ blurb = "integration against Brownian motion: the Itô integral and formula, Gir
 modules = ["MathFinLib.Probability.Brownian"]
 subjects = ["MSC 60H05", "MSC 60H10", "MSC 60J65"]
 landmarks = [
-  "MathFinLib.QuadraticVariationL2.tendsto_qv", "MathFinLib.FilteredIto.CommonIntegral.itoIntegralCLM",
-  "MathFinLib.FilteredIto.CommonIto.ito_formula_predictable",
+  "MathFinLib.QuadraticVariationL2.tendsto_qv", "MathFinLib.FilteredIto.itoIntegralCLM",
+  "MathFinLib.FilteredIto.ito_formula_predictable",
   "MathFinLib.HasItoDifferential.mul",
   "MathFinLib.isFilteredPreBrownian_of_novikov",
   "MathFinLib.exists_itoIntegral_representation",
@@ -126,7 +126,7 @@ modules = ["MathFinLib.Probability.Dependence"]
 subjects = ["MSC 62H05"]
 landmarks = [
   "MathFinLib.IsCopula", "MathFinLib.IsCopula.measureReal_Iic_le", "MathFinLib.measureReal_le_eq_copulaOf",
-  "MathFinLib.covariance_eq_integral_copulaOf", "MathFinLib.isCopula_gaussianFactorCopula",
+  "MathFinLib.covariance_eq_integral_cdf", "MathFinLib.isCopula_gaussianFactorCopula",
   "MathFinLib.marshallOlkin_firstToDefault_survivalFunction",
 ]
 
@@ -396,6 +396,7 @@ key = "choice/equilibrium"
 title = "Equilibrium"
 blurb = "CAPM, factor models, the stochastic discount factor"
 modules = [
+  "MathFinLib.Risk.ThinRiskSharing",
   "MathFinLib.Choice.Portfolio.CAPM", "MathFinLib.Choice.Portfolio.CAPMEquilibrium",
   "MathFinLib.Choice.Portfolio.SingleIndexModel",
   "MathFinLib.Choice.Portfolio.ArbitragePricingTheory",
@@ -414,6 +415,7 @@ modules = [
   "MathFinLib.Choice.Performance.Kelly", "MathFinLib.Choice.Performance.KellyNumeraire",
   "MathFinLib.Choice.Utility.FiniteLogUtility", "MathFinLib.Choice.Utility.FiniteDynamicUtility",
   "MathFinLib.Choice.Portfolio.MertonPortfolio",
+  "MathFinLib.Choice.Portfolio.BehaviouralWellPosedness",
 ]
 subjects = ["MSC 91G10", "MSC 49L20"]
 landmarks = [
@@ -448,6 +450,7 @@ modules = [
   "MathFinLib.Risk.Spectral", "MathFinLib.Risk.WorstCaseRisk", "MathFinLib.Risk.UtilityDerivation",
   "MathFinLib.Risk.PositionsConvention", "MathFinLib.Risk.EntropicRisk",
   "MathFinLib.Risk.ConvexRepresentation", "MathFinLib.Risk.Delbaen", "MathFinLib.Risk.DelbaenFinite",
+  "MathFinLib.Risk.ScenarioGradient",
 ]
 subjects = ["MSC 91G70", "JEL G32"]
 landmarks = [

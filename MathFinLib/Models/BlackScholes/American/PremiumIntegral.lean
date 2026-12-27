@@ -132,29 +132,23 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbability
 
 /-- The cost, in normalized units, of waiting from time `i` to time `j` at log-moneyness `x`. -/
 private noncomputable def waitingCost (r q σ : ℝ) (T i j : ℝ≥0) (x : ℝ) : ℝ :=
-  canonicalPrice (normalizedRate r σ) (normalizedRate q σ) x (σ ^ 2 / 2 * ((T : ℝ) - i)) -
+  canonicalPrice (normalizedRate r σ) (normalizedRate q σ) x (σ ^ 2 / 2 * ((T : ℝ) - i)).toNNReal -
     linearPriceEvolution (fun y ↦ canonicalPrice (normalizedRate r σ) (normalizedRate q σ) y
-      (σ ^ 2 / 2 * ((T : ℝ) - j))) (normalizedRate r σ) (normalizedRate q σ)
+      (σ ^ 2 / 2 * ((T : ℝ) - j)).toNNReal) (normalizedRate r σ) (normalizedRate q σ)
       (σ ^ 2 / 2 * ((T : ℝ) - j)) x (σ ^ 2 / 2 * ((T : ℝ) - i))
-
-omit mΩ in
-private theorem gbmValue_eq_exp_logSpot (hK : 0 < K) (hS : 0 < S) (t : ℝ≥0) (ω : Ω) :
-    gbmValue S (r - q) σ t (W t ω) = K * Real.exp (classicalLogSpot W K r q σ S t ω) := by
-  simp only [classicalLogSpot, Real.exp_add, Real.exp_log (div_pos hS hK), gbmValue]
-  field_simp
 
 omit mΩ in
 /-- The discounted American put along the stock, frozen at maturity, in canonical coordinates. -/
 private theorem candidate_eq (hK : 0 < K) (hr : 0 ≤ r) (hσ : 0 < σ) (hS : 0 < S) (T t : ℝ≥0)
     (ω : Ω) :
-    classicalCandidate W K r q σ S (canonicalPrice (normalizedRate r σ) (normalizedRate q σ)) T t
-        ω =
+    classicalCandidate W K r q σ S
+      (fun x t => canonicalPrice (normalizedRate r σ) (normalizedRate q σ) x t.toNNReal) T t ω =
       Real.exp (-r * (min t T : ℝ≥0)) * brownianUsualAmericanPut K r q σ
         (gbmValue S (r - q) σ (min t T : ℝ≥0) (W (min t T) ω)) (T - min t T) := by
   have hpos : 0 < gbmValue S (r - q) σ (min t T : ℝ≥0) (W (min t T) ω) :=
     mul_pos hS (Real.exp_pos _)
   rw [brownianUsualAmericanPut_normalization hK hr hσ hpos, NNReal.coe_sub (min_le_right t T),
-    gbmValue_eq_exp_logSpot hK hS, mul_div_cancel_left₀ _ hK.ne', Real.log_exp]
+    gbmValue_eq_mul_exp_classicalLogSpot hK hS, mul_div_cancel_left₀ _ hK.ne', Real.log_exp]
   simp only [classicalCandidate, NNReal.coe_min]
 
 /-- The conditional increment of the discounted American put is minus the discounted waiting
@@ -162,13 +156,14 @@ cost. -/
 private theorem condExp_candidate_sub (hW : IsFilteredPreBrownian W 𝓕 P) (hr : 0 ≤ r) (hσ : 0 < σ)
     {i j T : ℝ≥0} (hij : i ≤ j) (hjT : j ≤ T)
     (hint : ∀ t, Integrable (classicalCandidate W K r q σ S
-      (canonicalPrice (normalizedRate r σ) (normalizedRate q σ)) T t) P)
+      (fun x t => canonicalPrice (normalizedRate r σ) (normalizedRate q σ) x t.toNNReal) T t) P)
     (hmeas : StronglyMeasurable[𝓕 i] (classicalCandidate W K r q σ S
-      (canonicalPrice (normalizedRate r σ) (normalizedRate q σ)) T i)) :
-    P[classicalCandidate W K r q σ S (canonicalPrice (normalizedRate r σ) (normalizedRate q σ))
-          T j -
-        classicalCandidate W K r q σ S (canonicalPrice (normalizedRate r σ) (normalizedRate q σ))
-          T i | 𝓕 i] =ᵐ[P]
+      (fun x t => canonicalPrice (normalizedRate r σ) (normalizedRate q σ) x t.toNNReal) T i)) :
+    P[classicalCandidate W K r q σ S
+      (fun x t => canonicalPrice (normalizedRate r σ) (normalizedRate q σ) x t.toNNReal) T j -
+        classicalCandidate W K r q σ S
+          (fun x t => canonicalPrice (normalizedRate r σ) (normalizedRate q σ) x t.toNNReal)
+            T i | 𝓕 i] =ᵐ[P]
       fun ω ↦ -(Real.exp (-r * i) * K *
         waitingCost r q σ T i j (classicalLogSpot W K r q σ S i ω)) := by
   set k := normalizedRate r σ
@@ -176,14 +171,14 @@ private theorem condExp_candidate_sub (hW : IsFilteredPreBrownian W 𝓕 P) (hr 
   have hk : 0 ≤ k := by simp only [k, normalizedRate]; positivity
   set a := σ ^ 2 / 2 * ((T : ℝ) - j)
   set t := σ ^ 2 / 2 * ((T : ℝ) - i)
-  set f : ℝ → ℝ := fun y ↦ canonicalPrice k h y a
-  have hf : Continuous f := (canonicalPrice_continuous hk).comp
+  set f : ℝ → ℝ := fun y ↦ canonicalPrice k h y a.toNNReal
+  have hf : Continuous f := (canonicalPrice_clamped_continuous hk).comp
     (continuous_id.prodMk continuous_const)
   have hfb (y : ℝ) : ‖f y‖ ≤ 1 := by
-    obtain ⟨h1, h2⟩ := canonicalPrice_bounds (h := h) hk y a
+    obtain ⟨h1, h2⟩ := canonicalPrice_bounds (h := h) hk y a.toNNReal
     rw [Real.norm_of_nonneg ((le_max_right _ _).trans h1)]
     exact h2
-  have hY : classicalCandidate W K r q σ S (canonicalPrice k h) T j =
+  have hY : classicalCandidate W K r q σ S (canonicalSurface k h) T j =
       (Real.exp (-r * j) * K) •
         fun ω ↦ f (logState W (r - q - σ ^ 2 / 2) σ (Real.log (S / K)) j ω) := by
     funext ω
@@ -286,8 +281,12 @@ private theorem tendsto_waitingCost (hK : 0 < K) (hr : 0 ≤ r) (hσ : 0 < σ) {
   have hT2 : ((c * (T - t) : ℝ≥0) : ℝ) - ((c * δ : ℝ≥0) : ℝ) =
       σ ^ 2 / 2 * ((T : ℝ) - (t + δ : ℝ≥0)) := by
     rw [hT1, NNReal.coe_mul, hc, NNReal.coe_add]; ring
+  have hN1 : (σ ^ 2 / 2 * ((T : ℝ) - t)).toNNReal = c * (T - t) := by
+    rw [← hT1, Real.toNNReal_coe]
+  have hN2 : (σ ^ 2 / 2 * ((T : ℝ) - (t + δ : ℝ≥0))).toNNReal = c * (T - t) - c * δ := by
+    rw [← hT2, ← NNReal.sub_def]
   simp only [Function.comp_apply, hT2]
-  simp only [hT1, waitingCost, NNReal.coe_mul]
+  simp only [hT1, waitingCost, hN1, hN2, NNReal.coe_mul]
   have : (c : ℝ) ≠ 0 := by exact_mod_cast hc0.ne'
   field_simp
   rfl
@@ -394,7 +393,8 @@ theorem martingale_discounted_americanPut_add_carry (hW : IsFilteredPreBrownian 
           exerciseCarry K r q σ (T - u.toNNReal) (gbmValue S (r - q) σ u (W u.toNNReal ω)))
       𝓕 P := by
   have hk : 0 ≤ normalizedRate r σ := by unfold normalizedRate; positivity
-  set p := canonicalPrice (normalizedRate r σ) (normalizedRate q σ)
+  set p : ℝ → ℝ → ℝ := fun x t =>
+    canonicalPrice (normalizedRate r σ) (normalizedRate q σ) x t.toNNReal
   have hE : PutEnvelope p := canonicalPrice_putEnvelope hk
   set Y := classicalCandidate W K r q σ S p T
   have hYa : StronglyAdapted 𝓕 Y := fun t ↦ (classicalCandidate_adapted hE
@@ -467,11 +467,11 @@ theorem martingale_discounted_americanPut_add_carry (hW : IsFilteredPreBrownian 
           exact ENNReal.ofReal_le_ofReal (hGb δ hδ ω)
         · filter_upwards [gbmValue_ne_ae hW.toIsPreBrownianReal hσ.ne' hS.ne' (r - q)
             (brownianUsualExerciseBoundary K r q σ (T - t)) ht] with ω hω
-          rw [gbmValue_eq_exp_logSpot hK hS] at hω
+          rw [gbmValue_eq_mul_exp_classicalLogSpot hK hS] at hω
           have h1 := (tendsto_waitingCost hK hr hσ htT hω).neg.sub_const (a t ω)
           have h2 : -(Real.exp (-r * t) * exerciseCarry K r q σ (T - t)
               (K * Real.exp (classicalLogSpot W K r q σ S t ω))) - a t ω = 0 := by
-            simp only [a, carryRate, ite_eq_left htT, gbmValue_eq_exp_logSpot hK hS]
+            simp only [a, carryRate, ite_eq_left htT, gbmValue_eq_mul_exp_classicalLogSpot hK hS]
             ring
           rw [h2] at h1
           have h3 : Tendsto (fun δ ↦ G δ ω) (𝓝[>] 0) (𝓝 0) := by
@@ -1124,7 +1124,8 @@ theorem americanPrice_eq_price_europeanPut_add_premium (hWmeas : ∀ t, Measurab
             {ω | (market μ hWmeas S_0 m r σ).asset () u.toNNReal ω ≤
               brownianUsualExerciseBoundary K r 0 σ (T - u.toNNReal)} := by
   have := constGirsanovMeasure_isProbabilityMeasure hW hWmeas ((m - r) / σ) H
-  have hB := isFilteredPreBrownian_girsanovDriver hW hWmeas ((m - r) / σ) H
+  have hB := isFilteredPreBrownian_girsanovDriver hW hWmeas (hW.isFilteredPreBrownian hWmeas)
+    ((m - r) / σ) H
   have hBc (ω : Ω) := continuous_girsanovDriver (hpaths ω) ((m - r) / σ) H
   rw [americanPrice_market_europeanPutPayoff hWmeas hW hpaths hσ hS K
       (isPricingMeasure_constGirsanovMeasure hW hWmeas hσ.ne' hTH),
@@ -1181,7 +1182,8 @@ theorem price_europeanPut_lt_americanPrice_iff (hWmeas : ∀ t, Measurable (W t)
       (market μ hWmeas S_0 m r σ).americanPrice (constGirsanovMeasure hW hWmeas ((m - r) / σ) H)
         (europeanPutPayoff K) T ↔ 0 < r := by
   have := constGirsanovMeasure_isProbabilityMeasure hW hWmeas ((m - r) / σ) H
-  have hB := isFilteredPreBrownian_girsanovDriver hW hWmeas ((m - r) / σ) H
+  have hB := isFilteredPreBrownian_girsanovDriver hW hWmeas (hW.isFilteredPreBrownian hWmeas)
+    ((m - r) / σ) H
   have hBc (ω : Ω) := continuous_girsanovDriver (hpaths ω) ((m - r) / σ) H
   rw [americanPrice_market_europeanPutPayoff hWmeas hW hpaths hσ hS K
       (isPricingMeasure_constGirsanovMeasure hW hWmeas hσ.ne' hTH),

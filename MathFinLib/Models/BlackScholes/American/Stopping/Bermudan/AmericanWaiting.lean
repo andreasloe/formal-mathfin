@@ -21,7 +21,8 @@ continuous-time dynamic programming, without assuming an optimal continuous rule
   `u` is the heat flow of `f` at variance `σ² u` and point `x + β u`.
 * `brownianAmericanPut_wait`, `canonicalPrice_wait`: the discounted heat flow of the value (resp.
   of `canonicalPrice`) at horizon `T` is at most the value at `u + T`, for `0 ≤ r` (resp. `0 ≤ k`).
-* `canonicalPrice_putWaiting`: for `0 ≤ k`, `canonicalPrice k h` satisfies `PutWaiting k h`.
+* `canonicalPrice_putWaiting`: for `0 ≤ k`, the canonical price, read at `t.toNNReal`, satisfies
+  `PutWaiting k h`.
 
 ## Tags
 
@@ -54,10 +55,11 @@ theorem brownianAmericanPut_wait_integral {K r q σ : ℝ} (hK : 0 ≤ K) (hr : 
         hX)).aestronglyMeasurable)
     (integrable_const K)
     (fun n => Eventually.of_forall (fun ω => by
-      have hb := brownianGridMarkovAux_bound
+      have hb := abs_walkStoppingValue_le
+        (κ := gaussianStepLaw (r-q-σ^2/2) σ (cappedGridTime T (gridStep n)))
+        (Z := fun i => discountedLogPayoff K r (cappedGridTime T (gridStep n) i))
         (fun i y => discountedLogPayoff_bound hK hr (cappedGridTime T (gridStep n) i) y)
-        (cappedGridTime T (gridStep n)) (r-q-σ^2/2) σ ⌈T/gridStep n⌉₊ 0
-        (logState brownian (r-q-σ^2/2) σ x u ω)
+        ⌈T/gridStep n⌉₊ 0 (logState brownian (r-q-σ^2/2) σ x u ω)
       have he : Real.exp (-r*(u : ℝ)) ≤ 1 := Real.exp_le_one_iff.mpr (by nlinarith [u.coe_nonneg])
       rw [norm_mul,Real.norm_eq_abs,abs_of_pos (Real.exp_pos _)]
       exact (mul_le_mul_of_nonneg_left hb (Real.exp_pos _).le).trans
@@ -92,24 +94,24 @@ theorem brownianAmericanPut_wait {K r q σ : ℝ} (hK : 0 ≤ K) (hr : 0 ≤ r)
   exact he
 
 theorem canonicalPrice_wait {k h : ℝ} (hk : 0 ≤ k) (u T : ℝ≥0) (x : ℝ) :
-    Real.exp (-k*(u : ℝ))*brownianHeatFlow (fun y => canonicalPrice k h y (T : ℝ))
-      (2*(u : ℝ)).toNNReal (x+(k-h-1)*(u : ℝ)) ≤ canonicalPrice k h x (u+T : ℝ≥0) := by
+    Real.exp (-k*(u : ℝ))*brownianHeatFlow (fun y => canonicalPrice k h y T)
+      (2*(u : ℝ)).toNNReal (x+(k-h-1)*(u : ℝ)) ≤ canonicalPrice k h x (u+T) := by
   have he := brownianAmericanPut_wait (K := 1) (r := k) (q := h) (σ := Real.sqrt 2)
     (by norm_num) hk u T x
   have hprice (y : ℝ) (t : ℝ≥0) : brownianAmericanPut 1 k h (Real.sqrt 2) (Real.exp y) t =
-      canonicalPrice k h y (t : ℝ) := by
-    simp only [canonicalPrice_eq_brownianUsualAmericanPut,Real.toNNReal_coe]
+      canonicalPrice k h y t := by
+    rw [canonicalPrice_eq_brownianUsualAmericanPut]
     exact (brownianUsualAmericanPut_eq_raw_of_pos (Real.exp_pos y) t).symm
   simp only [hprice,Real.sq_sqrt zero_le_two,div_self (show (2 : ℝ) ≠ 0 by norm_num)] at he
   exact he
 
 /-- The canonical price waits: dynamic programming (`canonicalPrice_wait`) in the form
 `PutWaiting` takes. -/
-theorem canonicalPrice_putWaiting {k h : ℝ} (hk : 0 ≤ k) : PutWaiting k h (canonicalPrice k h) where
+theorem canonicalPrice_putWaiting {k h : ℝ} (hk : 0 ≤ k) :
+    PutWaiting k h (canonicalSurface k h) where
   evolution_le {a t} ha hat x := by
     have he := canonicalPrice_wait (h := h) hk (t-a).toNNReal a.toNNReal x
-    rw [NNReal.coe_add,Real.coe_toNNReal _ (sub_nonneg.mpr hat),Real.coe_toNNReal _ ha,
-      sub_add_cancel] at he
-    exact he
+    rwa [Real.coe_toNNReal _ (sub_nonneg.mpr hat),
+      ← Real.toNNReal_add (sub_nonneg.mpr hat) ha, sub_add_cancel] at he
 
 end MathFinLib.BlackScholes.AmericanPut.Stopping

@@ -170,7 +170,9 @@ The proof combines the canonical stopping price with late-maturity estimates.
 In the market interpretation, the traded stock reinvests dividends. The put payoff evaluates
 the ex-dividend spot by multiplying the traded stock by `exp (-q * t)`. The completed Brownian
 measure is a pricing measure for that market, and the market's American price equals the
-stopping value. The market boundary therefore satisfies the same theorem.
+stopping value. The market boundary therefore satisfies the same theorem. Without dividends,
+`americanPrice_market_dividendPutSolution` says that the put in `BlackScholes.market`, at any
+physical drift, is priced by the same classical solution.
 [`Boundary/MarketStatement.lean`](../MathFinLib/Models/BlackScholes/American/Hypertranscendence/Boundary/MarketStatement.lean)
 
 The first spectral singularity and its large-time expansion have antecedents in
@@ -191,14 +193,14 @@ market price through its equality with the stopping value.
 
 ## Late-maturity convexity and complete monotonicity
 
-`brownianUsualMarketExerciseBoundary_strictConvexOn_afterDeadline` gives a strict chord
+`physical_strict_recovery` gives a strict chord
 inequality for the exercise boundary and its logarithm relative to the strike at times
 `τ > physicalDeadline r q σ`. It assumes `K,r,σ > 0` and `q ≥ 0`. The deadline is zero
 for `q ≤ r`. For larger yields the secant comparison uses the exponential gap bound and
 the perpetual floor. Analyticity excludes equality on any affine segment.
 [Martin’s explicit deadline theorem](https://github.com/robertmartin8/AmericanPutConvexity/blob/5dabcb0a3c4988d05079d1fe40fc4634218ac69e/AmericanPutConvexity/Geometry/TailUsual.lean#L53-L63)
 
-In the normalized market, `brownianUsualMarketExerciseBoundary_gaps_not_completelyMonotoneFrom`
+In the normalized problem, `realBoundaryGaps_not_completelyMonotoneFrom_lowRate`
 subtracts the perpetual boundary and its logarithm from the corresponding stock and log
 boundaries. If `0 < k ≤ 1/529` and `0 ≤ h ≤ k`, each gap fails complete monotonicity on
 every closed tail starting at `T ≥ 0`. A sequence of finite positive exponential sums
@@ -224,8 +226,8 @@ use the weaker `ContinuousBoundaryPutSolution`. The time increments and their st
 `MonotonePutSolution`, a `ContinuousBoundaryPutSolution` bundled with its price's monotonicity in
 time. That monotonicity is proved by the classical comparison
 (`DividendPutSolution.price_monotoneOn`) and, for the stopping value, by the stopping argument
-(`canonicalPrice_monotone_time`). The identification theorem in `Stopping/Classical/ClassicalBridge.lean`
-states what is needed to transfer a curvature result from another classical price to the
+(`canonicalPrice_clamped_monotone_time`). The identification theorem in
+`Stopping/Classical/ClassicalBridge.lean` states what is needed to transfer a curvature result from another classical price to the
 Brownian stopping value. The hypertranscendence theorem follows the stopping construction
 directly.
 

@@ -7,7 +7,7 @@ module
 
 public import MathFinLib.Models.Rates.HJMLogBond
 public import MathFinLib.Probability.Brownian.Ito.StochasticFubini
-public import MathFinLib.Probability.Brownian.Ito.Filtered.CommonLocality
+public import MathFinLib.Probability.Brownian.Ito.Filtered.AdaptedMultiplier
 
 /-!
 # The log-bond dynamics of the Heath–Jarrow–Morton model at a fixed time
@@ -65,11 +65,10 @@ JEL E43, MSC 60H05, MSC 91G30
 
 @[expose] public section
 
-open MathFinLib.FilteredIto.CommonProcessGeneral (itoProcessCLM)
+open MathFinLib.FilteredIto (itoProcessCLM trimMeasureT restrictAfterCLM coeFn_restrictAfterCLM
+  itoProcessCLM_eq_zero_of_vanishes_before itoIntegralCLM_eq_itoProcessCLM_of_vanishes_after)
 
 open MathFinLib.ItoIntegralL2 (natFiltration)
-open MathFinLib.FilteredIto.CommonPredictable (trimMeasureT)
-open MathFinLib.FilteredIto.CommonLocality (restrictAfterCLM coeFn_restrictAfterCLM)
 open MeasureTheory ProbabilityTheory Set
 open scoped NNReal
 
@@ -77,9 +76,6 @@ namespace MathFinLib
 namespace HJM
 
 open ItoIntegralL2 StochasticFubini
-open FilteredIto.CommonProcessGeneral (itoProcessCLM)
-open FilteredIto.CommonLocality (itoProcessCLM_eq_zero_of_vanishes_before
-  itoIntegralCLM_eq_itoProcessCLM_of_vanishes_after)
 
 section Locality
 

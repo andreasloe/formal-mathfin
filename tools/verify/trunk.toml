@@ -50,6 +50,8 @@ names = [
   # lattices and early exercise
   "MathFinLib.binomialPrice", "MathFinLib.binomialOptionPriceOnePeriod", "MathFinLib.americanPrice",
   "MathFinLib.bermudanPrice", "MathFinLib.Market.americanPrice",
+  "MathFinLib.creditOnePeriodPrice", "MathFinLib.convertibleBondPrice",
+  "MathFinLib.convertibleGameValue", "MathFinLib.defaultableBondPrice",
   "MathFinLib.BlackScholes.AmericanPut.Stopping.canonicalStockPrice",
   "MathFinLib.BlackScholes.AmericanPut.Stopping.canonicalPrice",
   # rates, credit, forwards
@@ -85,6 +87,7 @@ candidate_processes = [
 # Spot and log-price processes supplied to valuation.
 asset_dynamics = [
   "MathFinLib.bsLogPrice",
+  "MathFinLib.poissonLogPrice",
   "MathFinLib.gbmValue",
   "MathFinLib.jumpDiffusionPrice",
   "MathFinLib.storageSpotPrice",
@@ -130,7 +133,13 @@ loading = [
 # A quantile and a large-strike asymptotic coefficient.
 statistics = [
   "MathFinLib.valueAtRisk",
+  "MathFinLib.lambdaValueAtRisk",
   "MathFinLib.piterbargValue",
+]
+# The value of a zero-sum stopping game on given payoffs, under any law.
+game_values = [
+  "MathFinLib.dynkinValue",
+  "MathFinLib.dynkinValueAux",
 ]
 # Conditional values of a stopping problem over a family of laws, from which its Snell envelope is built.
 conditional_values = [
@@ -163,6 +172,10 @@ control_values = [
 # The value of any process at a random time.
 process_values = [
   "MathFinLib.valueAt",
+]
+# A discounted mean under the transition law of a diffusion, without a claim that it is a price.
+transition_means = [
+  "MathFinLib.feynmanKacValue",
 ]
 # The market price of risk of stocks: the exposure of least norm that explains their drift.
 risk_exposures = [
@@ -411,11 +424,8 @@ members = ["MathFinLib.zcbPrice", "MathFinLib.bondPriceDisc", "MathFinLib.bondPr
 
 [[duplicate]]
 concept = "survival function"
-# Mortality.survivalFromForce specializes the shared intensity definition.
-via = { "MathFinLib.survivalFromIntensity" = "MathFinLib.survivalFromForce" }
 canonical = "MathFinLib.SurvivalModel.survivalFunction"
-members = ["MathFinLib.survivalProbability", "MathFinLib.hazardSurvival",
-           "MathFinLib.survivalFromIntensity", "MathFinLib.survivalFromForce"]
+members = ["MathFinLib.survivalProbability", "MathFinLib.survivalFromIntensity"]
 
 [[duplicate]]
 concept = "Black–Scholes call price and formula"

@@ -16,8 +16,8 @@ classical assembly, this theorem has no remaining boundary-smoothness premise.
 ## Main results
 
 * `canonicalPrice_continuousBoundaryPutSolution`: for `0 < k` and `0 ≤ h ≤ k`, the canonical price
-  `canonicalPrice k h` with the canonical log boundary `canonicalLogBoundary k h` is a
-  `ContinuousBoundaryPutSolution`.
+  `canonicalPrice k h`, read at `t.toNNReal`, with the canonical log boundary
+  `canonicalLogBoundary k h` is a `ContinuousBoundaryPutSolution`.
 
 ## Tags
 
@@ -34,7 +34,8 @@ open scoped Topology ContDiff
 
 theorem canonicalPrice_continuousBoundaryPutSolution {k h : ℝ}
     (hk : 0 < k) (hh : 0 ≤ h) (hhk : h ≤ k) :
-    ContinuousBoundaryPutSolution k h (canonicalPrice k h) (canonicalLogBoundary k h) := by
+    ContinuousBoundaryPutSolution k h (canonicalSurface k h)
+      (canonicalLogBoundary k h) := by
   have hregion : canonicalContinuationRegion k h = continuationRegion (canonicalLogBoundary k h) :=
     canonicalContinuationRegion_eq_logBoundary hk hh hhk
   refine {
@@ -50,10 +51,11 @@ theorem canonicalPrice_continuousBoundaryPutSolution {k h : ℝ}
     equation := ?_
     smooth_fit := fun _ ht => canonicalPrice_smooth_fit hk hh hhk ht
     gradient_trace := fun _ ht => canonicalPrice_gradient_trace hk hh hhk ht
-    decay := fun t _ => canonicalPrice_decay hk.le t }
+    decay := fun t _ => canonicalPrice_decay hk.le t.toNNReal }
   · rw [← hregion]
     exact canonicalPrice_contDiffOn hk.le
   · intro x t ht hx
+    change canonicalPrice k h x t.toNNReal = _
     rw [(canonicalPrice_contact_iff_logBoundary hk hh hhk ht).mpr hx]
     exact putPayoff_of_nonpos (hx.trans (canonicalLogBoundary_neg hk hh hhk ht).le)
   · intro x t ht hx

@@ -85,6 +85,7 @@ public import MathFinLibExamples.Applications.HestonTwoDesks
 public import MathFinLibExamples.Applications.ImpermanentLoss
 public import MathFinLibExamples.Applications.InformationLeak
 public import MathFinLibExamples.Applications.InsiderLiquidity
+public import MathFinLibExamples.Applications.InsolvencyExample
 public import MathFinLibExamples.Applications.InstalmentCall
 public import MathFinLibExamples.Applications.JointDefaultClayton
 public import MathFinLibExamples.Applications.JointDefaultGaussian

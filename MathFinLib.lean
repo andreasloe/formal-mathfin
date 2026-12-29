@@ -894,6 +894,9 @@ public import MathFinLib.Pricing.DCF.TermwiseTransversality
 public import MathFinLib.Pricing.DCF.PerpetualEquivalences
 public import MathFinLib.Pricing.DCF.PositiveMartingaleExample
 public import MathFinLib.Pricing.DCF.ScheduleValue
+public import MathFinLib.Pricing.DCF.Insolvency
+public import MathFinLib.Pricing.DCF.DebtCoverage
+public import MathFinLib.Pricing.DCF.AssetSale
 public import MathFinLib.Pricing.Market
 public import MathFinLib.Pricing.UpperPrice
 public import MathFinLib.Pricing.MonteCarlo

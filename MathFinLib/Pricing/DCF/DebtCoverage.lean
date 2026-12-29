@@ -92,7 +92,7 @@ private theorem debt_step [IsProbabilityMeasure Q] (h : DebtPolicy Q F D c r) (i
     ((h.balance i).const_smul (1 + r i)).stronglyMeasurable
     ((h.integrable i).const_mul (1 + r i))]
 
-private theorem on_node [IsProbabilityMeasure Q] (hA : MeasurableSet[F t] A)
+private theorem on_node (hA : MeasurableSet[F t] A)
     {f g : Ω → ℝ} (hf : Integrable f Q) (hg : Integrable g Q)
     (hle : ∀ᵐ ω ∂Q, ω ∈ A → f ω ≤ g ω) :
     ∀ᵐ ω ∂Q, ω ∈ A → Q[f | F t] ω ≤ Q[g | F t] ω := by
@@ -108,7 +108,7 @@ private theorem on_node [IsProbabilityMeasure Q] (hA : MeasurableSet[F t] A)
 
 /-- Under liquidity on A, the discounted cash flows plus discounted remaining
 debt cover the balance at t. Only the risk - free comparator is integrated. -/
-theorem coverage [IsProbabilityMeasure P] (h : DebtPolicy Q F D c r)
+theorem coverage (h : DebtPolicy Q F D c r)
     (he : IsEquivProbMeasure P Q) (hA : MeasurableSet[F t] A)
     (hf : ∀ i, Integrable (CF (i + 1)) Q) (ht : t ≤ T)
     (hl : ∀ s ∈ Finset.Ioc t T, P {ω | ω ∈ A ∧ Shortfall CF D c s ω} = 0) :
@@ -157,7 +157,7 @@ private theorem node_contradiction (hp : 0 < P A)
   exact hp.ne' (by simpa [ae_iff] using hn)
 
 /-- Negative equity after payment forces a later shortfall before or at liquidation. -/
-theorem finite_illiquidity [IsProbabilityMeasure P] (h : DebtPolicy Q F D c r)
+theorem finite_illiquidity (h : DebtPolicy Q F D c r)
     (he : IsEquivProbMeasure P Q) (hA : MeasurableSet[F t] A) (hp : 0 < P A)
     (hf : ∀ i, Integrable (CF (i + 1)) Q) (ht : t ≤ T) (hz : D T =ᵐ[Q] 0)
     (hv : V t =ᵐ[Q] fun ω =>
@@ -173,7 +173,7 @@ theorem finite_illiquidity [IsProbabilityMeasure P] (h : DebtPolicy Q F D c r)
   simpa [hwv, hwz] using hw ha
 
 /-- Under conditional DCF valuation and debt transversality the date can depend on A. -/
-theorem perpetual_illiquidity [IsProbabilityMeasure P] (h : DebtPolicy Q F D c r)
+theorem perpetual_illiquidity (h : DebtPolicy Q F D c r)
     (he : IsEquivProbMeasure P Q) (hA : MeasurableSet[F t] A) (hp : 0 < P A)
     (hf : ∀ i, Integrable (CF (i + 1)) Q)
     (hv : ∀ᵐ ω ∂Q, Tendsto (fun n => ∑ s ∈ Finset.Ioc t (t + n),

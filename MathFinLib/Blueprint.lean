@@ -321,6 +321,7 @@ import MathFinLib.Pricing.DCF.CostOfCapital
 import MathFinLib.Pricing.DCF.MarketValue
 import MathFinLib.Pricing.DCF.TransversalityUI
 import MathFinLib.Pricing.DCF.GordonGrowth
+import MathFinLib.Pricing.DCF.DebtCoverage
 import MathFinLib.Probability.Discrete.FiniteProductPaths
 import MathFinLib.Pricing.DCF.ConstantCostCounterexample
 import MathFinLib.Models.Binomial.DCFTrinomialExample
@@ -2921,6 +2922,32 @@ attribute [blueprint "thm:dcf-finite-continuation"
   The gross rates are deterministic and nonzero, and the inputs satisfy the stated adaptedness
   and integrability conditions. -/)]
   MathFinLib.DCF.valuationWithContinuation
+
+attribute [blueprint "def:dcf-insolvency-triggers"
+  (title := "Contractual insolvency triggers under a refinancing policy")
+  (uses := ["def:cost-of-capital"])
+  (statement := /-- At maturity, cash plus proposed borrowing below the amount due
+  constitutes illiquidity. Ex ante over-indebtedness compares the ex-payment value
+  plus cash with the amount due. Ex post over-indebtedness compares that value
+  with proposed borrowing. Neither receipts nor proceedings enter these tests.
+  For an unlevered firm under \ref{thm:gordon-growth-transversality} with positive
+  gross growth, each test is equivalent to negative current cash flow almost surely.
+  For a different structural credit model see \ref{thm:merton-structural-default}. -/)]
+  MathFinLib.DCF.Illiquid
+
+attribute [blueprint "thm:dcf-debt-coverage"
+  (title := "Conditional debt coverage and refinancing shortfalls")
+  (uses := ["def:dcf-insolvency-triggers", "thm:dcf-finite-continuation"])
+  (statement := /-- Suppose debt is nonnegative and contractual rates on positive
+  balances are at least the risk-free rates. On a date-$t$ event without shortfalls
+  through $T$, discounted conditional cash flows under the equivalent pricing
+  measure plus discounted conditional debt at $T$ cover current debt almost surely.
+  Under DCF valuation, assume zero debt at liquidation or, for a perpetual firm,
+  discounted conditional debt tending to zero. If the event has positive probability
+  and the firm is over-indebted there almost surely, some date has positive conditional
+  probability of a shortfall given the event. That date is strictly after $t$ in
+  the ex post case and may equal $t$ in the ex ante case. -/)]
+  MathFinLib.DCF.DebtPolicy.coverage
 
 attribute [blueprint "thm:dcf-ftap-continuation"
   (title := "Discounted cash-flow valuation under a gains martingale measure")

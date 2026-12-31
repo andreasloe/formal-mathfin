@@ -7,6 +7,7 @@ module
 
 public import MathFinLib.Pricing.DCF.CostOfCapital
 public import Mathlib.Probability.Process.Adapted
+public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 
 /-!
 # Firm income tax and default-free debt refinancing
@@ -96,6 +97,19 @@ section DebtFinancing
 open ProbabilityTheory
 
 /-! ## One-period debt refinancing -/
+
+/-- If the actual receipt equals a payment known at origination, one-period
+pricing at par identifies that payment with principal plus risk-free interest.
+This statement also applies when the outstanding balance is zero. -/
+theorem knownPayment_eq_of_par {Ω : Type*} [m : MeasurableSpace Ω]
+    {Q : Measure Ω} [IsProbabilityMeasure Q] {F : Filtration ℕ m} {t : ℕ}
+    {balance receipt payment : Ω → ℝ} {r : ℝ}
+    (hi : Integrable receipt Q) (hm : Measurable[F t] payment)
+    (hpar : (1 + r) • balance =ᵐ[Q] Q[receipt | F t])
+    (hfull : receipt =ᵐ[Q] payment) :
+    (1 + r) • balance =ᵐ[Q] payment := by
+  have he := hpar.trans (condExp_congr_ae hfull)
+  rwa [condExp_of_stronglyMeasurable (F.le t) hm.stronglyMeasurable (hi.congr hfull)] at he
 
 /-- The interest due at date `t + 1` on the debt market value `D t`
 raised at date `t`, with the same deterministic risk-free rate `r t` as in DCF

@@ -780,6 +780,32 @@
         "formalization_status": "full",
         "formalization_scope": "At a fixed date before or at a finite liquidation horizon, the levered value equals the WACC-discounted conditional expected operating payouts and common terminal value for a constant-coefficient GBM unlevered value. The common equivalent gains martingale measure, payment identities, terminal equality, compatible time-integrable conditional flow versions, continuous physical and levered means, product integrability of the actual total rate and the remaining path and section hypotheses are assumed; neither existence of a common measure nor a levered value process is asserted."
       }
+    },
+    {
+      "id": "mf-dcf-conditional-debt-coverage",
+      "name": "Conditional debt coverage under a refinancing policy",
+      "description": "On a date-t event with almost surely no refinancing shortfall through T, debt at t is bounded above by discounted conditional cash flows through T plus discounted conditional debt at T, almost surely on that event.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Pricing.DCF.DebtCoverage\n\nopen MeasureTheory MathFinLib MathFinLib.DCF\nnamespace DCFBenchmark\nvariable {Ω : Type*} [m : MeasurableSpace Ω] {P Q : Measure Ω}\n  {F : Filtration ℕ m} {CF D c : ℕ → Ω → ℝ} {r : ℕ → ℝ} {t T : ℕ} {A : Set Ω}\n\ntheorem benchmark_debt_coverage (h : DebtPolicy Q F D c r)\n    (he : IsEquivProbMeasure P Q) (hA : MeasurableSet[F t] A)\n    (hf : ∀ i, Integrable (CF (i + 1)) Q) (ht : t ≤ T)\n    (hl : ∀ s ∈ Finset.Ioc t T, P {ω | ω ∈ A ∧ Shortfall CF D c s ω} = 0) :\n    ∀ᵐ ω ∂P, ω ∈ A → D t ω ≤\n      (∑ s ∈ Finset.Ioc t T, Q[CF s | F t] ω / discountDenom r t s) +\n        Q[D T | F t] ω / discountDenom r t T :=\n  MathFinLib.DCF.DebtPolicy.coverage h he hA hf ht hl\n\nend DCFBenchmark\n"
+      },
+      "metadata": {
+        "reference": "Andreas Löffler, Introducing insolvency into discrete-time DCF, section 3 of the proposed results. For the DCF setting see Kruschwitz and Löffler (2027).",
+        "citations": [
+          {
+            "key": "KruschwitzLoeffler2027",
+            "locator": "Chapter 2, DCF framework"
+          }
+        ],
+        "formalization_status": "full",
+        "formalization_scope": "A finite cutoff with integrable cash flows and adapted nonnegative debt, a contractual rate floor on positive debt, deterministic positive gross risk-free rates and equivalent measures. The bound retains residual debt and makes no claim about lender losses or proceedings.",
+        "provenance": {
+          "source": "Andreas Löffler, with AI-assisted Lean formalization",
+          "upstream": "https://github.com/andreasloe/formal-mathfin/issues/8",
+          "note": "Conditional coverage argument for the discrete-time DCF proposal.",
+          "model": "OpenAI Codex"
+        }
+      }
     }
   ]
 }

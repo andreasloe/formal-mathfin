@@ -62,6 +62,7 @@ public import MathFinLibExamples.Applications.DependenceCalibration
 public import MathFinLibExamples.Applications.DiscountedBrownianReward
 public import MathFinLibExamples.Applications.DiscountedConsumptionChoice
 public import MathFinLibExamples.Applications.DiscreteDCF
+public import MathFinLibExamples.Applications.InsolvencyExample
 public import MathFinLibExamples.Applications.DiscreteDeltaHedge
 public import MathFinLibExamples.Applications.DistortionReinsurance
 public import MathFinLibExamples.Applications.DividendStream
@@ -358,6 +359,7 @@ Each application states what the library supplies and what it does not.
 * `Applications.DiscountedConsumptionChoice`: computes a funded two-date log-utility optimum
   for a household with a savings account in an incomplete market.
 * `Applications.DiscreteDCF` values a growing perpetuity and computes the WACC at 50% debt.
+* `Applications.InsolvencyExample` exhibits a refinancing shortfall with positive equity.
 * `Applications.DiscreteDeltaHedge`: bounds the expected shortfall of a sold call whose delta
   hedge is rebalanced on a finite grid, and finds a number of dates that keeps it below a stated
   amount.

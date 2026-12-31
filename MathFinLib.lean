@@ -938,6 +938,8 @@ public import MathFinLib.Pricing.DCF.MarketPricing
 public import MathFinLib.Pricing.DCF.MartingaleCashFlows
 public import MathFinLib.Pricing.DCF.ProportionalValue
 public import MathFinLib.Pricing.DCF.GordonGrowth
+public import MathFinLib.Pricing.DCF.Insolvency
+public import MathFinLib.Pricing.DCF.DebtCoverage
 public import MathFinLib.Pricing.DCF.CashFlowChangeOfMeasure
 public import MathFinLib.Pricing.DCF.ValuationEquivalence
 public import MathFinLib.Pricing.DCF.Transversality

@@ -98,13 +98,10 @@ theorem debtInterest_eq_of_isEMM {P Q : Measure Ω} {F : Filtration ℕ m}
   have := hEMM.isProb
   have hstep := (isEMM_discountedGains_iff hEMM.toIsEquivProbMeasure
     hr hCF hD hCFknown hDknown).mp hEMM t ht
-  have hInt : Integrable (D t + Z (t + 1)) Q := by
-    rw [← hpayoff]
-    exact (hCF (t + 1) ht).add (hD (t + 1) ht)
-  have hce : Q[CF (t + 1) + D (t + 1) | F t] =ᵐ[Q] D t + Z (t + 1) := by
-    rw [hpayoff, condExp_of_stronglyMeasurable (F.le t)
-      ((hDknown t ht.le).add hZknown).stronglyMeasurable hInt]
-  filter_upwards [hstep.trans hce] with ω hω
+  have he := knownPayment_eq_of_par (F := F) (t := t)
+    ((hCF (t + 1) ht).add (hD (t + 1) ht)) ((hDknown t ht.le).add hZknown)
+    hstep (Filter.EventuallyEq.of_eq hpayoff)
+  filter_upwards [he] with ω hω
   change (1 + r t) * D t ω = D t ω + Z (t + 1) ω at hω
   change Z (t + 1) ω = r t * D t ω
   rw [add_mul, one_mul] at hω

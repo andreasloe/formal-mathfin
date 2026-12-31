@@ -32,8 +32,8 @@ conditional debt must tend to zero. Neither conclusion asserts a loss to lenders
 
 ## References
 
-* [L. Kruschwitz and A. Löffler, *Stochastic Discounted Cash Flow*][KruschwitzLoefflerDCFDraft2026],
-  §2.3.
+* [L. Kruschwitz and A. Löffler, *Stochastic Discounted Cash Flow*][KruschwitzLoeffler2027],
+  Chapter 2 (DCF framework).
 
 ## Tags
 

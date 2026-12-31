@@ -7781,6 +7781,16 @@ axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.DCF.gordon_growth_iff_transversality
 
+/-- info: 'MathFinLib.DCF.Illiquid' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.DCF.Illiquid
+
+/-- info: 'MathFinLib.DCF.DebtPolicy.coverage' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.DCF.DebtPolicy.coverage
+
 /-- info: 'MathFinLib.DCF.valuation_equivalence_perpetual' depends on axioms:
 [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in

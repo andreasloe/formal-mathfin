@@ -33,8 +33,8 @@ lenders receive nor whether legal proceedings begin.
 
 ## References
 
-* [L. Kruschwitz and A. Löffler, *Stochastic Discounted Cash Flow*][KruschwitzLoefflerDCFDraft2026],
-  §2.3.
+* [L. Kruschwitz and A. Löffler, *Stochastic Discounted Cash Flow*][KruschwitzLoeffler2027],
+  Chapter 2 (DCF framework).
 
 ## Tags
 

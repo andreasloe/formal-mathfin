@@ -92,6 +92,7 @@ graph TD
   coxDefaultTime["Default time of a hazard process"]:::proved
   crrRiskNeutralProbability["Risk-neutral probability of the binomial tree"]:::proved
   dcfDiscountDenominator["Discounting at deterministic rates"]:::proved
+  dcfInsolvencyTriggers["Contractual insolvency triggers under a refinancing policy"]:::proved
   emm["Equivalent martingale measure"]:::proved
   entropicRisk["Entropic risk"]:::proved
   entropyProjection["The law of least relative entropy in a set"]:::proved
@@ -449,6 +450,7 @@ graph TD
   crrPathLimit["The path of the binomial tree converges to geometric Brownian motion"]:::proved
   cvaIsPrice["CVA is the price of the default loss"]:::proved
   dcfContinuousWacc["Continuous-time WACC valuation under market-value financing"]:::proved
+  dcfDebtCoverage["Conditional debt coverage and refinancing shortfalls"]:::proved
   dcfDeflatedTransversality["Fixed-measure DCF uniqueness under transversality"]:::proved
   dcfFtap["Finite-horizon FTAP for discounted cash flow"]:::proved
   dcfFtapContinuation["Discounted cash-flow valuation under a gains martingale measure"]:::proved
@@ -2077,6 +2079,9 @@ graph TD
   emm --> dcfContinuousWacc
   filteredBrownianMotion --> dcfContinuousWacc
   exponentialMartingaleIndependentIncrements --> dcfContinuousWacc
+  dcfDiscountDenominator --> dcfDebtCoverage
+  dcfInsolvencyTriggers --> dcfDebtCoverage
+  dcfFiniteContinuation --> dcfDebtCoverage
   dcfDiscountDenominator --> dcfDeflatedTransversality
   riskNeutralTransversality --> dcfDeflatedTransversality
   dcfFiniteContinuation --> dcfDeflatedTransversality
@@ -7310,6 +7315,7 @@ graph TD
 | `def:cox-default-time` Default time of a hazard process | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22def%3Acox-default-time%22%20in%3Abody) |
 | `def:crr-risk-neutral-probability` Risk-neutral probability of the binomial tree | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22def%3Acrr-risk-neutral-probability%22%20in%3Abody) |
 | `def:dcf-discount-denominator` Discounting at deterministic rates | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22def%3Adcf-discount-denominator%22%20in%3Abody) |
+| `def:dcf-insolvency-triggers` Contractual insolvency triggers under a refinancing policy | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22def%3Adcf-insolvency-triggers%22%20in%3Abody) |
 | `def:emm` Equivalent martingale measure | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22def%3Aemm%22%20in%3Abody) |
 | `def:entropic-risk` Entropic risk | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22def%3Aentropic-risk%22%20in%3Abody) |
 | `def:entropy-projection` The law of least relative entropy in a set | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22def%3Aentropy-projection%22%20in%3Abody) |
@@ -7667,6 +7673,7 @@ graph TD
 | `thm:crr-path-limit` The path of the binomial tree converges to geometric Brownian motion | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Acrr-path-limit%22%20in%3Abody) |
 | `thm:cva-is-price` CVA is the price of the default loss | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Acva-is-price%22%20in%3Abody) |
 | `thm:dcf-continuous-wacc` Continuous-time WACC valuation under market-value financing | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Adcf-continuous-wacc%22%20in%3Abody) |
+| `thm:dcf-debt-coverage` Conditional debt coverage and refinancing shortfalls | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Adcf-debt-coverage%22%20in%3Abody) |
 | `thm:dcf-deflated-transversality` Fixed-measure DCF uniqueness under transversality | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Adcf-deflated-transversality%22%20in%3Abody) |
 | `thm:dcf-ftap` Finite-horizon FTAP for discounted cash flow | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Adcf-ftap%22%20in%3Abody) |
 | `thm:dcf-ftap-continuation` Discounted cash-flow valuation under a gains martingale measure | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Adcf-ftap-continuation%22%20in%3Abody) |

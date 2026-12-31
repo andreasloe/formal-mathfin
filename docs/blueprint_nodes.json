@@ -728,6 +728,33 @@
   "label": "thm:dcf-finite-continuation",
   "file":
   "/home/runner/work/mathfinlib/mathfinlib/MathFinLib/Pricing/DCF/ContinuationValue.lean"},
+ {"uses": [],
+  "title": "Contractual insolvency triggers under a refinancing policy",
+  "text":
+  "At maturity, cash plus proposed borrowing below the amount due\n  constitutes illiquidity. Ex ante over-indebtedness compares the ex-payment value\n  plus cash with the amount due. Ex post over-indebtedness compares that value\n  with proposed borrowing. Neither receipts nor proceedings enter these tests.\n  The corollary `unlevered_triggers` uses \\ref{thm:gordon-growth-transversality} with positive\n  gross growth. Without debt each test then amounts to negative current cash flow\n  almost surely.\n  For a different structural credit model see \\ref{thm:merton-structural-default}.",
+  "name": "MathFinLib.DCF.Illiquid",
+  "module": "MathFinLib.Pricing.DCF.Insolvency",
+  "line": 51,
+  "leanOk": true,
+  "latexEnv": "definition",
+  "label": "def:dcf-insolvency-triggers",
+  "file":
+  "/home/runner/work/mathfinlib/mathfinlib/MathFinLib/Pricing/DCF/Insolvency.lean"},
+ {"uses":
+  ["def:dcf-insolvency-triggers",
+   "def:dcf-discount-denominator",
+   "thm:dcf-finite-continuation"],
+  "title": "Conditional debt coverage and refinancing shortfalls",
+  "text":
+  "Suppose debt is nonnegative and contractual rates on positive\n  balances are at least the risk-free rates. On a date-$t$ event without shortfalls\n  through $T$, discounted conditional cash flows under the equivalent pricing\n  measure plus discounted conditional debt at $T$ cover current debt almost surely.\n  The DCF corollaries assume zero debt at liquidation or discounted conditional\n  debt tending to zero for a perpetual firm. With adapted cash flows and a physical\n  probability law, ex post over-indebtedness almost surely on a positive-probability\n  date-$t$ event implies a positive conditional probability of a shortfall given\n  that event at some strictly later date. For ex ante over-indebtedness at a\n  payment date $t>0$, the shortfall may already occur at $t$ itself.",
+  "name": "MathFinLib.DCF.DebtPolicy.coverage",
+  "module": "MathFinLib.Pricing.DCF.DebtCoverage",
+  "line": 100,
+  "leanOk": true,
+  "latexEnv": "theorem",
+  "label": "thm:dcf-debt-coverage",
+  "file":
+  "/home/runner/work/mathfinlib/mathfinlib/MathFinLib/Pricing/DCF/DebtCoverage.lean"},
  {"uses": ["def:standard-normal-cdf"],
   "title": "The error function erf, erfc and erfinv",
   "text":

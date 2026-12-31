@@ -12,8 +12,9 @@ public import MathFinLib.Pricing.DCF.Insolvency
 
 Compare the cash available at each maturity with the library's risk-free debt
 cash flow. Conditional expectations are compared only on the date-t event A.
-Positive probability of an intersection with A is equivalent to positive
-conditional probability given this event when it has positive probability.
+The conclusions give positive P-measure of the intersection with A.
+For a probability law P and adapted cash flows, `measurableSet_shortfall`
+makes this a positive conditional probability given A whenever P A is positive.
 At liquidation the remaining debt is zero. For a perpetual firm the discounted
 conditional debt must tend to zero. Neither conclusion asserts a loss to lenders.
 
@@ -55,8 +56,8 @@ def Shortfall (CF D c : ℕ → Ω → ℝ) : ℕ → Ω → Prop
   | 0, _ => False
   | i + 1, ω => Illiquid (CF (i + 1) ω) (D (i + 1) ω) ((1 + c i ω) * D i ω)
 
-/-- A coupon is fixed at origination, not at maturity. A zero balance places
-no restriction on the reported coupon. -/
+/-- The contractual rate is fixed at origination. Its lower bound applies only
+to positive balances. The rate process is adapted even when the balance is zero. -/
 structure DebtPolicy (Q : Measure Ω) (F : Filtration ℕ m)
     (D c : ℕ → Ω → ℝ) (r : ℕ → ℝ) : Prop where
   balance : Adapted F D
@@ -81,18 +82,6 @@ namespace DebtPolicy
 theorem measurableSet_shortfall (h : DebtPolicy Q F D c r) (hf : Adapted F CF) (i : ℕ) :
     MeasurableSet[F (i + 1)] {ω | Shortfall CF D c (i + 1) ω} :=
   measurableSet_illiquid hf h.balance h.coupon i
-
-private theorem debt_integrable (h : DebtPolicy Q F D c r) (i : ℕ) :
-    Integrable (debtCashFlow D r (i + 1)) Q :=
-  ((h.integrable i |>.add ((h.integrable i).const_mul (r i))).sub (h.integrable (i + 1)))
-
-private theorem debt_step [IsProbabilityMeasure Q] (h : DebtPolicy Q F D c r) (i : ℕ) :
-    (1 + r i) • D i =ᵐ[Q] Q[debtCashFlow D r (i + 1) + D (i + 1) | F i] := by
-  have he : debtCashFlow D r (i + 1) + D (i + 1) = (1 + r i) • D i :=
-    funext (debtCashFlow_add_value D r i)
-  rw [he, condExp_of_stronglyMeasurable (F.le i)
-    ((h.balance i).const_smul (1 + r i)).stronglyMeasurable
-    ((h.integrable i).const_mul (1 + r i))]
 
 private theorem on_node (hA : MeasurableSet[F t] A)
     {f g : Ω → ℝ} (hf : Integrable f Q) (hg : Integrable g Q)
@@ -119,21 +108,17 @@ theorem coverage (h : DebtPolicy Q F D c r)
         Q[D T | F t] ω / discountDenom r t T := by
   let _ := he.isProb
   apply he.ac'.ae_le
-  have hb := valuationWithContinuation (T := T) (fun i _ => h.debt_integrable i)
+  have hb := valuationWithContinuation (T := T)
+    (fun i _ => debtCashFlow_integrable r h.integrable i)
     (fun i _ => h.integrable i) (h.balance t) (fun i _ => (h.gross i).ne')
-    (fun i _ => h.debt_step i) ht le_rfl
+    (fun i _ => debtCashFlow_step r h.integrable h.balance i) ht le_rfl
   have hcmp : ∀ᵐ ω ∂Q, ∀ s ∈ Finset.Ioc t T, ω ∈ A →
       Q[debtCashFlow D r s | F t] ω ≤ Q[CF s | F t] ω := by
-    apply ae_all_iff.mpr
-    intro s
-    by_cases hs : s ∈ Finset.Ioc t T
-    swap
-    · simp [hs]
-    simp only [hs, forall_const]
+    refine (Filter.eventually_all_finset _).2 fun s hs ↦ ?_
     cases s with
     | zero => simp at hs
     | succ i =>
-      apply on_node hA (h.debt_integrable i) (hf i)
+      apply on_node hA (debtCashFlow_integrable r h.integrable i) (hf i)
       have hn : ∀ᵐ ω ∂P, ¬ (ω ∈ A ∧ Shortfall CF D c (i + 1) ω) := by
         simpa only [ae_iff, not_not] using hl _ hs
       filter_upwards [he.ac.ae_le hn, h.nonneg i, h.floor i] with ω hw hd hc ha

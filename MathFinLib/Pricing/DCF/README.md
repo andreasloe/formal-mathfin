@@ -258,7 +258,7 @@ Suppose a firm owes 55 and receives 14 in cash. With a target debt ratio of 50% 
 
 For an unlevered firm under the Gordon–Shapiro assumptions with $-1<g<k$, the value is a positive multiple of the current cash flow. All three triggers then coincide almost surely, even when cash flows can be negative.
 
-Now fix a date-$t$ event of positive probability. Suppose debt is nonnegative, contractual rates on positive debt are at least the risk-free rates, and the integrability and pricing assumptions of the coverage result hold. In the absence of shortfalls through a cutoff, the discounted conditional cash flows plus discounted conditional remaining debt cover current debt. At liquidation the remaining debt is zero. For a perpetual firm we require discounted conditional debt to tend to zero. Under the corresponding DCF valuation, ex post over-indebtedness almost surely on the event implies a positive conditional probability of a shortfall at some later date. For ex ante over-indebtedness the date can be $t$ itself.
+Let cash flows be adapted and fix a date-$t$ event of positive probability under the physical law. Suppose debt is nonnegative, contractual rates on positive debt are at least the risk-free rates, and the integrability and pricing assumptions of the coverage result hold. In the absence of shortfalls through a cutoff, the discounted conditional cash flows plus discounted conditional remaining debt cover current debt. At liquidation the remaining debt is zero. For a perpetual firm we require discounted conditional debt to tend to zero. Under the corresponding DCF valuation, ex post over-indebtedness almost surely on the event implies a positive conditional probability of a shortfall at some later date. For ex ante over-indebtedness at a payment date $t>0$, the date can be $t$ itself.
 
 See [contractual triggers](Insolvency.lean) and [conditional coverage](DebtCoverage.lean). For a different structural approach see [Merton credit risk](../../Models/Credit/KMVMertonStructural.lean).
 
@@ -311,7 +311,7 @@ $$
 
 This is exactly the condition under which discounting the net payments to creditors recovers $D_t$. It removes the last term of the cutoff identity. It does not establish convergence of the tax shield. The perpetual Fernández theorem assumes a finite limit for the tax shield and identifies the limit of current tax-weighted debt plus discounted debt changes. The firm-value argument above supplies that limit when both firm values are Q-transversal.
 
-*Lean:* [`taxShield`](TaxShield.lean#L175) · [`modiglianiMiller_withTaxes`](TaxShield.lean#L265) · [`modiglianiMiller_withTaxes_perpetual`](TaxShield.lean#L306) · [`taxShield_eq_debtChanges_withContinuation`](TaxShield.lean#L359) · [`fernandezTheorem`](TaxShield.lean#L434) · [`debtPolicyTransversality_iff_valuation`](TaxShield.lean#L512) · [`fernandezTheorem_perpetual`](TaxShield.lean#L545)
+*Lean:* [`taxShield`](TaxShield.lean#L175) · [`modiglianiMiller_withTaxes`](TaxShield.lean#L265) · [`modiglianiMiller_withTaxes_perpetual`](TaxShield.lean#L306) · [`taxShield_eq_debtChanges_withContinuation`](TaxShield.lean#L359) · [`fernandezTheorem`](TaxShield.lean#L434) · [`debtPolicyTransversality_iff_valuation`](TaxShield.lean#L512) · [`fernandezTheorem_perpetual`](TaxShield.lean#L535)
 
 ## 7. Adjusted present value
 
@@ -326,7 +326,7 @@ The tax-shield theorem evaluates the sum; the decomposition in Section 6 supplie
 
 A fixed debt amount and a fixed debt ratio are different policies. When the value of the firm changes, a firm following the second policy generally has to change the amount borrowed.
 
-*Lean:* [`myersTheorem`](TaxShield.lean#L468) · [`myersTheorem_perpetual_constantDebt`](TaxShield.lean#L582)
+*Lean:* [`myersTheorem`](TaxShield.lean#L468) · [`myersTheorem_perpetual_constantDebt`](TaxShield.lean#L572)
 
 ## 8. FTE, TCF and WACC
 

@@ -190,6 +190,17 @@ motion of any filtration (`_filtered`); the natural-filtration statements are th
 Limits: one Brownian factor drives every rate (correlation one), the filtration contains the null
 sets at time zero, and no bank account or spot measure is built.
 
+## Refinancing and conditional debt coverage
+
+[`DebtPolicy.coverage`](../MathFinLib/Pricing/DCF/DebtCoverage.lean) bounds debt
+on a date-$t$ event where the proposed refinancing policy avoids a shortfall
+almost surely through a finite cutoff. The benchmark retains the discounted
+conditional debt at that cutoff. The liquidation corollary assumes zero terminal
+debt. The perpetual corollary requires the discounted conditional debt to tend
+to zero. Neither models creditor recovery or insolvency proceedings.
+[The worked example](../MathFinLibExamples/Applications/InsolvencyExample.lean)
+separates a shortfall from both forms of over-indebtedness at the same date.
+
 ## Continuous-time WACC valuation
 
 [`gbmValue_wacc_from_gains`](../MathFinLib/Pricing/DCF/Continuous/ConstantCoefficientP.lean)

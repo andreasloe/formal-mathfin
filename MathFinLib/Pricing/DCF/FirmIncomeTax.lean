@@ -161,6 +161,25 @@ theorem debtCashFlow_add_value {Ω : Type*} (D : ℕ → Ω → ℝ) (r : ℕ �
   change (D t ω + r t * D t ω - D (t + 1) ω) + D (t + 1) ω = _
   rw [sub_add_cancel, add_mul, one_mul]
 
+/-- Integrable balances give integrable net payments on the risk-free comparison loan. -/
+theorem debtCashFlow_integrable {Ω : Type*} [MeasurableSpace Ω] {Q : Measure Ω}
+    {D : ℕ → Ω → ℝ} (r : ℕ → ℝ) (hD : ∀ i, Integrable (D i) Q) (i : ℕ) :
+    Integrable (debtCashFlow D r (i + 1)) Q :=
+  ((hD i).add ((hD i).const_mul (r i))).sub (hD (i + 1))
+
+/-- The risk-free comparison loan satisfies the pricing recursion because
+the new balance cancels from the total payoff. -/
+theorem debtCashFlow_step {Ω : Type*} [m : MeasurableSpace Ω]
+    {Q : Measure Ω} [IsProbabilityMeasure Q] {F : Filtration ℕ m}
+    {D : ℕ → Ω → ℝ} (r : ℕ → ℝ) (hD : ∀ i, Integrable (D i) Q)
+    (hknown : Adapted F D) (i : ℕ) :
+    (1 + r i) • D i =ᵐ[Q] Q[debtCashFlow D r (i + 1) + D (i + 1) | F i] := by
+  have he : debtCashFlow D r (i + 1) + D (i + 1) = (1 + r i) • D i :=
+    funext (debtCashFlow_add_value D r i)
+  rw [he, condExp_of_stronglyMeasurable (F.le i)
+    ((hknown i).const_smul (1 + r i)).stronglyMeasurable
+    ((hD i).const_mul (1 + r i))]
+
 end DebtFinancing
 
 end MathFinLib.DCF

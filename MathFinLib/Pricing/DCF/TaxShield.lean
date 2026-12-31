@@ -517,18 +517,8 @@ theorem debtPolicyTransversality_iff_valuation {Q : Measure Ω} [IsProbabilityMe
       ∀ t : ℕ, ∀ᵐ ω ∂Q, Tendsto (fun n => ∑ s ∈ Finset.Ioc t (t + n),
         (Q[debtCashFlow D r s | F t]) ω / discountDenom r t s)
         atTop (𝓝 (D t ω)) := by
-  have hC (i : ℕ) : Integrable (debtCashFlow D r (i + 1)) Q := by
-    have h := ((hD i).add ((hD i).const_mul (r i))).sub (hD (i + 1))
-    exact h
-  have hstep (i : ℕ) : (1 + r i) • D i =ᵐ[Q]
-      Q[debtCashFlow D r (i + 1) + D (i + 1) | F i] := by
-    have heq : debtCashFlow D r (i + 1) + D (i + 1) = (1 + r i) • D i :=
-      funext (debtCashFlow_add_value D r i)
-    rw [heq]
-    have hm : Measurable[F i] ((1 + r i) • D i) :=
-      measurable_const.mul (hknown i)
-    have hi : Integrable ((1 + r i) • D i) Q := (hD i).const_mul (1 + r i)
-    exact (condExp_of_stronglyMeasurable (F.le i) hm.stronglyMeasurable hi).symm.eventuallyEq
+  have hC := debtCashFlow_integrable r hD
+  have hstep := debtCashFlow_step r hD hknown
   unfold MathFinLib.RiskNeutralTransversality
   rw [← forall_congr' fun t =>
     conditional_transversality_iff_deflated_deterministic (M := Q) (F := F) (V := D) hr t]

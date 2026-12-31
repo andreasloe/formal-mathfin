@@ -1,6 +1,6 @@
 # Insolvency triggers in discrete-time DCF
 
-[DCF valuation](../README.md) · [Definitions](../Insolvency.lean) · [Debt coverage](../DebtCoverage.lean) · [Worked example](../../../../MathFinLibExamples/Applications/InsolvencyExample.lean)
+[DCF valuation](../README.md) · [Legal background](#four-legal-approaches-to-corporate-insolvency) · [Definitions](../Insolvency.lean) · [Debt coverage](../DebtCoverage.lean) · [Worked example](../../../../MathFinLibExamples/Applications/InsolvencyExample.lean)
 
 A firm worth 100 borrows 50 for one period at 10%. When 55 falls due, the firm
 receives a cash flow of 14. The remaining business is worth 70. Suppose the firm
@@ -161,6 +161,89 @@ of $A$ with the [shortfall event](../DebtCoverage.lean#L55). With
 gives the conditional probability. The date may depend on $A$. The result
 does not imply a shortfall on every path, a loss to lenders or the opening
 of insolvency proceedings.
+
+## Four legal approaches to corporate insolvency
+
+The firm in the example lacks 6 under its proposed refinancing policy.
+Does that suffice to open proceedings? The answer depends on the applicable
+law and the procedure sought. We distinguish a shortfall under the policy,
+what creditors actually receive and whether proceedings begin. The three
+DCF triggers address only the firm's financial position under the policy.
+
+The citations identify the provisions and editions used for this comparison.
+If a link changes, the publication details or version identifiers below
+allow the reader to locate the text independently of the URL.
+
+### Germany
+
+Under the *Insolvenzordnung* (InsO), inability to meet obligations when due
+is the general ground for opening proceedings ([§ 17(1)–(2)](https://www.gesetze-im-internet.de/inso/__17.html)).
+If the debtor petitions, it may also invoke impending inability to pay.
+The forecast concerns existing obligations as they fall due and ordinarily
+covers 24 months ([§ 18(1)–(2)](https://www.gesetze-im-internet.de/inso/__18.html)).
+For a legal person, over-indebtedness is a further ground. If assets no longer
+cover existing liabilities, the firm is generally over-indebted unless continuation
+of the business over the next twelve months is more likely than not
+([§ 19(1)–(2)](https://www.gesetze-im-internet.de/inso/__19.html)). Neither DCF balance-sheet test incorporates
+that assessment.
+
+The section links follow the consolidated InsO of 5 October 1994
+(BGBl. I p. 2866, [official text and consolidation notice](https://www.gesetze-im-internet.de/inso/InsO.pdf)).
+For the two horizons see SanInsFoG of 22 December 2020, BGBl. I p. 3256,
+Art. 5 nos. 10–11 ([Bundesrat, Drucksache 762/20, p. 49](https://dserver.bundestag.de/brd/2020/0762-20.pdf#page=51)).
+
+### United States
+
+For an ordinary business corporation, [11 U.S.C. § 101(32)(A)](https://uscode.house.gov/us/usc/119-162not155/t11/s101/)
+compares debts with property at fair valuation, subject to statutory exclusions.
+An eligible debtor may file a voluntary petition under Chapter 7 or 11
+without proving balance-sheet insolvency ([§ 301(a)](https://uscode.house.gov/us/usc/119-162not155/t11/s301/)).
+In a contested involuntary case, one ground for an order for relief is
+a general failure to pay debts as they fall due. The test excludes debts
+subject to a bona fide dispute over liability or amount
+([§ 303(h)(1)](https://uscode.house.gov/us/usc/119-162not155/t11/s303/)). A shortfall of 6 under a proposed policy
+alone tells us little about the debtor's actual payment record.
+
+The section links use the Office of the Law Revision Counsel release
+`119-162not155` (17 December 2026). The [current text of § 101](https://uscode.house.gov/us/usc/t11/s101/)
+provides a second route to the definition. For historical comparison, GovInfo
+also preserves the 2024 edition of Title 11, package `USCODE-2024-title11`,
+[§ 101](https://www.govinfo.gov/content/pkg/USCODE-2024-title11/pdf/USCODE-2024-title11-chap1-sec101.pdf),
+[§ 301](https://www.govinfo.gov/content/pkg/USCODE-2024-title11/pdf/USCODE-2024-title11-chap3-subchapI-sec301.pdf) and
+[§ 303](https://www.govinfo.gov/content/pkg/USCODE-2024-title11/pdf/USCODE-2024-title11-chap3-subchapI-sec303.pdf).
+
+### Japan
+
+Under the [Bankruptcy Act](https://laws.e-gov.go.jp/law/416AC0000000075?occasion_date=20261203) (破産法, Act No. 75 of 2004),
+Art. 2(11) requires a general and continuing inability to pay debts as they
+fall due. Art. 15(1) allows proceedings to begin on petition on that ground.
+For a corporation, Art. 16(1) also permits proceedings when its property
+cannot cover its debts. Art. 16(2) excludes existing general partnership
+companies and limited partnership companies from this additional ground.
+
+The e-Gov link selects 3 December 2026. The [revision effective 21 May 2026](https://laws.e-gov.go.jp/law/416AC0000000075/20260521_505AC0000000053)
+has the identifier `416AC0000000075_20260521_505AC0000000053`.
+An earlier English translation provides a reading aid for
+[Art. 2](https://www.japaneselawtranslation.go.jp/ja/laws/download/4303/09/h16Aa000750306en8.0_h24A16.pdf#page=3) and
+[Arts. 15–16](https://www.japaneselawtranslation.go.jp/ja/laws/download/4303/09/h16Aa000750306en8.0_h24A16.pdf#page=10).
+
+### France
+
+Under the *Code de commerce*, an eligible debtor is in *cessation des paiements*
+when it cannot meet liabilities currently due with available assets.
+The debtor may show that credit facilities or extensions granted by creditors
+enable it to pay. This test applies to *redressement judiciaire*
+([Art. L631-1](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000045178110/)).
+For *liquidation judiciaire*, recovery must also be manifestly impossible
+([Art. L640-1](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006238437/2026-10-19)).
+Before *cessation des paiements*, a debtor facing difficulties it cannot
+overcome may apply for *sauvegarde* ([Art. L620-1](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000044052563/2026-03-20)).
+
+Légifrance identifies the versions by article and effective date.
+
+- L631-1, 15 May 2022, `LEGIARTI000045178110`.
+- L640-1, 1 January 2006, `LEGIARTI000006238437`.
+- L620-1, 1 October 2021, `LEGIARTI000044052563`.
 
 ## Scope and references
 

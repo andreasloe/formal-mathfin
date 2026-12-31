@@ -5807,3 +5807,52 @@ objects, and worked clients.
   with one position across two clock atoms. Both payments occur at or after the stock
   freezes, so this is not an example of price risk between payments. Nonzero bounded
   clock mass and one-sided finiteness remain hypotheses.
+
+## 2026-12-31 — corpus 1691, modules 2089 — capital, admissible information and traded accounts
+
+Three independent readings examined the financial claims, their inherited objects, and whether
+the worked proofs use them. The capped holding is a check on a *positive* support charge; a
+subspace or a cone alone would only check whether a pricing direction is admitted. The market
+calibration example starts with option prices from an actual pricing measure and ends with
+bounds on a path-dependent contract, not a restatement of terminal marginals.
+
+- **Risk and statistics.** The infimum of residual risk, its least penalty, and primal
+  attainment are separate claims. The examples distinguish a constrained capital change
+  from a finite positive penalty at a particular law. The cube-moment connection uses
+  martingale orthogonality. The default-clock calculation consumes the independent minimum
+  law; standalone statistical results need no invented market assumptions.
+- **Exercise and information.** The sectionwise polar-set proof now feeds the primal
+  reduction for bounded holdings. A stopping graph pulls augmented trading back to the
+  richer filtration, but it cannot make a nonadapted stock native-adapted. The transport
+  requires native adaptedness separately and maps the reference law as well as the pricing law.
+  The example uses the same payoff calculation under the stopping rule and its graph law.
+  Selection of near-optimal one-step pricing laws is not selection of predictable holdings
+  over product kernels.
+- **Collateral and fractional memory.** The traded-account ratio cancels the common
+  collateral factor. The client checks the sign of the basis spread against an independent
+  domestic cash sum. The transport identity alone does not certify accrual for a nonintegrable
+  yield or for payments outside the change-of-law horizon. The product calculus reuses the
+  existing cumulative intensity without adding the absolute-continuity machinery to ordinary
+  users of constant-rate factors. Mathlib's scaled Beta integral
+  gives the deterministic fractional resolvent, now used for signed impulse recovery.
+  The forward client still needs a supplied nonnegative state and a Novikov moment.
+- **Information carried by the tree.** Remove prerequisites the CDS and deductible proofs
+  do not use. Name the actual shared survival theorem; distinguish extended-real bounds from
+  prices and disclose the zero-denominator convention for upside capture. The cubic-moment
+  proof derives the mixed-moment integrability from the bounded predictable factor; the
+  forward-start example uses its fitted law's own marginal moments. The first-default
+  formula uses the minimum law, while the two-horizon default covariance genuinely uses
+  joint survival. Keep both routes in the compiled map.
+- **Worked uses.** The market-making client separates the genuinely optimized offsets
+  from the derivative of their midpoint displacement. Neither calculation verifies the
+  full stochastic-control policy or estimates covariance statistically. In the fair-coin
+  market the cubic payoff costs `260`, against `125` for the cube of the current price.
+  The increment's third moment vanishes; the level times squared increment supplies the
+  full difference.
+
+### Ranked backlog
+
+1. Compose the local nondominated proof over conditional priors, choose predictable holdings,
+   and keep static quotes at inception while augmenting the exercise information. [#1245] [#1544]
+2. Establish nonnegative weak square-root Volterra existence and identify the global complex
+   transform before claiming a rough option price. [#1124]

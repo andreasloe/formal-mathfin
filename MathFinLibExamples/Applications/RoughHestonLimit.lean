@@ -63,7 +63,7 @@ namespace MathFinLib.Examples.RoughHestonLimit
 
 open MeasureTheory ProbabilityTheory MathFinLib.Contracts MathFinLib.Heston
 open MathFinLib.FilteredIto
-open MathFinLib.ItoIntegralL2 (timeMeasure integrableOn_Ioc_of_continuousOn)
+open MathFinLib.ItoIntegralL2 (timeMeasure)
 open scoped NNReal
 
 /-- The parameters of the test. -/
@@ -75,55 +75,15 @@ def params : Parameters where
   r := 0.03
   q := 0
 
-/-- The kernels of the rough model: `1` for the log-price, `t ^ (H - 1/2) / Γ(H + 1/2)` for the
-variance. -/
-def kernel (H : ℝ) (t : ℝ≥0) : Fin 2 → ℝ :=
-  ![1, (t : ℝ) ^ (H - 1 / 2) / Real.Gamma (H + 1 / 2)]
-
-/-- `Z` is the state of the rough Heston model with the parameter `H`, the pair of log-price and
-variance: the asset starts at 100 and the variance at `0.09`. The rough model is the case
-`0 < H < 1/2`. -/
-def IsRoughState (H : ℝ) {Ω : Type*} [mΩ : MeasurableSpace Ω] {Q : Measure Ω}
-    [IsProbabilityMeasure Q] {ℱ : Filtration ℝ≥0 mΩ} {B : Fin 2 → ℝ≥0 → Ω → ℝ}
-    (hB : IsBrownianFamily B ℱ Q) (Z : Ω → C(ℝ≥0, Fin 2 → ℝ)) : Prop :=
-  ∀ T, IsVolterraSolution hB (fun t s x i ↦ kernel H (t - s) i * hestonDrift params x i)
-    (fun t s x i j ↦ kernel H (t - s) i * hestonDiffusion params x i j) T
-    (fun _ _ ↦ ![Real.log 100, 0.09]) fun t ω ↦ Z ω t
-
-/-- With `H = 1/2` both kernels are `1`. -/
-theorem kernel_one_half (t : ℝ≥0) : kernel (1 / 2) t = 1 := by
-  funext i
-  fin_cases i <;> norm_num [kernel]
-
 section Kernel
 
 variable {H : ℝ}
 
-/-- The kernels are measurable in time. -/
-theorem measurable_kernel (H : ℝ) : Measurable (kernel H) := by
-  refine measurable_pi_iff.2 (Fin.forall_fin_two.2 ⟨?_, ?_⟩)
-  · change Measurable fun _ : ℝ≥0 ↦ (1 : ℝ)
-    exact measurable_const
-  · change Measurable fun t : ℝ≥0 ↦ (t : ℝ) ^ (H - 1 / 2) / Real.Gamma (H + 1 / 2)
-    exact (measurable_coe_nnreal_real.pow_const _).div_const _
-
-/-- Both kernels are square integrable on bounded intervals for `H > 0`. -/
-theorem integrableOn_sq_kernel (hH : 0 < H) (T : ℝ≥0) :
-    ∀ i, IntegrableOn (fun s ↦ kernel H s i ^ 2) (Set.Ioc 0 T) timeMeasure := by
-  refine Fin.forall_fin_two.2 ⟨?_, ?_⟩
-  · change IntegrableOn (fun _ : ℝ≥0 ↦ (1 : ℝ) ^ 2) (Set.Ioc 0 T) timeMeasure
-    exact integrableOn_Ioc_of_continuousOn continuousOn_const
-  · refine (integrableOn_sq_rpow_kernel hH (Real.Gamma (H + 1 / 2))⁻¹ T).congr_fun (fun s _ ↦ ?_)
-      measurableSet_Ioc
-    change ((Real.Gamma (H + 1 / 2))⁻¹ * (s : ℝ) ^ (H - 1 / 2)) ^ 2
-      = ((s : ℝ) ^ (H - 1 / 2) / Real.Gamma (H + 1 / 2)) ^ 2
-    rw [inv_mul_eq_div]
-
 /-- **The rough coefficients are admissible** for `H > 0`: for each `t ≤ T` the coefficients of the
 Volterra equation read at `t` are path-integrable on `[0, t]`. -/
 theorem pathIntegrableCoeff_rough (hH : 0 < H) {t T : ℝ≥0} (ht : t ≤ T) :
-    PathIntegrableCoeff (fun s x i ↦ kernel H (t - s) i * hestonDrift params x i)
-      (fun s x i j ↦ kernel H (t - s) i * hestonDiffusion params x i j) t := by
+    PathIntegrableCoeff (fun s x i ↦ roughHestonKernel H (t - s) i * hestonDrift params x i)
+      (fun s x i j ↦ roughHestonKernel H (t - s) i * hestonDiffusion params x i j) t := by
   have hbd (R : ℝ≥0) : ∃ C : ℝ, ∀ t ≤ T, ∀ x : Fin 2 → ℝ, ‖x‖ ≤ R →
       ‖hestonDrift params x‖ ≤ C ∧ ‖hestonDiffusion params x‖ ≤ C := by
     obtain ⟨C₁, h1⟩ := (isCompact_closedBall (0 : Fin 2 → ℝ) R).exists_bound_of_continuousOn
@@ -134,9 +94,22 @@ theorem pathIntegrableCoeff_rough (hH : 0 < H) {t T : ℝ≥0} (ht : t ≤ T) :
     have hx' : x ∈ Metric.closedBall (0 : Fin 2 → ℝ) R := mem_closedBall_zero_iff.2 hx
     exact ⟨(h1 x hx').trans (le_max_left _ _), (h2 x hx').trans (le_max_right _ _)⟩
   exact .of_kernels (b := fun _ ↦ hestonDrift params) (σ := fun _ ↦ hestonDiffusion params)
-    (measurable_kernel H) (integrableOn_sq_kernel hH T)
+    (measurable_roughHestonKernel H) (roughHestonKernel_integrableOn_sq hH T)
     ((continuous_hestonDrift params).measurable.comp measurable_snd)
     ((continuous_hestonDiffusion params).measurable.comp measurable_snd) hbd ht
+
+/-- The variance response to a signed impulse `v` is `v * K_H`. At any positive observation
+date, convolution with the complementary kernel recovers `v`, even though the response
+itself changes with the observation date. No stochastic variance process is assumed. -/
+theorem variance_impulse_size_from_deconvolution (hH : 0 < H) (hH₂ : H < 1 / 2)
+    {t : ℝ≥0} (ht : 0 < t) (v : ℝ) :
+    (∫ s in Set.Ioc 0 t, fractionalKernel (1 / 2 - H) (t - s) *
+      (v * roughVarianceKernel H s) ∂timeMeasure) = v := by
+  calc
+    _ = v * ∫ s in Set.Ioc 0 t, fractionalKernel (1 / 2 - H) (t - s) *
+        roughVarianceKernel H s ∂timeMeasure := by
+      simp only [← integral_const_mul, mul_left_comm]
+    _ = v := by rw [(roughVarianceKernel_resolvent hH hH₂ ht).2, mul_one]
 
 end Kernel
 
@@ -149,10 +122,10 @@ variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {Q : Measure Ω} [IsProbability
 /-- **With `H = 1/2` the rough model is the Heston model**: the states are the solutions of the
 Heston equation from the same start. -/
 theorem isRoughState_one_half_iff (hBc : ∀ j ω, Continuous fun t ↦ B j t ω) :
-    IsRoughState (1 / 2) hB Z ↔
+    (∀ T, IsRoughHestonState (1 / 2) params hB T (Real.log 100) 0.09 (fun t ω ↦ Z ω t)) ↔
       SolvesSDE hB (fun _ ↦ hestonDrift params) (fun _ ↦ hestonDiffusion params) Z ∧
         ∀ᵐ ω ∂Q, Z ω 0 = ![Real.log 100, 0.09] := by
-  simp only [IsRoughState, kernel_one_half, Pi.one_apply, one_mul]
+  simp only [IsRoughHestonState, roughHestonKernel_one_half, Pi.one_apply, one_mul]
   rw [← forall_isSDESolution_iff hBc]
   exact forall_congr' fun T ↦ isVolterraSolution_const_iff hBc
 
@@ -165,7 +138,8 @@ theorem same_price {Ω Ω' : Type*} [mΩ : MeasurableSpace Ω] [mΩ' : Measurabl
     {ℱ : Filtration ℝ≥0 mΩ} {ℱ' : Filtration ℝ≥0 mΩ'} {B : Fin 2 → ℝ≥0 → Ω → ℝ}
     {B' : Fin 2 → ℝ≥0 → Ω' → ℝ} {hB : IsBrownianFamily B ℱ Q} {hB' : IsBrownianFamily B' ℱ' Q'}
     (hBc : ∀ j ω, Continuous fun t ↦ B j t ω) (hBc' : ∀ j ω, Continuous fun t ↦ B' j t ω)
-    {Z : Ω → C(ℝ≥0, Fin 2 → ℝ)} {Z' : Ω' → C(ℝ≥0, Fin 2 → ℝ)} (hZ : IsRoughState (1 / 2) hB Z)
+    {Z : Ω → C(ℝ≥0, Fin 2 → ℝ)} {Z' : Ω' → C(ℝ≥0, Fin 2 → ℝ)}
+    (hZ : ∀ T, IsRoughHestonState (1 / 2) params hB T (Real.log 100) 0.09 (fun t ω ↦ Z ω t))
     (hZ' : SolvesSDE hB' (fun _ ↦ hestonDrift params) (fun _ ↦ hestonDiffusion params) Z')
     (hZ0 : ∀ᵐ ω ∂Q', Z' ω 0 = ![Real.log 100, 0.09])
     {M : Market Unit Ω} {M' : Market Unit Ω'} (hN : M.IsMoneyMarket 0.03)

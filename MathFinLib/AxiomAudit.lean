@@ -12149,4 +12149,131 @@ depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.deductible_convexOrder
 
+/-! ### Data, hedging and pricing joints -/
+
+/-- info: 'MathFinLib.OnePeriodVector.IsCentringMeasure' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.OnePeriodVector.IsCentringMeasure
+
+/-- info: 'MathFinLib.Market.robustAmericanPrice_isLeast_admissible_hedge' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.Market.robustAmericanPrice_isLeast_admissible_hedge
+
+/-- info: 'MathFinLib.minimum_survival_of_aemeasurable' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.minimum_survival_of_aemeasurable
+
+/-- info: 'MathFinLib.covariance_indicator_one' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.covariance_indicator_one
+
+/-- info: 'MathFinLib.covariance_indicator_marshallOlkin' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms MathFinLib.covariance_indicator_marshallOlkin
+
+/-- info: 'MathFinLib.integral_cube_sub_cube_of_martingale' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.integral_cube_sub_cube_of_martingale
+
+/-- info: 'MathFinLib.one_le_empirical_call_div_put_iff' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.one_le_empirical_call_div_put_iff
+
+/-- info: 'MathFinLib.upCapture_smul_filter_eq_value_ratio' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.upCapture_smul_filter_eq_value_ratio
+
+/-- info: 'MathFinLib.Market.maxRelativeDrawdown_cash_add_le' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.Market.maxRelativeDrawdown_cash_add_le
+
+/-- info: 'MathFinLib.hasSum_fracDiffWeight_div_discountDenom' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.hasSum_fracDiffWeight_div_discountDenom
+
+/-- info: 'MathFinLib.Market.HasCovarianceRate.valueFunction_satisfies_approxHJ_fin_one' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.Market.HasCovarianceRate.valueFunction_satisfies_approxHJ_fin_one
+
+/-- info: 'MathFinLib.Market.HasCovarianceRate.objective_lt_at_mmQuote_fin_one' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.Market.HasCovarianceRate.objective_lt_at_mmQuote_fin_one
+
+/-- info: 'MathFinLib.constrainedHedgedRisk_representation' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.constrainedHedgedRisk_representation
+
+/-- info: 'MathFinLib.Nondominated.noArbitrage_iff' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.Nondominated.noArbitrage_iff
+
+/-- info: 'MathFinLib.Nondominated.superhedges_iff_forall_integral_le' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.Nondominated.superhedges_iff_forall_integral_le
+
+/-- info: 'MathFinLib.Exercise.filtration' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.Exercise.filtration
+
+/-- info: 'MathFinLib.Exercise.ae_liftedPriors_iff' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.Exercise.ae_liftedPriors_iff
+
+/-- info: 'MathFinLib.Exercise.isQuasiSureSuperhedge_iff' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.Exercise.isQuasiSureSuperhedge_iff
+
+/-- info: 'MathFinLib.Exercise.map_stoppingGraph_quoteCalibrated' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.Exercise.map_stoppingGraph_quoteCalibrated
+
+/-- info: 'MathFinLib.Market.exDividendPriceAt_of_cashCollateralGains' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.Market.exDividendPriceAt_of_cashCollateralGains
+
+/-- info: 'MathFinLib.Market.cashCollateral_currencyConvertedLeg' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.Market.cashCollateral_currencyConvertedLeg
+
+/-- info: 'MathFinLib.Heston.IsRoughHestonState.mean_variance_volterra' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.Heston.IsRoughHestonState.mean_variance_volterra
+
+/-- info: 'MathFinLib.Heston.IsRoughHestonState.martingale_normalizedRoughStock_of_novikov' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.Heston.IsRoughHestonState.martingale_normalizedRoughStock_of_novikov
+
+/-- info: 'MathFinLib.Heston.roughVarianceKernel_resolvent' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.Heston.roughVarianceKernel_resolvent
+
+/-- info: 'MathFinLib.Heston.IsRoughHestonState.isPricingMeasure_of_novikov' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.Heston.IsRoughHestonState.isPricingMeasure_of_novikov
+
 end MathFinLib.AxiomAudit

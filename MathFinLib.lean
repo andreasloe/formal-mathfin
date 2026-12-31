@@ -234,6 +234,7 @@ public import MathFinLib.Probability.Laws.ExponentialMGF
 public import MathFinLib.Probability.Laws.ExponentialClock
 public import MathFinLib.Probability.Martingales.LpContinuousMartingaleConvergence
 public import MathFinLib.Probability.Martingales.MartingaleSetIntegral
+public import MathFinLib.Probability.Martingales.ThirdMoment
 public import MathFinLib.Probability.Martingales.MartingaleTransport
 public import MathFinLib.Probability.Martingales.MartingaleTransportStability
 -- The drift of a process from its conditional rate, without Itô's formula
@@ -264,6 +265,7 @@ public import MathFinLib.Probability.Brownian.Wiener.WienerIntegralIndep
 -- Structural / principle modules:
 public import MathFinLib.Probability.Gaussian.StandardGaussianMGF
 public import MathFinLib.Probability.Analysis.ExponentialDiscount
+public import MathFinLib.Probability.Analysis.ExponentialDiscountProduct
 -- Jensen for the exponential in ENNReal form, and the running integral of a random family
 public import MathFinLib.Probability.Analysis.MixingJensen
 public import MathFinLib.Probability.Analysis.Bisection
@@ -443,6 +445,7 @@ public import MathFinLib.Probability.Brownian.SDE.ExponentialAffine
 public import MathFinLib.Probability.Brownian.SDE.YamadaWatanabe
 public import MathFinLib.Probability.Brownian.SDE.LipschitzMarkov
 -- Stochastic Volterra equations
+public import MathFinLib.Probability.Brownian.SDE.FractionalKernelResolvent
 public import MathFinLib.Probability.Brownian.SDE.VolterraEquation
 public import MathFinLib.Probability.Brownian.SDE.VolterraExistence
 public import MathFinLib.Probability.Brownian.SDE.VolterraGaussian
@@ -785,6 +788,7 @@ public import MathFinLib.Pricing.OvernightObservationRules
 public import MathFinLib.Pricing.DynamicValueStopping
 public import MathFinLib.Pricing.DynamicValueNumeraire
 public import MathFinLib.Pricing.CurrencyCashflows
+public import MathFinLib.Pricing.FixedCashCollateral
 public import MathFinLib.Pricing.ExerciseCashflows
 public import MathFinLib.Pricing.SampledExerciseRule
 public import MathFinLib.Pricing.BermudanCashflows
@@ -920,6 +924,7 @@ public import MathFinLib.Pricing.FTAP.Semistatic
 public import MathFinLib.Pricing.FTAP.QuotedGains
 public import MathFinLib.Pricing.FTAP.SemistaticFinite
 public import MathFinLib.Pricing.FTAP.SemistaticBounded
+public import MathFinLib.Pricing.FTAP.NondominatedSemistatic
 -- Phase 20: first-principles core derivations
 public import MathFinLib.Pricing.NoArbitrageDerivations
 -- Phase 1 (convex-duality unification): fundamental superhedging bound — every EMM prices a claim
@@ -1214,6 +1219,7 @@ public import MathFinLib.Models.LocalVol.DupireDiscounted
 -- The Heston 2D affine transform at the generator/PDE level: the rho-shifted Riccati
 -- closed forms, the pricing PDE, and the gated real-moment profile
 public import MathFinLib.Models.StochVol.Heston
+public import MathFinLib.Models.StochVol.RoughHeston
 -- The Heston transform at vanishing vol-of-vol: the Black-Scholes moment with the integrated
 -- deterministic variance
 public import MathFinLib.Models.StochVol.HestonSmallVolOfVol
@@ -1704,6 +1710,7 @@ public import MathFinLib.Risk.GaussianValueAtRisk
 public import MathFinLib.Risk.HedgedExpectedShortfall
 public import MathFinLib.Risk.FiniteDynamicRisk
 public import MathFinLib.Risk.HedgedRisk
+public import MathFinLib.Risk.ConstrainedHedgedRisk
 -- Variance-forecasting recursions (EWMA, GARCH(1,1), ARCH(m)): the deterministic recurrences, their
 -- weight-decay and long-run closed forms, the Gaussian value-at-risk at the recursion output, the
 -- GARCH(1,1) likelihood and the EWMA covariance matrix
@@ -1950,6 +1957,7 @@ public import MathFinLib.Markets.Execution.PropagatorOptimalExecution
 public import MathFinLib.Markets.Execution.ObizhaevaWang
 public import MathFinLib.Markets.Microstructure.MarketMakingRiccati
 public import MathFinLib.Markets.Microstructure.MatrixMarketMakingRiccati
+public import MathFinLib.Markets.Microstructure.MarketMakingConnections
 -- Phase 38: Constant-product AMM (adapted from Pusceddu-Bartoletti FMBC 2024)
 public import MathFinLib.Markets.DeFi.ConstantProductAMM
 -- Constant-mean (Balancer) AMM: the weighted-product invariant generalizing the pool above

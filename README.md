@@ -138,12 +138,12 @@ the Lean statements of selected results below and describes the scope of each.
 
 ## How the library is organized
 
-Financial mathematics has one economic object, a price system: positions in a market and the set
-of pricing measures that price them. Its deep theorems are three dualities of that set: with
-trading gains (valuation), with the positions a risk measure accepts (risk), and with the positions
-an investor prefers (choice). The library is one tree: probability at the roots, the price system
-as the trunk, valuation, choice and risk as the limbs, with the model families as a second axis.
-Contracts are terms of their own language, priced by any model.
+Dated payoffs and admissible trading gains are the common objects. The library is one tree:
+probability at the roots, markets and trading gains at the trunk, and valuation, risk and choice
+as the limbs. Valuation uses laws that respect trading and quotes; risk uses loss scenarios and
+penalties; choice uses marginal utility or a wealth dual domain. Theorems connect these domains
+under explicit hypotheses; they are not one set of measures. The model families form a second
+axis. The contract language specifies what is paid without choosing the pricing model.
 
 The [program tree](https://formal-applied-math.github.io/mathfinlib/tree.html) draws it, with
 what is proved and what is stated next. [`docs/organization.md`](docs/organization.md) gives the

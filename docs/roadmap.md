@@ -8,10 +8,10 @@ the live backlog is the issue tracker, indexed in [`status.md`](status.md).
 
 A place to learn, use and extend mathematical finance in Lean, on Mathlib and Degenne's
 BrownianMotion and nothing else, organized as the field organizes itself
-([`organization.md`](organization.md)): one object, a price system; three questions asked of it,
-valuation, risk and choice; the model families as a second axis; probability and statistics as
-the tools. A result is worth adding when it turns a hypothesis somewhere in the library into a
-theorem, or when it connects two parts of the library that were apart.
+([`organization.md`](organization.md)): dated payoffs and trading gains at the center; valuation,
+risk and choice with distinct dual domains; the model families as a second axis; probability and
+statistics as the tools. A result is worth adding when it turns a hypothesis somewhere in the
+library into a theorem, or when it connects two parts of the library that were apart.
 
 What the library is not trying to be: the largest theorem count, or a catalogue of closed forms.
 

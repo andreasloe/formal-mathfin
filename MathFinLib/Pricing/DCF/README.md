@@ -8,7 +8,7 @@ We investigate under which assumptions risk-neutral valuation can equivalently b
 
 Particular attention is given to the dependence of costs of capital on market values, the valuation of firms with an infinite lifetime, and the additional interdependencies that arise when corporate taxation is introduced.
 
-[Market prices](#1-market-values-and-risk-neutral-pricing) · [Cost of capital](#2-the-cost-of-capital) · [Growth](#3-martingale-like-cash-flows) · [Infinite life](#4-firms-with-an-infinite-life) · [Tax and debt](#5-corporate-income-tax-and-debt) · [Fernández](#6-the-tax-shield-and-the-fernández-identity) · [APV](#7-adjusted-present-value) · [FTE, TCF and WACC](#8-fte-tcf-and-wacc) · [Adjustments](#9-the-milesezzell-adjustment) · [Perpetual financing](#10-market-value-financing-over-an-infinite-horizon) · [References](#11-references) · [Lean guide](#12-guide-to-the-lean-source-files)
+[Market prices](#1-market-values-and-risk-neutral-pricing) · [Cost of capital](#2-the-cost-of-capital) · [Growth](#3-martingale-like-cash-flows) · [Infinite life](#4-firms-with-an-infinite-life) · [Tax and debt](#5-corporate-income-tax-and-debt) · [Insolvency triggers](Insolvency/README.md) · [Fernández](#6-the-tax-shield-and-the-fernández-identity) · [APV](#7-adjusted-present-value) · [FTE, TCF and WACC](#8-fte-tcf-and-wacc) · [Adjustments](#9-the-milesezzell-adjustment) · [Perpetual financing](#10-market-value-financing-over-an-infinite-horizon) · [References](#11-references) · [Lean guide](#12-guide-to-the-lean-source-files)
 
 For a finite lifetime with a common liquidation payment, see
 [WACC in continuous time](Continuous/README.md). Below, the date-$T$ value is
@@ -254,13 +254,7 @@ Full repayment is certain and interest is known at $t$. Applying the gains prici
 
 ### When does refinancing leave a shortfall?
 
-Suppose a firm owes 55 and receives 14 in cash. With a target debt ratio of 50% and an ex-payment value of 70 it can borrow 35 under its policy. It lacks 6, even though the business including cash is worth 84 before payment and the remaining business is worth more than the proposed new loan. [The down state](../../../MathFinLibExamples/Applications/InsolvencyExample.lean) thus separates illiquidity from both tests of over-indebtedness at the same date. What lenders collect and whether proceedings begin are separate questions.
-
-For an unlevered firm under the Gordon–Shapiro assumptions with $-1<g<k$, the value is a positive multiple of the current cash flow. All three triggers then coincide almost surely, even when cash flows can be negative.
-
-Let cash flows be adapted and fix a date-$t$ event of positive probability under the physical law. Suppose debt is nonnegative, contractual rates on positive debt are at least the risk-free rates, and the integrability and pricing assumptions of the coverage result hold. In the absence of shortfalls through a cutoff, the discounted conditional cash flows plus discounted conditional remaining debt cover current debt. At liquidation the remaining debt is zero. For a perpetual firm we require discounted conditional debt to tend to zero. Under the corresponding DCF valuation, ex post over-indebtedness almost surely on the event implies a positive conditional probability of a shortfall at some later date. For ex ante over-indebtedness at a payment date $t>0$, the date can be $t$ itself.
-
-See [contractual triggers](Insolvency.lean) and [conditional coverage](DebtCoverage.lean). For a different structural approach see [Merton credit risk](../../Models/Credit/KMVMertonStructural.lean).
+A firm may have positive equity and still be unable to meet the payment due under its refinancing policy. Conversely, if it is over-indebted after refinancing, can it avoid a shortfall at every later date? [Insolvency triggers in discrete-time DCF](Insolvency/README.md) develops the three tests and the conditional debt coverage argument for finite and infinite horizons.
 
 ## 6. The tax shield and the Fernández identity
 

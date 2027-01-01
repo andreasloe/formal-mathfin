@@ -6,6 +6,8 @@ Authors: Yang Ye
 module
 
 public import MathFinLib
+public import Mathlib.Probability.ProbabilityMassFunction.Constructions
+public import Mathlib.Probability.ProbabilityMassFunction.Integrals
 
 /-!
 # One pricing factor that is not the market return
@@ -68,7 +70,7 @@ theorem uniform_singleton_ne_zero (α : Type*) [Fintype α] [Nonempty α] [Measu
   simp [PMF.uniformOfFintype_apply]
 
 /-- The sign `±1` of a Boolean. -/
-def sgn (b : Bool) : ℝ := if b then 1 else -1
+noncomputable def sgn (b : Bool) : ℝ := if b then 1 else -1
 
 /-- The four equally likely points carry the two independent fair signs. -/
 abbrev Ω := Bool × Bool
@@ -82,7 +84,7 @@ instance : IsProbabilityMeasure P := by unfold P; infer_instance
 noncomputable def X : Fin 2 → Ω → ℝ := ![fun ω => 1 / 4 + sgn ω.1, fun ω => 1 / 2 + sgn ω.2]
 
 /-- The expected excess returns. -/
-def μ : Fin 2 → ℝ := ![1 / 4, 1 / 2]
+noncomputable def μ : Fin 2 → ℝ := ![1 / 4, 1 / 2]
 
 theorem integral_eq (f : Ω → ℝ) :
     ∫ ω, f ω ∂P =
@@ -142,7 +144,7 @@ theorem prices_with_G (i : Fin 2) :
   exact hb i
 
 /-- The equally weighted market portfolio. -/
-def w : Fin 2 → ℝ := ![1 / 2, 1 / 2]
+noncomputable def w : Fin 2 → ℝ := ![1 / 2, 1 / 2]
 
 theorem var_market : Var[∑ k, w k • X k; P] = 1 / 2 := by
   rw [← dotProduct_mulVec_covariance_eq_variance w X memLp, sigma, Matrix.one_mulVec]
@@ -183,7 +185,7 @@ noncomputable def P : Measure Bool := (PMF.uniformOfFintype Bool).toMeasure
 instance : IsProbabilityMeasure P := by unfold P; infer_instance
 
 /-- The single payoff. -/
-def X : Fin 1 → Bool → ℝ := fun _ ω => if ω then 1 else 0
+noncomputable def X : Fin 1 → Bool → ℝ := fun _ ω => if ω then 1 else 0
 
 theorem memLp (i : Fin 1) : MemLp (X i) 2 P := MemLp.of_discrete
 
@@ -199,7 +201,7 @@ theorem mean_eq : ∫ ω, X 0 ω ∂P = 1 / 2 := by
 theorem zeroVarianceZeroPremium : ZeroVarianceZeroPremium P X := by
   intro w hv
   rw [← dotProduct_mulVec_covariance_eq_variance w X memLp] at hv
-  simp [dotProduct, var_eq] at hv
+  simp [dotProduct, Matrix.mulVec, var_eq] at hv
   have h0 : w 0 = 0 := by nlinarith [sq_nonneg (w 0)]
   simp [h0]
 
@@ -229,10 +231,10 @@ noncomputable def P : Measure (Fin 3) := (PMF.uniformOfFintype (Fin 3)).toMeasur
 instance : IsProbabilityMeasure P := by unfold P; infer_instance
 
 /-- The payoff values `-2, 4, 11`. -/
-def x : Fin 3 → ℝ := ![-2, 4, 11]
+noncomputable def x : Fin 3 → ℝ := ![-2, 4, 11]
 
 /-- The single asset. -/
-def X : Fin 1 → Fin 3 → ℝ := fun _ => x
+noncomputable def X : Fin 1 → Fin 3 → ℝ := fun _ => x
 
 theorem memLp (i : Fin 1) : MemLp (X i) 2 P := MemLp.of_discrete
 
@@ -265,8 +267,10 @@ theorem sdf_neg (b : Fin 1 → ℝ) (hb : IsPricingWeights P X b) :
     1 - ((∑ j, b j • X j) 2 - ∫ ω, (∑ j, b j • X j) ω ∂P) < 0 := by
   have h := congrFun ((isPricingWeights_iff_mulVec memLp b).1 hb) 0
   simp [Matrix.mulVec, dotProduct, cov_eq, mean_eq] at h
-  rw [integral_portfolio_eq memLp]
-  simp [X, x, mean_eq]
+  rw [integral_portfolio_eq memLp,
+    show ∑ i, b i * ∫ ω, X i ω ∂P = b 0 * (13 / 3) by simp [Fin.sum_univ_one, mean_eq]]
+  have h2 : (∑ j, b j • X j) 2 = b 0 * 11 := by simp [Fin.sum_univ_one, X, x]
+  rw [h2]
   linarith
 
 end NegativeSDF

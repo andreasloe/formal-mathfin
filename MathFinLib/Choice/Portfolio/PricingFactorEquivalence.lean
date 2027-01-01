@@ -175,7 +175,8 @@ theorem isSML_iff_exists_smul (hX : ∀ i, MemLp (X i) 2 P) {b : ι → ℝ}
       intro h0
       obtain ⟨i, hi⟩ := hμ
       apply hi
-      rw [hS i, h0, mul_zero]
+      have h1 : ∫ ω, X i ω ∂P = cov[X i, ∑ k, w k • X k; P] * c0 := hS i
+      rw [h1, h0, mul_zero]
     have hP := (isSML_iff_isPricingWeights w).1 hS
     have hae := pricingFactor_ae_eq hX hb hP
     refine ⟨c0⁻¹, inv_ne_zero hc0ne, ?_⟩
@@ -356,7 +357,7 @@ theorem noArbitrage_equivalence (hRf : 0 < Rf) (hX : ∀ i, MemLp (X i) 2 P)
       ∃ Q, OnePeriodVector.IsCentringMeasure P (excessVector X) Q,
       ∃ D, IsExcessSDF P X Rf D ∧ ∀ᵐ ω ∂P, 0 < D ω] := by
   have hYm : Measurable (excessVector X) :=
-    (PiLp.continuous_toLp 2 (fun _ : ι => ℝ)).measurable.comp (measurable_pi_lambda _ hXm)
+    (PiLp.continuous_toLp 2 (fun _ : ι => ℝ)).measurable.comp (measurable_pi_iff.2 hXm)
   tfae_have 1 ↔ 2 := by
     rw [← noArbitrage_excessVector_iff]
     exact OnePeriodVector.ftap_one_period_vector P _ hYm

@@ -9,6 +9,7 @@ public import MathFinLib.Init
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.LinearAlgebra.Matrix.Notation
+public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Ring.RingNF
 
 /-!

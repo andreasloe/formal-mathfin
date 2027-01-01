@@ -1,0 +1,185 @@
+/-
+Copyright (c) 2026 Yang Ye. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Yang Ye, Raphael Coelho
+-/
+module
+
+public import MathFinLib.Init
+public import MathFinLib.Choice.Portfolio.MarketSharpeFrontier
+public import MathFinLib.Choice.Portfolio.PricingFactor
+public import MathFinLib.Pricing.Market
+
+/-!
+# The pricing factor of a market with a pricing measure
+
+`Choice.Portfolio.PricingFactor` derives a single pricing factor from `ExcessArbitrageFree`, a
+statement about the reference measure `P` alone. This module connects it to the market
+definitions.
+
+* A pricing measure `Q` (`Market.IsPricingMeasure`) with a deterministic numéraire and constant
+  nonzero initial quotes makes the excess gross returns `grossReturn i T - Rf`, with
+  `Rf = f T / f 0`, arbitrage-free for `P` (`Market.IsPricingMeasure.excessArbitrageFree`). The
+  proof uses only the mutual absolute continuity of `Q` and `P` on `𝓕 T` and the martingale
+  property of the deflated assets: no density process, square integrability of a density or
+  positivity of a stochastic discount factor is assumed. A portfolio that is nonnegative and
+  costs nothing has `Q`-mean zero, hence is zero `Q`-almost surely, hence `P`-almost surely.
+* With square-integrable returns the two steps give pricing weights
+  (`Market.IsPricingMeasure.exists_isPricingWeights`).
+* **Hansen–Jagannathan as a special case.** `Market.exists_hansenJagannathanFrontier` assumes a
+  finite state space, a signed SDF and a nonzero premium, and delivers a tangent portfolio `w`.
+  `Market.exists_isPricingWeights_of_signedSDF` shows that the tangent portfolio is a multiple of
+  a set of pricing weights, so the general theorem contains the tangency part of the frontier
+  with weaker hypotheses (no finite state space, no SDF, no premium assumption). The converse is
+  not true: pricing weights alone do not give a positive or even signed SDF with the required
+  properties.
+
+## Main results
+
+* `Market.IsPricingMeasure.excessArbitrageFree`: a pricing measure excludes arbitrage among the
+  excess gross returns.
+* `Market.IsPricingMeasure.exists_isPricingWeights`: pricing weights from a pricing measure.
+* `Market.exists_isPricingWeights_of_signedSDF`: pricing weights from the tangent portfolio of
+  the Hansen–Jagannathan frontier.
+
+## References
+
+* [L. P. Hansen and R. Jagannathan, *Implications of security market data for models of dynamic
+  economies*][HansenJagannathan1991]
+* [S. A. Ross, *The arbitrage theory of capital asset pricing*][Ross1976]
+
+## Tags
+
+pricing measure, no arbitrage, pricing factor, Hansen–Jagannathan frontier, tangent portfolio,
+MSC 91G15, JEL G12
+-/
+
+@[expose] public section
+
+namespace MathFinLib.Market
+
+open MeasureTheory ProbabilityTheory
+open scoped NNReal
+
+variable {ι Ω : Type*} [MeasurableSpace Ω] {M : Market ι Ω} {T : ℝ≥0} {Q : Measure Ω}
+
+/-- Under a pricing measure an event known at `T` is `Q`-null exactly when it is `P`-null. -/
+theorem IsPricingMeasure.measure_eq_zero_iff (hQ : M.IsPricingMeasure T Q) {A : Set Ω}
+    (hA : MeasurableSet[M.𝓕 T] A) : M.P A = 0 ↔ Q A = 0 := by
+  constructor
+  · intro h
+    have h1 : M.P.trim (M.𝓕.le T) A = 0 := by rwa [trim_measurableSet_eq _ hA]
+    have h2 := hQ.ac h1
+    rwa [trim_measurableSet_eq _ hA] at h2
+  · intro h
+    have h1 : Q.trim (M.𝓕.le T) A = 0 := by rwa [trim_measurableSet_eq _ hA]
+    have h2 := hQ.ac' h1
+    rwa [trim_measurableSet_eq _ hA] at h2
+
+/-- **A pricing measure excludes arbitrage among the excess gross returns.** Let `Q` be a pricing
+measure up to `T` in a market with deterministic numéraire `f` and constant nonzero initial
+quotes. Then no portfolio of the excess gross returns `grossReturn i T - f T / f 0` is an
+arbitrage for the reference measure `P`. No density of `Q` with respect to `P` is used, so no
+integrability of a density and no positivity of a stochastic discount factor is assumed. -/
+theorem IsPricingMeasure.excessArbitrageFree [Fintype ι] [Nonempty Ω]
+    (hQ : M.IsPricingMeasure T Q) (f : ℝ≥0 → ℝ) (hN : ∀ τ ω, M.numeraire τ ω = f τ)
+    (hquote : ∀ i, ∃ c : ℝ, c ≠ 0 ∧ ∀ ω, M.asset i 0 ω = c) :
+    ExcessArbitrageFree M.P fun i ω => M.grossReturn i T ω - f T / f 0 := by
+  classical
+  haveI := hQ.isProb
+  obtain ⟨ω₀⟩ := ‹Nonempty Ω›
+  have hf : ∀ t, 0 < f t := fun t => hN t ω₀ ▸ M.numeraire_pos t ω₀
+  choose c hc0 hc using hquote
+  have hN₀ : ∀ ω, M.numeraire 0 ω = f 0 := fun ω => hN 0 ω
+  have hdef : ∀ ω, M.deflator T ω = f 0 / f T := fun ω => deflator_of_numeraire hN T ω
+  have hasInt : ∀ i, Integrable (M.asset i T) Q := fun i => by
+    have hint := hQ.integrable_deflator_mul_asset hN₀ i
+    refine (hint.const_mul (f T / f 0)).congr (Filter.Eventually.of_forall fun ω => ?_)
+    simp only [hdef ω]
+    field_simp [(hf 0).ne', (hf T).ne']
+  have hgrEq : ∀ i ω, M.grossReturn i T ω = M.asset i T ω / c i := fun i ω => by
+    simp only [grossReturn, hc i ω]
+  have hgr : ∀ i, Integrable (fun ω => M.grossReturn i T ω) Q := fun i => by
+    simpa only [hgrEq] using (hasInt i).div_const (c i)
+  have hmean : ∀ i, ∫ ω, M.grossReturn i T ω ∂Q = f T / f 0 := fun i => by
+    have hval := hQ.integral_deflator_mul_asset_of_ae_eq hN₀ i (x₀ := c i)
+      (Filter.Eventually.of_forall (hc i)) le_rfl
+    have hasset : ∫ ω, M.asset i T ω ∂Q = f T / f 0 * c i := by
+      rw [← hval, ← integral_const_mul]
+      refine integral_congr_ae (Filter.Eventually.of_forall fun ω => ?_)
+      simp only [hdef ω]
+      field_simp [(hf 0).ne', (hf T).ne']
+    simp only [hgrEq, integral_div, hasset]
+    field_simp [hc0 i]
+  intro w hw
+  simp only [hgrEq] at hw ⊢
+  set Y : Ω → ℝ := fun ω => ∑ i, w i * (M.asset i T ω / c i - f T / f 0) with hY
+  have hgr' : ∀ i, Integrable (fun ω => M.asset i T ω / c i - f T / f 0) Q := fun i =>
+    ((hasInt i).div_const (c i)).sub (integrable_const _)
+  have hYint : Integrable Y Q :=
+    integrable_finset_sum _ fun i _ => (hgr' i).const_mul (w i)
+  have hYmean : ∫ ω, Y ω ∂Q = 0 := by
+    rw [hY, integral_finsetSum _ fun i _ => (hgr' i).const_mul (w i)]
+    refine Finset.sum_eq_zero fun i _ => ?_
+    have h := hmean i
+    simp only [hgrEq, integral_div] at h
+    rw [integral_const_mul, integral_sub ((hasInt i).div_const (c i)) (integrable_const _),
+      integral_div, integral_const, probReal_univ, one_smul]
+    simp only [integral_div] at h
+    rw [h, sub_self, mul_zero]
+  have hmeas : Measurable[M.𝓕 T] Y := by
+    refine Finset.measurable_sum _ fun i _ => ?_
+    have ha := (M.asset_adapted i T).measurable
+    exact ((ha.div_const (c i)).sub_const (f T / f 0)).const_mul (w i)
+  have hnonneg : ∀ᵐ ω ∂Q, 0 ≤ Y ω := by
+    rw [ae_iff]
+    have hA : MeasurableSet[M.𝓕 T] {ω | ¬ 0 ≤ Y ω} := by
+      have : {ω | ¬ 0 ≤ Y ω} = Y ⁻¹' Set.Iio 0 := by
+        ext ω
+        simp
+      rw [this]
+      exact hmeas measurableSet_Iio
+    exact (hQ.measure_eq_zero_iff hA).1 (ae_iff.1 hw)
+  have hzero : ∀ᵐ ω ∂Q, Y ω = 0 := by
+    have := (integral_eq_zero_iff_of_nonneg_ae hnonneg hYint).1 hYmean
+    filter_upwards [this] with ω h
+    simpa using h
+  rw [ae_iff]
+  have hB : MeasurableSet[M.𝓕 T] {ω | ¬ Y ω = 0} := by
+    have : {ω | ¬ Y ω = 0} = Y ⁻¹' {0}ᶜ := by
+      ext ω
+      simp
+    rw [this]
+    exact hmeas (measurableSet_singleton 0).compl
+  exact (hQ.measure_eq_zero_iff hB).2 (ae_iff.1 hzero)
+
+/-- **Pricing weights from a pricing measure.** In a market with a pricing measure, a
+deterministic numéraire, constant nonzero initial quotes and square-integrable gross returns,
+there are portfolio weights `b` such that the payoff `∑ j, b j • (grossReturn j T - Rf)`, with
+`Rf = f T / f 0`, prices every asset in covariance form. The pricing-measure hypothesis enters only
+through `IsPricingMeasure.excessArbitrageFree`. -/
+theorem IsPricingMeasure.exists_isPricingWeights [Fintype ι] [Nonempty Ω]
+    [IsProbabilityMeasure M.P] (hQ : M.IsPricingMeasure T Q) (f : ℝ≥0 → ℝ)
+    (hN : ∀ τ ω, M.numeraire τ ω = f τ) (hquote : ∀ i, ∃ c : ℝ, c ≠ 0 ∧ ∀ ω, M.asset i 0 ω = c)
+    (hR : ∀ i, MemLp (M.grossReturn i T) 2 M.P) :
+    ∃ b : ι → ℝ, IsPricingWeights M.P (fun i ω => M.grossReturn i T ω - f T / f 0) b := by
+  have hX : ∀ i, MemLp (fun ω => M.grossReturn i T ω - f T / f 0) 2 M.P :=
+    fun i => (hR i).sub (memLp_const _)
+  exact (exists_isPricingWeights_iff hX).2
+    (zeroVarianceZeroPremium_of_excessArbitrageFree hX (hQ.excessArbitrageFree f hN hquote))
+
+/-- **The Hansen–Jagannathan tangent portfolio gives pricing weights.** On a finite probability
+space, a signed SDF at a positive riskless return `rf` and a nonzero risk premium give a tangent
+portfolio `w` with nonzero variance
+(`Market.exists_hansenJagannathanFrontier`); a multiple of `w` is then a set of pricing weights for
+the excess gross returns. The tangency part of the frontier is a special case of the general
+pricing-factor theorem. -/
+theorem exists_isPricingWeights_of_signedSDF [Fintype ι] [Finite Ω] [MeasurableSingletonClass Ω]
+    [IsProbabilityMeasure M.P] {rf : ℝ} {m₀ : Ω → ℝ} (h₀ : M.IsSignedSDF T rf m₀)
+    (hrf : 0 < rf) (hpremium : ∃ i, (∫ ω, (M.grossReturn i T ω - rf) ∂M.P) ≠ 0) :
+    ∃ b : ι → ℝ, IsPricingWeights M.P (fun i ω => M.grossReturn i T ω - rf) b := by
+  obtain ⟨_, w, _, _, _, htan, hpos, _, _⟩ := M.exists_hansenJagannathanFrontier h₀ hrf hpremium
+  have hX : ∀ i, MemLp (fun ω => M.grossReturn i T ω - rf) 2 M.P := fun _ => MemLp.of_discrete
+  exact ⟨_, isPricingWeights_smul_of_isTangent hX htan hpos.ne'⟩
+
+end MathFinLib.Market

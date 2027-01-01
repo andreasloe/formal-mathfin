@@ -9,6 +9,8 @@ public import MathFinLib.Choice.Portfolio.CAPM
 public import MathFinLib.Choice.Portfolio.ConvexQPKKT
 public import MathFinLib.Choice.Portfolio.CovariancePSD
 public import MathFinLib.Choice.Portfolio.MarkowitzNAsset
+public import MathFinLib.Choice.Portfolio.PricingFactor
+public import MathFinLib.Choice.Portfolio.TangentPortfolio
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Data.Matrix.Mul
 

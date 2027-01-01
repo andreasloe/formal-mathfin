@@ -132,7 +132,7 @@ theorem exists_coeffs_of_exactFactorNoArbitrage {ι κ : Type*}
     ∃ lam₀ : ℝ, ∃ lam : κ → ℝ, ∀ i ∈ s, a i = p i * lam₀ + ∑ k ∈ t, lam k * β i k := by
   classical
   obtain ⟨c, hc⟩ := exists_eq_sum_smul_of_forall_dotProduct_eq_zero
-    (fun b : Option ↥t => Option.elim b (fun i : ↥s => p ↑i) fun k i : ↥s => β ↑i ↑k)
+    (fun b : Option ↥t => Option.elim b (fun i : ↥s => p ↑i) fun (k : ↥t) (i : ↥s) => β ↑i ↑k)
     (fun i : ↥s => a ↑i) fun w hw => by
       -- extend `w` by zero outside `s`
       obtain ⟨w', hw'⟩ : ∃ w' : ι → ℝ, ∀ i : ↥s, w' ↑i = w i :=

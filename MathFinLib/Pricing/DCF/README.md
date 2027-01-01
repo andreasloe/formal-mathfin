@@ -8,7 +8,7 @@ We investigate under which assumptions risk-neutral valuation can equivalently b
 
 Particular attention is given to the dependence of costs of capital on market values, the valuation of firms with an infinite lifetime, and the additional interdependencies that arise when corporate taxation is introduced.
 
-[Market prices](#1-market-values-and-risk-neutral-pricing) · [Cost of capital](#2-the-cost-of-capital) · [Growth](#3-martingale-like-cash-flows) · [Infinite life](#4-firms-with-an-infinite-life) · [Tax and debt](#5-corporate-income-tax-and-debt) · [Insolvency triggers](Insolvency/README.md) · [Fernández](#6-the-tax-shield-and-the-fernández-identity) · [APV](#7-adjusted-present-value) · [FTE, TCF and WACC](#8-fte-tcf-and-wacc) · [Adjustments](#9-the-milesezzell-adjustment) · [Perpetual financing](#10-market-value-financing-over-an-infinite-horizon) · [References](#11-references) · [Lean guide](#12-guide-to-the-lean-source-files)
+[Market prices](#1-market-values-and-risk-neutral-pricing) · [Cost of capital](#2-the-cost-of-capital) · [Growth](#3-martingale-like-cash-flows) · [Infinite life](#4-firms-with-an-infinite-life) · [Tax and debt](#5-corporate-income-tax-and-debt) · [Fernández](#6-the-tax-shield-and-the-fernández-identity) · [APV](#7-adjusted-present-value) · [FTE, TCF and WACC](#8-fte-tcf-and-wacc) · [Adjustments](#9-the-milesezzell-adjustment) · [Perpetual financing](#10-market-value-financing-over-an-infinite-horizon) · [References](#11-references) · [Lean guide](#12-guide-to-the-lean-source-files)
 
 For a finite lifetime with a common liquidation payment, see
 [WACC in continuous time](Continuous/README.md). Below, the date-$T$ value is
@@ -252,9 +252,7 @@ Full repayment is certain and interest is known at $t$. Applying the gains prici
 
 *Lean:* [`IsConstantTaxTariff`](FirmIncomeTax.lean#L55) · [`firmIncomeTax`](FirmIncomeTax.lean#L60) · [`debtCashFlow_add_value`](FirmIncomeTax.lean#L159) · [`debtInterest_eq_of_isEMM`](TaxShield.lean#L87) · [`firmCashFlowAfterTax_difference`](TaxShield.lean#L163)
 
-### When does refinancing leave a shortfall?
-
-A firm may have positive equity and still be unable to meet the payment due under its refinancing policy. Conversely, if it is over-indebted after refinancing, can it avoid a shortfall at every later date? [Insolvency triggers in discrete-time DCF](Insolvency/README.md) develops the three tests and the conditional debt coverage argument for finite and infinite horizons.
+For the relationship between illiquidity and over-indebtedness under a given refinancing policy, see [Insolvency triggers](Insolvency/README.md).
 
 ## 6. The tax shield and the Fernández identity
 

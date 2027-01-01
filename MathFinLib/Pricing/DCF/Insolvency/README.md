@@ -17,12 +17,22 @@ refinancing policy need not result in a payment default. The firm may, for
 instance, obtain additional credit.
 
 *Bankruptcy* refers here to formal legal proceedings. Whether proceedings
-can be opened depends on the [applicable law](#four-legal-approaches-to-corporate-insolvency).
-A payment default need not precede them.
+can be opened depends on the applicable law. A payment default need not
+precede them. To illustrate how the grounds for opening proceedings differ,
+we compare [Germany, the United States, Japan and France](#four-legal-approaches-to-corporate-insolvency)
+below.
 
 We examine which insolvency triggers we can define in the DCF model and
 how they are related. The definitions require no assumptions about what lenders
 ultimately receive or whether proceedings begin.
+
+We can take a *structural* approach precisely because the DCF model already
+specifies the firm's cash flows, its value and its debt obligations. Given
+a financing policy, we can use these quantities to determine at each date
+and in each state whether the firm is illiquid or over-indebted. We therefore
+need no separate *reduced-form* model for the occurrence of these triggers.
+For the distinction between the two approaches, see
+[Jarrow and Protter (2004)](#scope-and-references).
 
 ## The order of events at a payment date
 
@@ -281,8 +291,7 @@ Légifrance identifies the versions by article and effective date.
 
 ## Scope and references
 
-The approach is structural because cash flows, firm values and debt obligations
-are already specified in the DCF model. For a different use of firm value in
+For a different use of firm value in
 structural credit risk, see the [Merton model](../../../Models/Credit/KMVMertonStructural.lean).
 No hazard rate or Merton dynamics enter the proofs.
 

@@ -130,6 +130,7 @@ theorem covariance_congr_ae' {U V U' V' : Ω → ℝ} (hU : MemLp U 2 P) (hV : M
   rw [covariance_eq_sub hU hV, covariance_eq_sub hU' hV', integral_congr_ae (h1.mul h2),
     integral_congr_ae h1, integral_congr_ae h2]
 
+omit [IsProbabilityMeasure P] in
 /-- **Scale invariance of the line.** Rescaling the reference excess return by `a ≠ 0` leaves the
 line unchanged. Mixing the reference portfolio with the riskless asset in proportion `a` rescales
 its excess return by `a`. -/

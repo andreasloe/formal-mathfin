@@ -8,6 +8,8 @@ module
 public import MathFinLib.Init
 public import MathFinLib.Choice.Portfolio.MarketSharpeFrontier
 public import MathFinLib.Choice.Portfolio.PricingFactor
+public import MathFinLib.Choice.Portfolio.PricingFactorEquivalence
+public import MathFinLib.Choice.Portfolio.PricingFactorSDF
 public import MathFinLib.Pricing.Market
 
 /-!
@@ -28,19 +30,29 @@ definitions.
   (`Market.IsPricingMeasure.exists_isPricingWeights`).
 * **Hansen–Jagannathan as a special case.** `Market.exists_hansenJagannathanFrontier` assumes a
   finite state space, a signed SDF and a nonzero premium, and delivers a tangent portfolio `w`.
-  `Market.exists_isPricingWeights_of_signedSDF` shows that the tangent portfolio is a multiple of
-  a set of pricing weights, so the general theorem contains the tangency part of the frontier
-  with weaker hypotheses (no finite state space, no SDF, no premium assumption). The converse is
-  not true: pricing weights alone do not give a positive or even signed SDF with the required
-  properties.
+  A signed SDF of the market is the same thing as a square-integrable signed discount factor
+  (`Market.IsSignedSDF.isExcessSDF`), so `Market.exists_isPricingWeights_of_signedSDF` derives
+  pricing weights from it without the premium assumption, from the general equivalence of
+  `PricingFactorSDF.lean`. The converse holds as well: pricing weights give the signed SDF
+  `pricingKernel` (`isExcessSDF_pricingKernel`), which is the unique, a.e. defined, least-variance
+  signed SDF of the market (`Market.IsSignedSDF.ae_eq_pricingKernel_of_minimal`). It need not be
+  positive: existence of a strictly positive SDF is the stronger property equivalent to no
+  arbitrage (`excessArbitrageFree_iff_exists_pos_isExcessSDF`).
+* **What stays specific to the finite state space.** Only the tangency statement and the Sharpe
+  ratio identity of `exists_hansenJagannathanFrontier` use the finite state space; the
+  existence of pricing weights, of the signed kernel and its minimality do not.
 
 ## Main results
 
 * `Market.IsPricingMeasure.excessArbitrageFree`: a pricing measure excludes arbitrage among the
   excess gross returns.
 * `Market.IsPricingMeasure.exists_isPricingWeights`: pricing weights from a pricing measure.
-* `Market.exists_isPricingWeights_of_signedSDF`: pricing weights from the tangent portfolio of
-  the Hansen–Jagannathan frontier.
+* `Market.IsSignedSDF.isExcessSDF`, `Market.exists_isPricingWeights_of_signedSDF`: a market signed
+  SDF is an `IsExcessSDF`, and gives pricing weights.
+* `Market.IsSignedSDF.ae_eq_pricingKernel_of_minimal`: the least-variance signed SDF is the traded
+  kernel.
+* `Market.IsSignedSDF.excessArbitrageFree_of_pos`: a strictly positive signed SDF excludes
+  arbitrage (compare `IsSignedSDF.isCentringMeasure_withDensity`).
 
 ## References
 
@@ -167,18 +179,49 @@ theorem IsPricingMeasure.exists_isPricingWeights [Fintype ι] [Nonempty Ω]
   exact (exists_isPricingWeights_iff hX).2
     (zeroVarianceZeroPremium_of_excessArbitrageFree hX (hQ.excessArbitrageFree f hN hquote))
 
-/-- **The Hansen–Jagannathan tangent portfolio gives pricing weights.** On a finite probability
-space, a signed SDF at a positive riskless return `rf` and a nonzero risk premium give a tangent
-portfolio `w` with nonzero variance
-(`Market.exists_hansenJagannathanFrontier`); a multiple of `w` is then a set of pricing weights for
-the excess gross returns. The tangency part of the frontier is a special case of the general
-pricing-factor theorem. -/
+/-- A signed SDF of the market is a square-integrable signed discount factor for the excess gross
+returns `grossReturn i T - rf`. -/
+theorem IsSignedSDF.isExcessSDF [Finite Ω] [MeasurableSingletonClass Ω] [IsProbabilityMeasure M.P]
+    {rf : ℝ} {m₀ : Ω → ℝ} (h₀ : M.IsSignedSDF T rf m₀) :
+    IsExcessSDF M.P (fun i ω => M.grossReturn i T ω - rf) rf m₀ :=
+  ⟨MemLp.of_discrete, h₀.mean, h₀.prices⟩
+
+/-- **A signed SDF gives pricing weights.** On a finite probability space, a signed SDF at a
+riskless return `rf ≠ 0` gives weights `b` such that the payoff `∑ j, b j • (grossReturn j T - rf)`
+prices every excess gross return in covariance form. Neither a nonzero premium nor tangency enters;
+the tangent portfolio of `Market.exists_hansenJagannathanFrontier` is a multiple of such weights
+(`isPricingWeights_smul_of_isTangent`, `IsPricingWeights.isTangentPortfolioN`). -/
 theorem exists_isPricingWeights_of_signedSDF [Fintype ι] [Finite Ω] [MeasurableSingletonClass Ω]
     [IsProbabilityMeasure M.P] {rf : ℝ} {m₀ : Ω → ℝ} (h₀ : M.IsSignedSDF T rf m₀)
-    (hrf : 0 < rf) (hpremium : ∃ i, (∫ ω, (M.grossReturn i T ω - rf) ∂M.P) ≠ 0) :
-    ∃ b : ι → ℝ, IsPricingWeights M.P (fun i ω => M.grossReturn i T ω - rf) b := by
-  obtain ⟨_, w, _, _, _, htan, hpos, _, _⟩ := M.exists_hansenJagannathanFrontier h₀ hrf hpremium
+    (hrf : rf ≠ 0) :
+    ∃ b : ι → ℝ, IsPricingWeights M.P (fun i ω => M.grossReturn i T ω - rf) b :=
+  exists_isPricingWeights_of_isExcessSDF (fun _ => MemLp.of_discrete) hrf h₀.isExcessSDF
+
+/-- **The least-variance signed SDF is the traded kernel.** If `m` is a signed SDF with no larger
+variance than any signed SDF of the market (the Hansen–Jagannathan kernel) and `b` are pricing
+weights, then `m` equals `pricingKernel` of the pricing factor `∑ j, b j • (grossReturn j T - rf)`
+almost surely. -/
+theorem IsSignedSDF.ae_eq_pricingKernel_of_minimal [Fintype ι] [Finite Ω]
+    [MeasurableSingletonClass Ω] [IsProbabilityMeasure M.P] {rf : ℝ} {m : Ω → ℝ}
+    (hm : M.IsSignedSDF T rf m) (hrf : rf ≠ 0)
+    (hmin : ∀ k, M.IsSignedSDF T rf k → Var[m; M.P] ≤ Var[k; M.P]) {b : ι → ℝ}
+    (hb : IsPricingWeights M.P (fun i ω => M.grossReturn i T ω - rf) b) :
+    m =ᵐ[M.P] pricingKernel M.P rf (∑ j, b j • fun ω => M.grossReturn j T ω - rf) := by
   have hX : ∀ i, MemLp (fun ω => M.grossReturn i T ω - rf) 2 M.P := fun _ => MemLp.of_discrete
-  exact ⟨_, isPricingWeights_smul_of_isTangent hX htan hpos.ne'⟩
+  have hK := isExcessSDF_pricingKernel hX hrf hb
+  have hKs : M.IsSignedSDF T rf
+      (pricingKernel M.P rf (∑ j, b j • fun ω => M.grossReturn j T ω - rf)) :=
+    ⟨hm.initial_quote, hK.mean, hK.prices⟩
+  exact hm.isExcessSDF.ae_eq_pricingKernel_of_variance_le hX hrf hb (hmin _ hKs)
+
+/-- **A strictly positive signed SDF excludes arbitrage** among the excess gross returns; the
+proof is `excessArbitrageFree_of_isExcessSDF_pos`, and the equivalent martingale measure of
+`IsSignedSDF.isCentringMeasure_withDensity` is the same statement in measure form. -/
+theorem IsSignedSDF.excessArbitrageFree_of_pos [Finite Ω] [MeasurableSingletonClass Ω]
+    [IsProbabilityMeasure M.P] {rf : ℝ} {m : Ω → ℝ} (hm : M.IsSignedSDF T rf m)
+    (hpos : ∀ ω, 0 < m ω) :
+    ExcessArbitrageFree M.P fun i ω => M.grossReturn i T ω - rf :=
+  excessArbitrageFree_of_isExcessSDF_pos (fun _ => MemLp.of_discrete) hm.isExcessSDF
+    (ae_of_all _ hpos)
 
 end MathFinLib.Market

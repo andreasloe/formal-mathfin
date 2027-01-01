@@ -490,10 +490,10 @@ private lemma exists_lintegral_coeff_rpow_le (hL : IsLipschitzCoeff b σ) {p : �
     fun X s hs hXm ↦ lintegral_rpow_le_of_eNorm_growth hp hXm
       fun ω ↦ enorm_coeff_le_of_lipschitzCoeff hL hs (X s ω)⟩
 
-/-- A family of convolution solutions with constant initial state and a common linear growth
-bound has uniformly bounded moments of order `p ≥ 2` on the given horizon, if each member
-already has bounded moments of that order. The bound is independent of any Lipschitz constants.
-Here the moments are at deterministic times, not moments of a path maximum. -/
+/-- A family of convolution solutions with a square-integrable kernel, constant initial state and a
+common linear growth bound has uniformly bounded moments of order `p ≥ 2` on the given horizon, if
+each member already has bounded moments of that order. The bound is independent of any Lipschitz
+constants. Here the moments are at deterministic times, not moments of a path maximum. -/
 theorem IsVolterraSolution.exists_uniform_moment_bound {Λ : Type*}
     (hBc : ∀ j ω, Continuous fun t ↦ B j t ω)
     {β : Λ → ℝ≥0 → (ι → ℝ) → ι → ℝ} {σ' : Λ → ℝ≥0 → (ι → ℝ) → ι → J → ℝ}

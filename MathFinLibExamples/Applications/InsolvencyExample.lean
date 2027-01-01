@@ -23,7 +23,7 @@ lenders' actual receipts and any subsequent proceedings unspecified.
 
 @[expose] public section
 
-open MathFinLib.DCF
+open MathFinLib MathFinLib.DCF MeasureTheory
 
 namespace MathFinLib.Examples.InsolvencyExample
 
@@ -35,5 +35,23 @@ theorem liquidity_gap :
   rcases illiquid_or_overIndebted (d := 41) h with hgap | hequity
   · norm_num [Illiquid] at hgap
   · norm_num [OverIndebtedExPost] at hequity
+
+/-- Suppose the firm enters the next period with the proposed balance of 35.
+If discounted conditional cash flows through a cutoff are worth less than 35,
+avoiding all subsequent shortfalls through that cutoff requires strictly positive
+discounted conditional debt there. This does not assume the initial gap was paid. -/
+theorem residual_debt_required {Ω : Type*} [m : MeasurableSpace Ω] {P Q : Measure Ω}
+    {F : Filtration ℕ m} {CF D c : ℕ → Ω → ℝ} {r : ℕ → ℝ} {t T : ℕ} {A : Set Ω}
+    (h : DebtPolicy Q F D c r) (he : IsEquivProbMeasure P Q)
+    (hA : MeasurableSet[F t] A) (hf : ∀ i, Integrable (CF (i + 1)) Q) (ht : t < T)
+    (hl : ∀ s ∈ Finset.Ioc t T, P {ω | ω ∈ A ∧ Shortfall CF D c s ω} = 0)
+    (hd : ∀ᵐ ω ∂P, ω ∈ A → D t ω = 35)
+    (hc : ∀ᵐ ω ∂P, ω ∈ A →
+      (∑ s ∈ Finset.Ioc t T, Q[CF s | F t] ω / discountDenom r t s) < 35) :
+    ∀ᵐ ω ∂P, ω ∈ A → 0 < Q[D T | F t] ω / discountDenom r t T := by
+  filter_upwards [h.coverage he hA hf ht.le hl, hd, hc] with ω hb hd' hc' ha
+  have bound := hb ha
+  rw [hd' ha] at bound
+  exact pos_of_lt_add_right (lt_of_lt_of_le (hc' ha) bound)
 
 end MathFinLib.Examples.InsolvencyExample

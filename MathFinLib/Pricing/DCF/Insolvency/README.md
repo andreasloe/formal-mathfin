@@ -179,12 +179,16 @@ D_t \leq \sum_{s=t+1}^{T}\frac{E_t^Q[CF_s]}{B(t,s)}
 $$
 
 The last term matters. If the firm can roll over debt, one cannot simply
-discard the remaining balance.
+discard the remaining balance. Suppose, for instance, that the firm in the
+[example](../../../../MathFinLibExamples/Applications/InsolvencyExample.lean#L43)
+starts with the proposed debt of 35. If the present value of cash flows
+through $T$ falls short of 35, avoiding a shortfall at every date from
+$t+1$ to $T$ requires strictly positive discounted conditional debt at $T$.
 
-- **[Liquidation](../DebtCoverage.lean#L147).** Include liquidation proceeds
+- **[Liquidation](../DebtCoverage.lean#L148).** Include liquidation proceeds
   in the final cash flow and assume $D_T=0$ almost surely. Under finite DCF
   valuation the right-hand side equals $V_t$.
-- **[Perpetual firm](../DebtCoverage.lean#L163).** Assume that the discounted
+- **[Perpetual firm](../DebtCoverage.lean#L164).** Assume that the discounted
   conditional cash-flow sums converge to $V_t$ and that
   $E_t^Q[D_T]/B(t,T)$ tends to zero, both almost surely under $Q$.
   If shortfalls are avoided at every later date, taking limits gives $D_t\leq V_t$.
@@ -194,7 +198,7 @@ The preceding argument gives a contradiction. Hence **some strictly later
 date** $s$ has a positive conditional probability of illiquidity given $A$.
 At a finite horizon that date is no later than liquidation.
 
-For [ex ante over-indebtedness](../DebtCoverage.lean#L186) the shortfall
+For [ex ante over-indebtedness](../DebtCoverage.lean#L187) the shortfall
 may already occur at $t$. If its conditional probability at $t$ given $A$ is zero,
 then $CF_t+D_t$ covers the amount due while $CF_t+V_t$ falls short of it.
 Thus $V_t<D_t$ almost surely on $A$, and the preceding result applies.

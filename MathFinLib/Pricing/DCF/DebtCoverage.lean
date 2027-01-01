@@ -143,7 +143,8 @@ private theorem node_contradiction (hp : 0 < P A)
     exact (not_lt.mpr (hg ha)) (hb ha)
   exact hp.ne' (by simpa [ae_iff] using hn)
 
-/-- Negative equity after payment forces a later shortfall before or at liquidation. -/
+/-- On a positive-probability event with negative equity after refinancing, a later
+shortfall has positive probability on that event at some date up to liquidation. -/
 theorem finite_illiquidity (h : DebtPolicy Q F D c r)
     (he : IsEquivProbMeasure P Q) (hA : MeasurableSet[F t] A) (hp : 0 < P A)
     (hf : ∀ i, Integrable (CF (i + 1)) Q) (ht : t ≤ T) (hz : D T =ᵐ[Q] 0)

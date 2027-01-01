@@ -443,8 +443,9 @@ theorem IsCadlagIncreasing.hasCountableUtilityMixtures_clockDeflatorRatesAllDate
     hFm (measurable_clockDeflator (hV 0)) hn hVs
   exact hfull.mono fun _ h ↦ by simpa only [F, he] using h
 
-/-- On the optional clock measure, the bipolar and the local martingale deflator rates yield
-the same random dual infimum. The primal hypothesis concerns the abstract polar, not actual
+/-- On the optional clock measure, the bipolar and the local martingale deflator rates yield the
+same random dual infimum. The unit rate is assumed to lie in the polar, the primal value there to be
+above `-∞` and the bipolar dual value finite. These concern the abstract polar, not actual
 financeability, and no assumption of an equivalent martingale law is used. -/
 theorem IsCadlagIncreasing.randomDualUtilityValue_clockDeflatorRates
     (hκ : IsCadlagIncreasing 𝓕 κ) (hi : Integrable (κ T) P)

@@ -106,10 +106,11 @@ theorem exists_optimalRandomRate (hb : ∀ᵐ ω ∂P, κ T ω ≤ 1)
       (hκ.financesRate_one_iff_mem_polar hc hc₀ hb hS hne)
 
 /-- Random Inada utility on a finite stochastic clock of mass at most one, with trivial initial
-information and a positive càdlàg local martingale deflator. The primal optimizer is actually
-financed; the optional dual optimizer is unique in the bipolar, and the dual value is the
-infimum over bare local martingale deflators. Gains need not be locally bounded and the market
-need not admit a separating law. -/
+information and a positive càdlàg local martingale deflator. The primal value over the polar of the
+deflator rates is assumed above `-∞`, and the dual value below `∞`, at every positive argument. The
+primal optimizer is actually financed; the optional dual optimizer is unique in the bipolar, and the
+dual value is the infimum over bare local martingale deflators. Gains need not be locally bounded
+and the market need not admit a separating law. -/
 theorem randomUtilityDuality_of_localDeflators [𝓕.IsRightContinuous]
     {Z : ℝ≥0 → Ω → ℝ} (hZ : IsClockDeflator 𝓕 P S T Z)
     (hT : 0 < T) (hκT : ∀ᵐ ω ∂P, κ T ω ≤ 1) (hμ : hκ.optionalClockMeasure T P ≠ 0)

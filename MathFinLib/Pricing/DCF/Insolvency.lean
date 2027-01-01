@@ -27,7 +27,7 @@ lenders receive nor whether legal proceedings begin.
 
 ## Main results
 
-* `measurableSet_illiquid`: an adapted coupon makes the shortfall observable at maturity.
+* `measurableSet_illiquid`: adapted cash flows, balances and rates give an observable shortfall.
 * `coupon_eq_riskFree_of_full_payment`: conditional par pricing fixes the default-free rate.
 * `unlevered_triggers`: Gordon–Shapiro makes all three tests equivalent for signed cash flows.
 

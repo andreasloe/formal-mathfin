@@ -12,9 +12,9 @@ hypothesis is stated and every step is checked by Lean's kernel. It covers stoch
 no-arbitrage theory, derivative pricing, fixed income, portfolio choice, risk measures and
 actuarial mathematics.
 
-The [corpus](docs/glossary.md#corpus) records 1692 results in [`benchmarks/`](benchmarks), each
-with a Lean statement, proof and literature references. Of these, 1655 are proved in
-full, 19 restate a lemma from Mathlib or BrownianMotion, and 18 are
+The [corpus](docs/glossary.md#corpus) records 1725 results in [`benchmarks/`](benchmarks), each
+with a Lean statement, proof and literature references. Of these, 1689 are proved in
+full, 19 restate a lemma from Mathlib or BrownianMotion, and 17 are
 [reduced cores](docs/glossary.md#status) that prove less than the result they are named after,
 and say so. The library contains no `sorry`, and a build-time audit checks that every library
 theorem the corpus cites depends only on the axioms `propext`, `Classical.choice` and
@@ -87,13 +87,13 @@ the Lean statements of selected results below and describes the scope of each.
   American put price with the premium for early exercise, and by Donsker's invariance principle the
   law of the whole path of the log-price.
 - **The smile.** An exact polynomial-sign certificate for butterfly-free raw SVI; calendar
-  arbitrage as monotone total variance; Dupire's equation in the sense of distributions, with no
-  smoothness assumed of the call surface.
+  arbitrage as monotone total variance; Dupire's equation in the sense of distributions, for a
+  driftless Itô process with bounded volatility and no smoothness assumed of the call surface.
   An exact rational checker rejects incompatible SPX/VIX quotes when the call bid exceeds
   the quoted index and log-leg costs plus a settlement reserve. It does not infer the log quote
   or settlement bound from a finite list of call prices.
-- **The American put.** Its exercise boundary is convex in time to expiry for 0 ≤ q ≤ r, an open
-  question settled here by Robert Martin's proof.
+- **The American put.** Its exercise boundary is convex in time to expiry for 0 ≤ q ≤ r and r > 0,
+  an open question settled here by Robert Martin's proof.
 - **Jumps and rates.** Merton's jump-diffusion price derived from a model whose price process solves
   `dS = S₋ dX`, as a series and by Fourier inversion; Vasicek, Hull–White and Cox–Ingersoll–Ross
   bonds, Jamshidian's bond options, swaptions under the annuity measure; the Heath–Jarrow–Morton
@@ -114,7 +114,7 @@ the Lean statements of selected results below and describes the scope of each.
 
 - **Every entry has a status**, and only `full` and `library_wrapper` entries may be cited as the
   named theorem. Each entry also publishes, beside its description, what it leaves out.
-- **Reduced cores.** Eighteen of the results prove less than the theorem they are named after.
+- **Reduced cores.** Seventeen of the results prove less than the theorem they are named after.
   The [coverage table](docs/coverage.md#remaining-reduced-cores) lists the missing conclusions
   and assumptions for every one.
 - **Scope of continuous-time trading.** The [first fundamental theorem](docs/ftap.md) covers finitely many
@@ -126,7 +126,8 @@ the Lean statements of selected results below and describes the scope of each.
   continuous space derivatives on an open set of times and states.
 - **Scope of stochastic-clock utility.** For a nonzero bounded clock, the usual filtration
   conditions with trivial initial information and no unbounded profit with bounded risk on each
-  finite horizon suffice for [whole-clock utility duality](docs/coverage.md#whole-clock-consumption).
+  finite horizon suffice, for a random Inada utility with finite primal and dual values, for
+  [whole-clock utility duality](docs/coverage.md#whole-clock-consumption).
   An equivalent local pricing law in the original market is not assumed. The dual value is an
   infimum over bare deflators; the optimizer lives in their closed solid hull.
 - **Below the elaborator.** Axiom pins on every constant the corpus cites, a comparator check of

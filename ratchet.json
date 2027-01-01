@@ -20,9 +20,9 @@
     "pricing_devices_unbridged": 0,
     "concept_duplicates": 0,
     "layer_violations": 0,
-    "chain_beyond_r3_permille": 165,
+    "chain_beyond_r3_permille": 161,
     "families_without_socket": 0,
     "underscore_binders": 8,
-    "chain_beyond_r3_indexed_permille": 187
+    "chain_beyond_r3_indexed_permille": 183
   }
 }

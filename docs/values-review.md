@@ -139,6 +139,59 @@ area. An unrelated call, a copied statement or an API test does not demonstrate 
 
 ## Review log
 
+## 2026-12-31 — corpus 1724, modules 2139 — forty contributions read as one change
+
+The change brings 33 entries and the worked applications of #1514–#1540, #1545, #1546, #1548–#1551,
+#1553–#1555 and #1557–#1560. Each was asked what it adds, who uses it and which node it advances.
+Thirteen fit as they were sent. The others keep their result and were reworked to use the library's own
+objects. Four independent readers then read the result with the lenses split among them: prose against
+statement and first principles; coherence and architecture; proofs and idiom; mathematics, blueprint
+and applications.
+
+- **Prose against statement.** The shout floor was titled as the value of the shout right. The
+  theorem prices the American claim with the reward `S_t P(T − t)`; that the reward is what a shout
+  delivers is proved at fixed dates. The entry, the node and the contract atlas now say so. An
+  application claimed that hindsight costs at least the at-the-money call, which needs no theorem. At
+  `r = σ²/2` it now proves the price: the call and the put together.
+- **The library's prose, read whole.** Fifteen readers compared every entry, every blueprint node, the
+  819 docstrings with strong wording and the outward pages with their Lean statements. They found no
+  false theorem and about 190 passages that claimed more than the statement, nearly always by leaving
+  out a hypothesis (`docs/coverage.md`, 2026-12-31). In a random sample, 5% of the other docstrings and
+  14% of the module headers left something out. The headers were then read in full; their corrections
+  are a change of their own.
+- **Mathematical quality and first principles.** Exemplar: `noPermanentImpactManipulation_iff`, where
+  linear impact is derived with no regularity assumed. The GARCH, default-time and superreplication
+  results are stated on `Market`, `IsPricingMeasure` and `Cox.defaultTime`, not on copies.
+- **Coherence.** One bundle, `IsMeasurablePathPreBrownian`, replaces the pair "pre-Brownian and
+  measurable" throughout. Wald's identity needs each summand independent of the information at its
+  index and nothing more, so a count independent of the summands is a stopping time. The mean of every
+  random sum follows (`integral_compoundSum_of_indepFun`) and two freezing arguments are gone.
+  `map_gaussianStep_swap` is the exchangeability of the bivariate normal law, scaled.
+- **Architecture.** `AffineShortRate` holds CIR, Hull–White and Ho–Lee as instances of one equation.
+  `measure_firstPassageTime_ne_top_le` is a fact about a walk and moved out of the variance test.
+  Lundberg's inequality stays a case of `measure_exists_neg_le_exp`, which covers continuous time.
+- **Idiom and elegance.** `integral_gaussianReal_shift_eq_ouSemigroup` holds for every function and
+  replaces three proofs. Two identities of the GJR-GARCH module that only renamed a variable were
+  removed.
+- **Concept clarity.** Twenty-two landmarks were tagged, among them long-run growth and ruin beyond twice
+  Kelly and the mean time of a mean-reverting rate to its mean. A signature covers absolutely
+  continuous paths, and the case of bounded variation is a frontier node of its own.
+
+### Ranked backlog
+
+1. The put struck at `S_θ` priced at a date the holder chooses, by optional sampling. It makes the
+   shout floor a theorem about the shout right. [#1580]
+2. One conditional lemma behind forward starts and strike resets, and the one-name default time as the
+   case of one index. [#1580]
+3. The signature of a path of bounded variation. [#1581]
+4. The Merton equation from the martingale property of the price. [#1582]
+5. General facts out of model files: the jump Ornstein–Uhlenbeck factor and its transform, and the
+   running minimum of geometric Brownian motion. [#1580]
+6. Mean-variance selection on `Market`, the mean of loss-versus-holding as that of
+   loss-versus-rebalancing, and a worked superreplication. [#1580]
+7. A futures price in continuous time; the discrete theorem is on the frontier. [#1143]
+8. The docstrings not yet read against their statements. [#1580]
+
 ## 2026-12-28 — corpus 1648, modules 1964 — continuous-time WACC valuation
 
 The three DCF reviews of the integration draft covered six modules and one

@@ -351,6 +351,8 @@ graph TD
   poissonRandomMeasureCounts["The jumps with marks in disjoint sets are independent Poisson processes"]:::proved
   poissonRandomMeasureExists["Poisson random measures exist"]:::proved
   premiumIsPrice["The life annuity-due is a contract value"]:::proved
+  pricingFactorEquivalence["Covariance pricing and signed discount factor equivalence"]:::proved
+  pricingFactorSecurityMarketLine["Existence of a security market line"]:::proved
   propagatorNoArbitrage["Transient-impact propagator: no price manipulation iff positive semidefinite"]:::proved
   prospectTheoryBoundaryIllPosed["On the boundary of the parameter range a behavioural investor has an infinite value"]:::proved
   purgedCvIndependence["Purged cross-validation: σ-algebra independence"]:::proved
@@ -373,6 +375,8 @@ graph TD
   signedGraphConditioningBalance["Equal conditioning of a signed network does not force balance"]:::proved
   singleIndexNetworkBalanced["The correlation network of a one-factor market is balanced"]:::proved
   singleIndexVarianceByBeta["Single-index variance decomposition by portfolio beta"]:::proved
+  singlePricingFactor["Single pricing factor from no arbitrage"]:::proved
+  smlReferencePricePortfolio["Security market line and the price portfolio"]:::proved
   snellDoobDecomposition["Doob decomposition of the Snell envelope"]:::proved
   snellEnvelope["Snell's theorem: the envelope is the value of optimal stopping"]:::proved
   splitLossCorrelation["The primary loss of one claim and the excess loss of another"]:::proved
@@ -510,6 +514,8 @@ graph TD
   oneFactorCopulaDefault["One-factor Gaussian copula default"]:::proved
   panjerMean["The mean of Panjer's law is Wald's mean"]:::proved
   poissonProcessFromWaitingTimes["Independent exponential waiting times give a Poisson process"]:::proved
+  pricingFactorFtapEquivalence["One-period no arbitrage and strictly positive discount factors"]:::proved
+  pricingFactorPositiveKernelExtension["No arbitrage as positivity of an extension of the traded kernel"]:::proved
   productRuleJumps["The product rule for processes with jumps"]:::proved
   prospectValueExpectedUtility["Without distortion each side of the prospect value is an expected utility"]:::proved
   quadraticCovariation["Quadratic covariation as the limit of products of increments"]:::proved
@@ -523,7 +529,6 @@ graph TD
   secondFtap["Second fundamental theorem on a finite space"]:::proved
   secondFtapConverse["The second fundamental theorem on a general probability space"]:::proved
   semistaticNoArbitrage["Calibration and the absence of semistatic arbitrage"]:::proved
-  singlePricingFactor["Single pricing factor from no arbitrage"]:::proved
   sklar["Sklar's theorem"]:::proved
   sklarGeneral["Sklar's theorem for arbitrary margins"]:::proved
   solvencyConeLiquidation["With proportional costs a position is solvent when its liquidation value is nonnegative"]:::proved
@@ -1790,6 +1795,8 @@ graph TD
   contractValue --> premiumIsPrice
   hazardSurvival --> premiumIsPrice
   survivalFunction --> premiumIsPrice
+  portfolioVariance --> pricingFactorEquivalence
+  portfolioVariance --> pricingFactorSecurityMarketLine
   propagatorImpactCost --> propagatorNoArbitrage
   prospectTheoryValue --> prospectTheoryBoundaryIllPosed
   brownianMotion --> purgedCvIndependence
@@ -1833,6 +1840,8 @@ graph TD
   marketBeta --> singleIndexVarianceByBeta
   portfolioVariance --> singleIndexVarianceByBeta
   singleIndexCovariance --> singleIndexVarianceByBeta
+  portfolioVariance --> singlePricingFactor
+  portfolioVariance --> smlReferencePricePortfolio
   snellEnvelope --> snellDoobDecomposition
   doobDecomposition --> snellDoobDecomposition
   snellEnvelope --> snellEnvelope
@@ -2322,6 +2331,13 @@ graph TD
   arrivalCount --> poissonProcessFromWaitingTimes
   poissonProcess --> poissonProcessFromWaitingTimes
   poissonInterarrivalIid --> poissonProcessFromWaitingTimes
+  emm --> pricingFactorFtapEquivalence
+  noArbitrage --> pricingFactorFtapEquivalence
+  onePeriodOptimalPortfolio --> pricingFactorFtapEquivalence
+  martingaleTransform --> pricingFactorFtapEquivalence
+  onePeriodUtilityMaximisation --> pricingFactorFtapEquivalence
+  onePeriodOptimalPortfolio --> pricingFactorPositiveKernelExtension
+  onePeriodUtilityMaximisation --> pricingFactorPositiveKernelExtension
   integralOperator --> productRuleJumps
   quadraticCovariation --> productRuleJumps
   expectedUtility --> prospectValueExpectedUtility
@@ -2362,8 +2378,6 @@ graph TD
   emm --> semistaticNoArbitrage
   semistaticStrategy --> semistaticNoArbitrage
   martingaleTransform --> semistaticNoArbitrage
-  portfolioVariance --> singlePricingFactor
-  capmEquilibrium --> singlePricingFactor
   copulaOfVector --> sklar
   quantile --> sklar
   quantileTransform --> sklar
@@ -7493,6 +7507,8 @@ graph TD
 | `thm:poisson-random-measure-counts` The jumps with marks in disjoint sets are independent Poisson processes | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Apoisson-random-measure-counts%22%20in%3Abody) |
 | `thm:poisson-random-measure-exists` Poisson random measures exist | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Apoisson-random-measure-exists%22%20in%3Abody) |
 | `thm:premium-is-price` The life annuity-due is a contract value | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Apremium-is-price%22%20in%3Abody) |
+| `thm:pricing-factor-equivalence` Covariance pricing and signed discount factor equivalence | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Apricing-factor-equivalence%22%20in%3Abody) |
+| `thm:pricing-factor-security-market-line` Existence of a security market line | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Apricing-factor-security-market-line%22%20in%3Abody) |
 | `thm:propagator-no-arbitrage` Transient-impact propagator: no price manipulation iff positive semidefinite | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Apropagator-no-arbitrage%22%20in%3Abody) |
 | `thm:prospect-theory-boundary-ill-posed` On the boundary of the parameter range a behavioural investor has an infinite value | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aprospect-theory-boundary-ill-posed%22%20in%3Abody) |
 | `thm:purged-cv-independence` Purged cross-validation: σ-algebra independence | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Apurged-cv-independence%22%20in%3Abody) |
@@ -7515,6 +7531,8 @@ graph TD
 | `thm:signed-graph-conditioning-balance` Equal conditioning of a signed network does not force balance | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Asigned-graph-conditioning-balance%22%20in%3Abody) |
 | `thm:single-index-network-balanced` The correlation network of a one-factor market is balanced | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Asingle-index-network-balanced%22%20in%3Abody) |
 | `thm:single-index-variance-by-beta` Single-index variance decomposition by portfolio beta | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Asingle-index-variance-by-beta%22%20in%3Abody) |
+| `thm:single-pricing-factor` Single pricing factor from no arbitrage | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Asingle-pricing-factor%22%20in%3Abody) |
+| `thm:sml-reference-price-portfolio` Security market line and the price portfolio | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Asml-reference-price-portfolio%22%20in%3Abody) |
 | `thm:snell-doob-decomposition` Doob decomposition of the Snell envelope | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Asnell-doob-decomposition%22%20in%3Abody) |
 | `thm:snell-envelope` Snell's theorem: the envelope is the value of optimal stopping | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Asnell-envelope%22%20in%3Abody) |
 | `thm:split-loss-correlation` The primary loss of one claim and the excess loss of another | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Asplit-loss-correlation%22%20in%3Abody) |
@@ -7652,6 +7670,8 @@ graph TD
 | `thm:one-factor-copula-default` One-factor Gaussian copula default | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aone-factor-copula-default%22%20in%3Abody) |
 | `thm:panjer-mean` The mean of Panjer's law is Wald's mean | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Apanjer-mean%22%20in%3Abody) |
 | `thm:poisson-process-from-waiting-times` Independent exponential waiting times give a Poisson process | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Apoisson-process-from-waiting-times%22%20in%3Abody) |
+| `thm:pricing-factor-ftap-equivalence` One-period no arbitrage and strictly positive discount factors | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Apricing-factor-ftap-equivalence%22%20in%3Abody) |
+| `thm:pricing-factor-positive-kernel-extension` No arbitrage as positivity of an extension of the traded kernel | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Apricing-factor-positive-kernel-extension%22%20in%3Abody) |
 | `thm:product-rule-jumps` The product rule for processes with jumps | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aproduct-rule-jumps%22%20in%3Abody) |
 | `thm:prospect-value-expected-utility` Without distortion each side of the prospect value is an expected utility | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aprospect-value-expected-utility%22%20in%3Abody) |
 | `thm:quadratic-covariation` Quadratic covariation as the limit of products of increments | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aquadratic-covariation%22%20in%3Abody) |
@@ -7665,7 +7685,6 @@ graph TD
 | `thm:second-ftap` Second fundamental theorem on a finite space | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Asecond-ftap%22%20in%3Abody) |
 | `thm:second-ftap-converse` The second fundamental theorem on a general probability space | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Asecond-ftap-converse%22%20in%3Abody) |
 | `thm:semistatic-no-arbitrage` Calibration and the absence of semistatic arbitrage | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Asemistatic-no-arbitrage%22%20in%3Abody) |
-| `thm:single-pricing-factor` Single pricing factor from no arbitrage | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Asingle-pricing-factor%22%20in%3Abody) |
 | `thm:sklar` Sklar's theorem | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Asklar%22%20in%3Abody) |
 | `thm:sklar-general` Sklar's theorem for arbitrary margins | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Asklar-general%22%20in%3Abody) |
 | `thm:solvency-cone-liquidation` With proportional costs a position is solvent when its liquidation value is nonnegative | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Asolvency-cone-liquidation%22%20in%3Abody) |

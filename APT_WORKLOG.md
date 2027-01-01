@@ -284,3 +284,27 @@ Status: written, NOT yet compiled at the time of this entry; first narrow CI run
   This environment can run the Python tools but still has no Lean or lake.
 - Next: B2c (dependent on CI); E (introduce D explicitly as pricing weight and
   remaining doc cross-checks), then C1/C2/C3 and D as in §17. No new CI, no PR, no issue.
+
+## 19. B2c — verified Blueprint export
+- Maintainer CI `53172690551` on B1 `369eb1ebb616d36b35103db8bbe0ca62f0116232`
+  completed successfully, including lake build, Blueprint export and artifact upload.
+  Artifact `blueprint-nodes` (ID 18416576493) was downloaded and its ZIP SHA-256
+  matched GitHub's published digest:
+  `a736b0c6981c49b4d9d9b61d531fb1bddbbf3d90c75484d2dd6226839722458b`.
+- Regenerated `docs/blueprint_nodes.json` from that artifact and
+  `docs/blueprint.md` with `tools/blueprint_render.py`. Used the repository's
+  `tools.solver.verifier.exported` normalizer to preserve existing node ordering
+  and text, mapping fork-runner paths to the upstream canonical checkout prefix;
+  verified that every semantic node field exactly matches the actual export.
+- 868 proved/tagged nodes (previously 863), 562 frontier nodes; all five new
+  nodes are Lean-ok, no prior node removed. Four existing nodes have changed
+  source lines and/or dependency edges. In particular `thm:single-pricing-factor`
+  no longer has a dependency on `thm:capm-equilibrium` (the dependency on portfolio
+  variance remains). No dependency edges were added by hand.
+- `test_exported_nodes_match_the_lean_tags`, `test_rendered_blueprint_is_current`
+  and `python3 -m tools.verify.ratchet check` passed (host-side).
+  The CI result is on B1, not the current branch; B2b and E doc changes may shift
+  source line locations. Request a fresh Blueprint export with the final C1 build
+  and normalize/render again if needed, before final verification.
+- B2 integration complete except for final verification ledger receipts and
+  final source-location refresh. No issue or PR opened. Next: E.

@@ -246,6 +246,7 @@ theorem IsExcessSDF.integral_mul_portfolio_gross (hX : ∀ i, MemLp (X i) 2 P) (
     mul_one_div_cancel hRf, mul_one]
   simp only [integral_const_mul, hD.integral_mul_gross hX hRf hXR, mul_one]
 
+omit [IsProbabilityMeasure P] in
 /-- **A strictly positive discount factor excludes arbitrage.** If `D` is almost surely strictly
 positive and prices every excess payoff at zero, a portfolio with almost surely nonnegative payoff
 has `E[D * payoff] = 0`, hence is almost surely zero. -/

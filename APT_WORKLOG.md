@@ -407,3 +407,25 @@ Status: written, NOT yet compiled at the time of this entry; first narrow CI run
   that artifact. Do not treat the old export as current after these edits.
 - Then ledger sweep scope=stale, C3 Values Review, D German report. Each step
   is checkpointed here. No PR or issue opened; no CI started by the assistant.
+
+## 23. C1 — lint #32: one cascading unused instance
+- Run 53194318907 on `368a18ca7e24bbbdf95d3a0cb73e41659fd006d8`, job
+  164726666485: full lake build passed (23043 jobs). All six lint findings
+  from run #31 disappeared. The second lint found exactly one new
+  unusedArguments error: [IsProbabilityMeasure P] in
+  excessArbitrageFree_of_isExcessSDF_pos (PricingFactorSDF.lean).
+  The full build log also has the corresponding unusedSectionVars warning.
+- The instance was previously used only through the two portfolio-integral
+  lemmas generalized in §22. The proof now applies to any measure P, with
+  the stated L², pricing and almost-sure strict-positivity conditions.
+  Added `omit [IsProbabilityMeasure P] in` before its docstring, without
+  changing the result or proof. No explicit call arguments need changing.
+  Checked both direct callers: the positive-SDF equivalence still uses the
+  probability instance for existence, and the finite-market bridge uses it
+  for MemLp.of_discrete and IsSignedSDF.isExcessSDF. Thus no further
+  transitive removal is indicated by these call sites.
+- The two principal equivalences are unchanged. No nolint, sorry or new axiom.
+  Static checks passed. Correction not yet compiled; run a NEW lint workflow
+  on the corrected branch. Do not rerun the previous SHA. Following a green
+  lint, obtain a fresh Blueprint export and start ledger-sweep.yml scope=stale;
+  C3 Values Review and D German report remain open. No PR or issue opened.

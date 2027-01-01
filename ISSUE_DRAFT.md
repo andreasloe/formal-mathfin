@@ -221,9 +221,10 @@ benchmark entries, Blueprint nodes, axiom guards and coverage entries are
 present. The full `lake build`, including the axiom audit and the worked
 examples, succeeded on `c23f260e4` (GitHub Actions run 53180574784), as did
 the Blueprint export. The subsequent environment lint (run 53187323958) identified six unused
-arguments in `PricingFactorSDF`. The branch removes these assumptions and
-adjusts the dependent results; the corrections await renewed compilation
-and lint. The verification ledger sweep and Values Review remain pending. No issue or pull request
+arguments in `PricingFactorSDF`. Those six were removed and the full build
+passed again (run 53194318907). The latter lint identified one further unused
+instance in a dependent result; its removal awaits renewed compilation and
+lint. The verification ledger sweep and Values Review remain pending. No issue or pull request
 has been opened.
 
 ## Existing Lean infrastructure

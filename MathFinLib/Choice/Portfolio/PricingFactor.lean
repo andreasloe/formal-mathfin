@@ -10,6 +10,7 @@ public import MathFinLib.Choice.Portfolio.CAPM
 public import MathFinLib.Choice.Portfolio.CovariancePSD
 public import MathFinLib.Choice.Portfolio.NoArbitrageDuality
 public import MathFinLib.Choice.Portfolio.TangentPortfolio
+public import MathFinLib.Probability.Analysis.FiniteMeasureCauchySchwarz
 
 /-!
 # A single pricing factor from the absence of arbitrage
@@ -418,7 +419,7 @@ theorem pricingFactor_eq_const_add_factorCombination
   congr 1
   exact Finset.sum_congr rfl fun k _ => by rw [Finset.sum_mul]
 
-omit [Fintype ι] [IsProbabilityMeasure P] in
+omit [Fintype ι] in
 /-- In the exact factor model the covariance of a return with any `G` splits over the original
 factors: `Cov(R i, G) = ∑ k, β i k * Cov(F k, G)`. -/
 theorem covariance_factorModel_right {R : ι → Ω → ℝ} {a : ι → ℝ} {β : ι → κ → ℝ}
@@ -432,7 +433,7 @@ theorem covariance_factorModel_right {R : ι → Ω → ℝ} {a : ι → ℝ} {�
     covariance_sum_left (fun k => (hF k).const_smul _) hG]
   exact Finset.sum_congr rfl fun k _ => by rw [covariance_smul_left]
 
-omit [Fintype ι] [IsProbabilityMeasure P] in
+omit [Fintype ι] in
 /-- **Ross's factor premia are covariances with the pricing factor.** In the exact factor model
 `R i = a i + ∑ k, β i k * F k`, any `G` that prices every asset in covariance form,
 `E[R i] - Rf = Cov(R i, G)` (for instance the portfolio factor of

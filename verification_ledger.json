@@ -16422,21 +16422,21 @@
         "declarations_checked": 1
       },
       "benchmark_file": "dcf.json",
-      "build_hash": "ad758764c486a64de769ccd6eef8a36d0644c1605433c389e573cd649ce455c5",
+      "build_hash": "750d6318b12ce33d4ecd5af95b1438cceeac5327dd3975abc4d53e632b7dfce8",
       "checker_hash": "b5756fbdae2386c9f2fe7679138ca6f9b39a4b7bd7ba967aaa0998a9c99f07c7",
-      "compiled_hash": "899b0c20db444dd655a3b5333f2ffb57ce3a2a0a2bf66ff5a3d101557ecbd900",
-      "date": "2026-12-31",
-      "dependencies": "43c1c8e8592120841a3d027c969ea5ba3aafe7d9462433c6333720b2e3afa558",
-      "elapsed_s": 2.8203821879999964,
+      "compiled_hash": "579dc9be01a0e6b55d3c88ceffd68a540525c0d7103d4db400072acdea5c9848",
+      "date": "2027-01-01",
+      "dependencies": "731a1e09f6236afd705cdf0f0cc04f680000aa2df6516df6d418359b6ca52f5d",
+      "elapsed_s": 6.830125906000035,
       "id": "mf-dcf-conditional-debt-coverage",
-      "input_hash": "88a658471039f36b9dcb0d6e7f27e4d919f53364d3c7e7eded51054cc0805a73",
+      "input_hash": "5e82fbaf7442208c5de8cdb120dacf8c60ac4f1376614f0332db4fa2b4b68b58",
       "pins": "03ced3563cbf10448da78852411b6bd1fe4b3b14c7bfaef20db5886cbf2916c0",
-      "receipt_hash": "b19f6169e48cecbad1ec701a3ba8a6f5f160e0f6ca973a558869599816a8e657",
+      "receipt_hash": "5240b76120aed1225cd86d5ea9c1b16c0aee01e42979f80d0bae13e3d90873b4",
       "schema": 2,
       "snippet": "9a2759a0b0eea727b1db9077851accba7f71eea33ea81ab164b27f8bec02c4cd",
       "status": "passed",
       "toolchain": "4.36.0",
-      "verified_at_commit": "1ac5762f8770a3c4e9fadd610340100c8e59eb65",
+      "verified_at_commit": "1e9d559f1206ce4f5b94dc65dc59a470dae9532e",
       "verifier": "f00b4fdca73e87d59f41d2d80a847c3a2dfea3b72ba02bc34d37d368bf641c7c"
     },
     "mf-dcf-conditional-market-price": {
@@ -16605,6 +16605,62 @@
       "status": "passed",
       "toolchain": "4.36.0",
       "verified_at_commit": "0bcb2e7c20755672cac2fe1ba633a2bb3bd7f3c2",
+      "verifier": "f00b4fdca73e87d59f41d2d80a847c3a2dfea3b72ba02bc34d37d368bf641c7c"
+    },
+    "mf-dcf-exit-fundamental-value": {
+      "audit": {
+        "anonymous": 0,
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "declarations_checked": 1
+      },
+      "benchmark_file": "dcf.json",
+      "build_hash": "ae3b0b581d69dff45cd156df923f2c28cc7b9cb69c9c27c96491634f66d19afa",
+      "checker_hash": "b5756fbdae2386c9f2fe7679138ca6f9b39a4b7bd7ba967aaa0998a9c99f07c7",
+      "compiled_hash": "a77332b4696bd15e4947186ca09c7261157cc8969babd78962858da78f6c74e4",
+      "date": "2027-01-01",
+      "dependencies": "73d32a719cf26c644ee64fa74fac7ee648ded61ac6dc2492c40b78c429308c1e",
+      "elapsed_s": 3.421802097000011,
+      "id": "mf-dcf-exit-fundamental-value",
+      "input_hash": "cf1067338a40f97f39ec2fd76022c14b5fcd2f194318096cffd9283445fe1564",
+      "pins": "03ced3563cbf10448da78852411b6bd1fe4b3b14c7bfaef20db5886cbf2916c0",
+      "receipt_hash": "b840b1b0eb58834ef286ef9cfb1587f6dc42e6f1d3bffef590375d99a774ce48",
+      "schema": 2,
+      "snippet": "153ffc88164103a026889121896dd652a4353a9dfa79c8d98255bae7dc93e420",
+      "status": "passed",
+      "toolchain": "4.36.0",
+      "verified_at_commit": "1e9d559f1206ce4f5b94dc65dc59a470dae9532e",
+      "verifier": "f00b4fdca73e87d59f41d2d80a847c3a2dfea3b72ba02bc34d37d368bf641c7c"
+    },
+    "mf-dcf-exit-transversality": {
+      "audit": {
+        "anonymous": 0,
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "declarations_checked": 1
+      },
+      "benchmark_file": "dcf.json",
+      "build_hash": "94e6fbc2c18ad247f4f7b1b60ad3c7bca36ae0dd837987a74168f60f96e3abc1",
+      "checker_hash": "b5756fbdae2386c9f2fe7679138ca6f9b39a4b7bd7ba967aaa0998a9c99f07c7",
+      "compiled_hash": "a77332b4696bd15e4947186ca09c7261157cc8969babd78962858da78f6c74e4",
+      "date": "2027-01-01",
+      "dependencies": "73d32a719cf26c644ee64fa74fac7ee648ded61ac6dc2492c40b78c429308c1e",
+      "elapsed_s": 2.8707204599999727,
+      "id": "mf-dcf-exit-transversality",
+      "input_hash": "4b6962852e1eb1c246dbb922635bb3829a58c3869b14b69e0f59d80c8f65b4fc",
+      "pins": "03ced3563cbf10448da78852411b6bd1fe4b3b14c7bfaef20db5886cbf2916c0",
+      "receipt_hash": "698f23ae334418dc81f55cd00d82dd9efb26ec6091f48c61b1a17cd0ecd6a884",
+      "schema": 2,
+      "snippet": "0a7323f2f0e2c325f6fd59b361d34f35118697ae359f70fbe78106559279f2ce",
+      "status": "passed",
+      "toolchain": "4.36.0",
+      "verified_at_commit": "1e9d559f1206ce4f5b94dc65dc59a470dae9532e",
       "verifier": "f00b4fdca73e87d59f41d2d80a847c3a2dfea3b72ba02bc34d37d368bf641c7c"
     },
     "mf-dcf-finite-termwise-equivalence": {

@@ -87,6 +87,7 @@ market excess return (tangency of the market portfolio, from equilibrium).
 ## 5. Verification status (exact SHAs)
 | Commit | What | Status |
 |---|---|---|
+| `d9b66bbbf` | worklog + Roll1977 only (no Lean change vs b2657f57f) | not separately built |
 | `b2657f57f` | full build `MathFinLib MathFinLib.AxiomAudit MathFinLib.Blueprint` + example, run 53140951696 | SUCCESS, 13282 jobs, no errors/warnings in project modules (only upstream BrownianMotion `sorry`) |
 | `43ba21ddd` | narrow build, run 53139583683 | success (modules + example, before rename/umbrella import) |
 | older | run 53124278689, lint 53124665674 | success on early single-factor section only |
@@ -97,7 +98,8 @@ market excess return (tangency of the market portfolio, from equilibrium).
   `test_solver_land`, ...), environment related.
 
 ## 6. Running CI
-(none yet; record run IDs/links here before starting)
+(see below; updated as runs start)
+- Work in progress: new module `MathFinLib/Choice/Portfolio/PricingFactorSDF.lean` (IsExcessSDF, normalisedKernel m=1+E[F]-F, pricingKernel D=m/Rf, iff SDF<->pricing factor<->ZeroVarianceZeroPremium, positive SDF => no arbitrage, Pythagoras Var D = Var K + Var(D-K)). Not yet compiled; first narrow CI dispatch pending.
 
 ## 7. Known errors / pending corrections
 - `MarketPricingFactor.lean` docstring wrongly says pricing weights don't give a signed SDF (task 5).

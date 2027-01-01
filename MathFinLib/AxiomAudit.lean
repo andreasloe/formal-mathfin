@@ -5054,6 +5054,31 @@ depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.exists_marketFactor_iff_tangency
 
+/-- info: 'MathFinLib.pricingFactor_equivalence' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.pricingFactor_equivalence
+
+/-- info: 'MathFinLib.exists_isSML_iff' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.exists_isSML_iff
+
+/-- info: 'MathFinLib.isSML_iff_exists_smul_normalisedKernel' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.isSML_iff_exists_smul_normalisedKernel
+
+/-- info: 'MathFinLib.noArbitrage_equivalence' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.noArbitrage_equivalence
+
+/-- info: 'MathFinLib.excessArbitrageFree_iff_exists_pos_kernel_add' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.excessArbitrageFree_iff_exists_pos_kernel_add
+
 /-- info: 'MathFinLib.Market.IsPricingMeasure.exists_deriv_eq_mul_sdf_of_stationary' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.Market.IsPricingMeasure.exists_deriv_eq_mul_sdf_of_stationary

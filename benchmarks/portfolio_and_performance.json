@@ -1982,6 +1982,122 @@
       }
     },
     {
+      "id": "mf-pricing-factor-equivalence",
+      "name": "Covariance pricing and signed discount factor equivalence",
+      "domain": "mathematical_finance",
+      "description": "For finitely many square-integrable excess payoffs on a probability space and nonzero riskless gross return, zero mean on every zero-variance traded excess payoff, existence of traded covariance pricing weights, and existence of a square-integrable signed stochastic discount factor are equivalent.",
+      "code": {
+        "lean": "import MathFinLib.Choice.Portfolio.PricingFactorEquivalence\n\nopen MeasureTheory ProbabilityTheory MathFinLib\n\nexample {ι Ω : Type*} [Fintype ι] [MeasurableSpace Ω] {P : Measure Ω}\n    [IsProbabilityMeasure P] {X : ι → Ω → ℝ} {Rf : ℝ}\n    (hX : ∀ i, MemLp (X i) 2 P) (hRf : Rf ≠ 0) :\n    List.TFAE [ZeroVarianceZeroPremium P X, ∃ b, IsPricingWeights P X b,\n      ∃ D, IsExcessSDF P X Rf D] :=\n  MathFinLib.pricingFactor_equivalence hX hRf\n"
+      },
+      "metadata": {
+        "chapter": 10,
+        "reference": "Covariance pricing and stochastic discount factors; related background in Ross (1976) and Hansen–Jagannathan (1991). The stated equivalence is the library's formulation.",
+        "citations": [
+          {
+            "key": "Ross1976"
+          },
+          {
+            "key": "HansenJagannathan1991"
+          }
+        ],
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "Finite asset set, arbitrary probability space, square-integrable excess payoffs, and Rf ≠ 0. No factor model, equilibrium, invertible covariance matrix or positive discount factor is assumed. The signed discount factor need not exclude arbitrage."
+      }
+    },
+    {
+      "id": "mf-pricing-factor-security-market-line",
+      "name": "Existence of a security market line",
+      "domain": "mathematical_finance",
+      "description": "When at least one risk premium is nonzero, the zero-variance zero-premium condition is equivalent to existence of a traded reference portfolio of positive variance satisfying the security market line for every asset. The existence of such a line requires neither market equilibrium nor the choice of the market portfolio.",
+      "code": {
+        "lean": "import MathFinLib.Choice.Portfolio.PricingFactorEquivalence\n\nopen MeasureTheory ProbabilityTheory MathFinLib\n\nexample {ι Ω : Type*} [Fintype ι] [MeasurableSpace Ω] {P : Measure Ω}\n    [IsProbabilityMeasure P] {X : ι → Ω → ℝ}\n    (hX : ∀ i, MemLp (X i) 2 P) (hμ : ∃ i, ∫ ω, X i ω ∂P ≠ 0) :\n    ZeroVarianceZeroPremium P X ↔ ∃ w, 0 < Var[∑ k, w k • X k; P] ∧ IsSML P X w :=\n  MathFinLib.exists_isSML_iff hX hμ\n"
+      },
+      "metadata": {
+        "chapter": 10,
+        "reference": "Roll (1977), for the relation between the beta line and the choice of reference portfolio; the existence equivalence stated here is not attributed to Roll.",
+        "citations": [
+          {
+            "key": "Roll1977"
+          }
+        ],
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "An arbitrary probability space and finitely many square-integrable excess payoffs, with at least one nonzero mean. The nonzero-premium hypothesis ensures a reference portfolio with positive variance; the degenerate zero-premium case is not part of this theorem. The line alone is not equivalent to no arbitrage."
+      }
+    },
+    {
+      "id": "mf-sml-reference-price-portfolio",
+      "name": "Security market line and the price portfolio",
+      "domain": "mathematical_finance",
+      "description": "Given a traded covariance pricing factor G and at least one nonzero risk premium, a traded reference excess payoff Z satisfies the security market line exactly when Z is almost surely a nonzero scalar multiple of G, expressed as c(1 + E[G] − m) for the normalized pricing kernel m = 1 + E[G] − G.",
+      "code": {
+        "lean": "import MathFinLib.Choice.Portfolio.PricingFactorEquivalence\n\nopen MeasureTheory ProbabilityTheory MathFinLib\n\nexample {ι Ω : Type*} [Fintype ι] [MeasurableSpace Ω] {P : Measure Ω}\n    [IsProbabilityMeasure P] {X : ι → Ω → ℝ}\n    (hX : ∀ i, MemLp (X i) 2 P) {b : ι → ℝ}\n    (hb : IsPricingWeights P X b) (hμ : ∃ i, ∫ ω, X i ω ∂P ≠ 0) (w : ι → ℝ) :\n    IsSML P X w ↔ ∃ c : ℝ, c ≠ 0 ∧ (∑ k, w k • X k) =ᵐ[P]\n      fun ω => c * ((1 + ∫ a, (∑ j, b j • X j) a ∂P) - normalisedKernel P (∑ j, b j • X j) ω) :=\n  MathFinLib.isSML_iff_exists_smul_normalisedKernel hX hb hμ w\n"
+      },
+      "metadata": {
+        "chapter": 10,
+        "reference": "Hansen–Jagannathan (1991), for pricing kernels; Roll (1977), for the reference-portfolio interpretation of the beta relation. The formula is the library's characterization.",
+        "citations": [
+          {
+            "key": "HansenJagannathan1991"
+          },
+          {
+            "key": "Roll1977"
+          }
+        ],
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "Finite square-integrable excess payoffs and given pricing weights, at least one nonzero premium. The normalized kernel and riskless unit payoff span the reference excess payoff. The kernel may be signed. No market clearing, utility optimization or no-arbitrage conclusion is asserted."
+      }
+    },
+    {
+      "id": "mf-pricing-factor-ftap-equivalence",
+      "name": "One-period no arbitrage and strictly positive discount factors",
+      "domain": "mathematical_finance",
+      "description": "For measurable square-integrable excess payoffs and positive riskless gross return, absence of arbitrage, existence of an equivalent centring measure for the excess payoff vector, and existence of an almost surely strictly positive square-integrable stochastic discount factor are equivalent.",
+      "code": {
+        "lean": "import MathFinLib.Choice.Portfolio.PricingFactorEquivalence\n\nopen MeasureTheory ProbabilityTheory MathFinLib\n\nexample {ι Ω : Type*} [Fintype ι] [MeasurableSpace Ω] {P : Measure Ω}\n    [IsProbabilityMeasure P] {X : ι → Ω → ℝ} {Rf : ℝ}\n    (hRf : 0 < Rf) (hX : ∀ i, MemLp (X i) 2 P)\n    (hXm : ∀ i, Measurable (X i)) :\n    List.TFAE [ExcessArbitrageFree P X,\n      ∃ Q, OnePeriodVector.IsCentringMeasure P (excessVector X) Q,\n      ∃ D, IsExcessSDF P X Rf D ∧ ∀ᵐ ω ∂P, 0 < D ω] :=\n  MathFinLib.noArbitrage_equivalence hRf hX hXm\n"
+      },
+      "metadata": {
+        "chapter": 10,
+        "reference": "Föllmer–Schied, Stochastic Finance (4th ed., 2016), §1.2, for the one-period FTAP; the equivalence with a square-integrable positive discount factor is expressed here using the library's excess payoff definitions.",
+        "citations": [
+          {
+            "key": "FollmerSchied",
+            "locator": "§1.2"
+          }
+        ],
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "One period; arbitrary probability space; finitely many measurable square-integrable excess payoffs; positive riskless gross return. Uses the existing vector FTAP and its bounded density construction. Mere existence of a signed discount factor or a security market line is insufficient."
+      }
+    },
+    {
+      "id": "mf-pricing-factor-positive-kernel-extension",
+      "name": "No arbitrage as positivity of an extension of the traded kernel",
+      "domain": "mathematical_finance",
+      "description": "Given covariance pricing weights and Rf > 0, no arbitrage is equivalent to existence of a square-integrable correction H, with zero mean and orthogonal to every traded excess payoff, for which the traded discount factor plus H is almost surely strictly positive.",
+      "code": {
+        "lean": "import MathFinLib.Choice.Portfolio.PricingFactorEquivalence\n\nopen MeasureTheory ProbabilityTheory MathFinLib\n\nexample {ι Ω : Type*} [Fintype ι] [MeasurableSpace Ω] {P : Measure Ω}\n    [IsProbabilityMeasure P] {X : ι → Ω → ℝ} {Rf : ℝ}\n    (hRf : 0 < Rf) (hX : ∀ i, MemLp (X i) 2 P) {b : ι → ℝ}\n    (hb : IsPricingWeights P X b) :\n    ExcessArbitrageFree P X ↔ ∃ H : Ω → ℝ, MemLp H 2 P ∧ ∫ ω, H ω ∂P = 0 ∧\n      (∀ i, ∫ ω, H ω * X i ω ∂P = 0) ∧\n      ∀ᵐ ω ∂P, 0 < pricingKernel P Rf (∑ j, b j • X j) ω + H ω :=\n  MathFinLib.excessArbitrageFree_iff_exists_pos_kernel_add hRf hX hb\n"
+      },
+      "metadata": {
+        "chapter": 10,
+        "reference": "Hansen–Jagannathan (1991), for the traded minimum-variance kernel and orthogonal decomposition; Föllmer–Schied (2016), §1.2, for the FTAP. The criterion uses the library's definitions.",
+        "citations": [
+          {
+            "key": "HansenJagannathan1991"
+          },
+          {
+            "key": "FollmerSchied",
+            "locator": "§1.2"
+          }
+        ],
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "Finite square-integrable excess payoffs, given covariance pricing weights, positive riskless gross return. The theorem does not require the traded kernel itself to be positive, nor does it claim uniqueness of the correction H. No completeness assumption."
+      }
+    },
+    {
       "id": "mf-apt-pricing",
       "name": "APT Exact-Factor Pricing",
       "description": "Exact-factor arbitrage pricing theory (Ross 1976): in a market whose assets pay a_i + sum_k beta_ik F_k at T under a pricing measure with a deterministic numeraire, the payoffs are affine in the factor loadings at the asset prices — there are lam0 and lam_k with a_i = p_i lam0 + sum_k lam_k beta_ik, p_i the price of the claim paying asset i. The pure no-arbitrage form exists_premia_of_exactFactorNoArbitrage derives the same at unit prices from the hypothesis ExactFactorNoArbitrage; in the one-factor case with the loading hypothesis (the loading is the CAPM beta, the asset's marginal variance in the market portfolio over the market variance) and a zero-loading asset and a nonzero-loading asset on the set, the tangency condition pins every premia decomposition of the excess returns mu_excess to the security market line's form: lam0 = 0 and lam the market excess return (the bridge from the gross payoff a to mu_excess is not formalised; the link goes through lam0_eq_of_zeroLoadingAsset). The snippet pins the pricing-measure decomposition (exists_premia_of_isPricingMeasure) and the unit-price form from the hypothesis (exists_premia_of_exactFactorNoArbitrage); the CAPM identification (factorPremium_eq_marketPremium) and lam0_eq_of_zeroLoadingAsset are module-only.",

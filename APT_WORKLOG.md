@@ -177,3 +177,38 @@ Status: written, NOT yet compiled at the time of this entry; first narrow CI run
 - Run 53160234336 (example target, ~45 min since it imports MathFinLib): 1 error, the TFAE .out call in sml_and_sdf_without_noArbitrage; replaced by exists_isExcessSDF_iff (commit follows). Rerun: run id recorded below.
 
 - Run 53165322877 (example target, module-level, NOT the full final verification): SUCCESS. Package A DONE. Next: B (integration), C, D, E.
+
+## 16. Package B1 — blueprint and benchmark integration (checkpoint, NOT verified)
+- Base: `c6175e658738d23c97483fa4d0156129d1c3a399` on
+  `feat/apt-single-pricing-factor`; package A's example passed narrow CI 53165322877.
+  The last fully verified stand remains `b2657f57f` (CI 53140951696).
+- Added five blueprint nodes in `MathFinLib/Blueprint.lean` and five one-theorem entries
+  in `benchmarks/portfolio_and_performance.json`:
+  - `pricingFactor_equivalence` — `mf-pricing-factor-equivalence`;
+  - `exists_isSML_iff` — `mf-pricing-factor-security-market-line`;
+  - `isSML_iff_exists_smul_normalisedKernel` — `mf-sml-reference-price-portfolio`;
+  - `noArbitrage_equivalence` — `mf-pricing-factor-ftap-equivalence`;
+  - `excessArbitrageFree_iff_exists_pos_kernel_add` — `mf-pricing-factor-positive-kernel-extension`.
+- The source statements were checked against PricingFactorEquivalence.lean, the JSON parses
+  (124 → 129 entries in this corpus file, old entries unchanged), and the bibliography keys
+  exist. The snippets and blueprint attributes have not been elaborated. The distinction
+  between signed and positive discount factors is explicit; Roll is background, not the
+  source of the new equivalences. No existing theorem or proof has been changed.
+- Added matching expected standard-axiom guards to the curated `AxiomAudit.lean`, required
+  for the blueprint spine. These are assertions to be tested, NOT observed axiom results.
+- Environment limitation: the GitHub connector can read and write the branch, but this
+  environment has no full checkout or Lean/lake; an attempted GitHub git read failed
+  certificate validation. Therefore the required generated audit, blueprint export/render,
+  strict ledger status and the Python/Lean gates could not be run here. Generated files and
+  verification receipts were not manually edited. B1 is a saved intermediate checkpoint,
+  not a gate-complete contribution.
+- Resume **B2** before the full build: regenerate
+  `python3 -m tools.verify.axiom_audit_gen --write`, check/extend the curated audit for
+  other load-bearing new results, regenerate blueprint with `lake exe blueprint_export`
+  and `tools/blueprint_render.py` as specified by CLAUDE.md, update coverage/README and
+  generate formalization.yaml (see its tool instructions). Run
+  `python3 -m tools.verify.ledger status --strict` and the relevant Python gates;
+  ledger receipts must come from real verification. Resolve any name/axiom/ratchet errors.
+- Then **C**: final full build, lint, ledger sweep, Values Review (per repository protocol).
+  **D**: German report. **E**: doc cross-checks from section 14 (before final verification).
+  Keep each work package committed and this log current. No PR or issue; no long CI started.

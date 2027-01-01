@@ -8,6 +8,7 @@ module
 import MathFinLib.Models.Credit.ConvertibleBond
 import MathFinLib.Choice.Portfolio.MarketSharpeFrontier
 import MathFinLib.Choice.Portfolio.PricingFactor
+import MathFinLib.Choice.Portfolio.PricingFactorEquivalence
 import MathFinLib.Choice.Utility.EfficientHedging
 import MathFinLib.Models.Credit.FirstToDefaultCDS
 import MathFinLib.Pricing.ContinuousExerciseHedge
@@ -5715,6 +5716,56 @@ attribute [blueprint "thm:single-pricing-factor"
   (`exists_smul_isPricingWeights_iff_isTangentPortfolioN`). The existence of a factor implies
   neither no arbitrage nor a positive stochastic discount factor. -/)]
   MathFinLib.exists_pricingFactor
+
+attribute [blueprint "thm:pricing-factor-equivalence"
+  (title := "Covariance pricing and signed discount factor equivalence")
+  (statement := /-- For finitely many square-integrable excess payoffs $X_i$ on a
+  probability space and a nonzero riskless gross return $R_f$, the following are equivalent:
+  every zero-variance traded excess payoff has mean zero; a traded covariance pricing factor
+  $G$ exists with $\mathbb E[X_i]=\mathrm{Cov}(X_i,G)$; and an $L^2$ signed discount
+  factor $D$ exists with $\mathbb E[D]=1/R_f$ and $\mathbb E[D X_i]=0$ for every $i$.
+  No positivity of $D$ or absence of arbitrage is asserted. -/)]
+  MathFinLib.pricingFactor_equivalence
+
+attribute [blueprint "thm:pricing-factor-security-market-line"
+  (title := "Existence of a security market line")
+  (statement := /-- For finitely many square-integrable excess payoffs $X_i$ with at least
+  one nonzero mean, every zero-variance traded excess payoff has mean zero if and only if
+  a traded reference excess payoff $Z$ of positive variance exists such that, for every $i$,
+  $\mathbb E[X_i]=\mathrm{Cov}(X_i,Z)\mathbb E[Z]/\mathrm{Var}(Z)$.
+  The reference portfolio is not required to be the market portfolio. -/)]
+  MathFinLib.exists_isSML_iff
+
+attribute [blueprint "thm:sml-reference-price-portfolio"
+  (title := "Security market line and the price portfolio")
+  (statement := /-- Let $G=\sum_j b_j X_j$ be a traded covariance pricing factor for finitely many
+  square-integrable excess payoffs with at least one nonzero mean. Put
+  $m=1+\mathbb E[G]-G$. For a traded reference excess payoff $Z$, the security market
+  line holds if and only if $Z=c(1+\mathbb E[G]-m)$ almost surely for some $c\ne 0$.
+  Thus the reference excess payoff is a combination of the price portfolio $m$
+  and the riskless unit payoff. This is a restriction on the reference portfolio, not
+  a claim that the market portfolio satisfies it. -/)]
+  MathFinLib.isSML_iff_exists_smul_normalisedKernel
+
+attribute [blueprint "thm:pricing-factor-ftap-equivalence"
+  (title := "One-period no arbitrage and strictly positive discount factors")
+  (statement := /-- Let finitely many excess payoffs be measurable and square integrable
+  on a probability space, with $R_f>0$. No arbitrage in their traded span is equivalent to
+  existence of an equivalent centring measure for the excess payoff vector and to existence of an
+  almost surely strictly positive square-integrable discount factor $D$ with
+  $\mathbb E[D]=1/R_f$ and $\mathbb E[D X_i]=0$ for every $i$.
+  Unlike the signed-discount-factor condition, this is a no-arbitrage criterion.
+  The result uses the existing one-period vector FTAP. -/)]
+  MathFinLib.noArbitrage_equivalence
+
+attribute [blueprint "thm:pricing-factor-positive-kernel-extension"
+  (title := "No arbitrage as positivity of an extension of the traded kernel")
+  (statement := /-- For finitely many square-integrable excess payoffs, $R_f>0$, and given
+  covariance pricing weights $b$, let $K$ be their traded discount factor. Then no arbitrage holds
+  if and only if there exists $H\in L^2$ with $\mathbb E[H]=0$,
+  $\mathbb E[H X_i]=0$ for every $i$, and $K+H>0$ almost surely.
+  Positivity of $K$ itself is not necessary in an incomplete market. -/)]
+  MathFinLib.excessArbitrageFree_iff_exists_pos_kernel_add
 
 attribute [blueprint "def:market-beta"
   (title := "Market beta")

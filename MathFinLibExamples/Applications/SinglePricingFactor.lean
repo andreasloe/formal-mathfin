@@ -34,6 +34,10 @@ arbitrage-free and have a pricing factor, but the stochastic discount factor
 * `SinglePricingFactor.sml_fails`: the security market line fails for the market portfolio.
 * `SinglePricingFactor.Bernoulli.not_excessArbitrageFree`: a pricing factor without no arbitrage.
 * `SinglePricingFactor.NegativeSDF.sdf_neg`: no arbitrage and a factor, but a negative kernel.
+* `SinglePricingFactor.NegativeSDF.neg_arbitrageFree_of_positive_sdf`: the strictly positive
+  SDF `D = (96, 15, 12) / 41` certifies no arbitrage, although the traded kernel is negative.
+* `SinglePricingFactor.Bernoulli.sml_and_sdf_without_noArbitrage`: a security market line and a
+  signed SDF without no arbitrage.
 
 ## References
 
@@ -226,6 +230,18 @@ theorem not_excessArbitrageFree : ¬ ExcessArbitrageFree bernP bernX := by
   have := h1 true (uniform_singleton_ne_zero Bool true)
   simp [bernX] at this
 
+/-- **The security market line and a signed SDF hold, yet there is arbitrage.** The payoff has a
+nonzero premium, so by `exists_isSML_iff` a traded reference portfolio with positive variance
+satisfies the generalised security market line, and by `pricingFactor_equivalence` a signed
+square-integrable SDF exists at `Rf = 1`. Neither excludes the arbitrage above. -/
+theorem sml_and_sdf_without_noArbitrage :
+    (∃ w, 0 < Var[∑ k, w k • bernX k; bernP] ∧ IsSML bernP bernX w) ∧
+      (∃ D, IsExcessSDF bernP bernX 1 D) ∧ ¬ ExcessArbitrageFree bernP bernX :=
+  ⟨(MathFinLib.exists_isSML_iff bern_memLp ⟨0, by rw [bern_mean_eq]; norm_num⟩).1
+      bern_zeroVarianceZeroPremium,
+    ((MathFinLib.pricingFactor_equivalence bern_memLp one_ne_zero).out 1 2).1 bern_exists_factor,
+    not_excessArbitrageFree⟩
+
 end Bernoulli
 
 /-! ### A pricing factor without a positive kernel -/
@@ -280,6 +296,36 @@ theorem sdf_neg (b : Fin 1 → ℝ) (hb : IsPricingWeights negP negX b) :
   have h2 : (∑ j, b j • negX j) 2 = b 0 * 11 := by simp [negX, negx]
   rw [h2]
   linarith
+
+/-- The strictly positive discount factor `D = (96, 15, 12) / 41`. -/
+noncomputable def negD : Fin 3 → ℝ := ![96 / 41, 15 / 41, 12 / 41]
+
+theorem negD_pos (ω : Fin 3) : 0 < negD ω := by
+  fin_cases ω <;> simp [negD] <;> norm_num
+
+theorem negD_mean : ∫ ω, negD ω ∂negP = 1 := by
+  simp [negD, negP, integral_uniform, Fin.sum_univ_three]
+  norm_num
+
+theorem negD_prices (i : Fin 1) : ∫ ω, negD ω * negX i ω ∂negP = 0 := by
+  simp [negD, negX, negx, negP, integral_uniform, Fin.sum_univ_three]
+  norm_num
+
+/-- `D` is a strictly positive square-integrable stochastic discount factor at `Rf = 1`. -/
+theorem negD_isExcessSDF : IsExcessSDF negP negX 1 negD :=
+  ⟨MemLp.of_discrete, by rw [negD_mean]; norm_num, negD_prices⟩
+
+/-- **No arbitrage from the positive SDF.** The equivalence
+`excessArbitrageFree_iff_exists_pos_isExcessSDF` gives no arbitrage from `negD`, although the
+traded kernel of every pricing factor is negative in a state (`sdf_neg`): the strictly positive
+SDF is not the one in the traded span. -/
+theorem neg_arbitrageFree_of_positive_sdf :
+    ExcessArbitrageFree negP negX ∧
+      ∀ b, IsPricingWeights negP negX b →
+        1 - ((∑ j, b j • negX j) 2 - ∫ ω, (∑ j, b j • negX j) ω ∂negP) < 0 :=
+  ⟨(MathFinLib.excessArbitrageFree_iff_exists_pos_isExcessSDF one_pos neg_memLp).2
+      ⟨negD, negD_isExcessSDF, Filter.Eventually.of_forall negD_pos⟩,
+    fun b hb => sdf_neg b hb⟩
 
 end NegativeSDF
 

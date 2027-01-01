@@ -168,3 +168,8 @@ Status: written, NOT yet compiled at the time of this entry; first narrow CI run
   pytest gates; (C) final full `lean-build` + `lint` + ledger sweep + values review; (D) German final report in §9;
   (E) docs of `MarketPricingFactor` cross-check; `PricingFactorSDF` docstring mention of the equivalence module.
 - Next concrete step: (A), then (B); start long CI only after updating this file.
+
+## 15. Package A (example) - written, awaiting CI
+- Added to SinglePricingFactor.lean: Bernoulli.sml_and_sdf_without_noArbitrage, NegativeSDF.negD, negD_pos, negD_mean, negD_prices, negD_isExcessSDF, neg_arbitrageFree_of_positive_sdf.
+- Compile target MathFinLibExamples.Applications.SinglePricingFactor (result recorded below).
+- Still open: B (integration), C (final verification), D (German report), E (doc cross-checks).

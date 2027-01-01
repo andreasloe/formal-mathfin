@@ -27,7 +27,7 @@ pick up `sorryAx` (a `sorry`) or a non-standard axiom without breaking
 
 The curated, storied audit is MathFinLib/AxiomAudit.lean (headliners + dated
 narrative); THIS file is its machine-written closure over the benchmark
-corpus (2916 MathFinLib constants, 30 upstream). Citations
+corpus (2920 MathFinLib constants, 30 upstream). Citations
 are resolved by declaration (tools/verify/mathfinlib_index.py), so a name cited
 unqualified under `open`, by dot notation on a hypothesis, or declared
 outside the MathFinLib namespace is pinned like any other. Statement-position
@@ -4045,6 +4045,10 @@ namespace MathFinLib.AxiomAuditGen
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.Market.IsPricingMeasure.exists_isNormalizedCallPrice_price_pay
 
+/-- info: 'MathFinLib.Market.IsPricingMeasure.exists_isPricingWeights' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.Market.IsPricingMeasure.exists_isPricingWeights
+
 /-- info: 'MathFinLib.Market.IsPricingMeasure.exists_predictable_gains_deflatedGains' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.Market.IsPricingMeasure.exists_predictable_gains_deflatedGains
@@ -7005,6 +7009,10 @@ namespace MathFinLib.AxiomAuditGen
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.exists_correlation_of_sq_sum_eq
 
+/-- info: 'MathFinLib.exists_covariance_pricing_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.exists_covariance_pricing_iff
+
 /-- info: 'MathFinLib.exists_dynamicSuperhedge_at_price' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.exists_dynamicSuperhedge_at_price
@@ -7317,6 +7325,10 @@ namespace MathFinLib.AxiomAuditGen
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.exists_premia_of_isPricingMeasure
 
+/-- info: 'MathFinLib.exists_pricingFactor' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.exists_pricingFactor
+
 /-- info: 'MathFinLib.exists_primaryExcessCorrelation_not_monotone' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.exists_primaryExcessCorrelation_not_monotone
@@ -7340,6 +7352,10 @@ namespace MathFinLib.AxiomAuditGen
 /-- info: 'MathFinLib.exists_shadowPrice_of_qualification' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.exists_shadowPrice_of_qualification
+
+/-- info: 'MathFinLib.exists_smul_isPricingWeights_iff_isTangentPortfolioN' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.exists_smul_isPricingWeights_iff_isTangentPortfolioN
 
 /-- info: 'MathFinLib.exists_solvent_consumption_iff_forall_integral_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in

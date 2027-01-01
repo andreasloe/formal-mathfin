@@ -5296,6 +5296,29 @@ One `full` entry in `benchmarks/portfolio_and_performance.json`.
   the exception — there the premia are unique). The factor-model identification takes the tangency
   condition as a hypothesis; `capm_of_market_clearing` derives it from market clearing.
 
+### Single pricing factor from no arbitrage
+
+One `full` entry in `benchmarks/portfolio_and_performance.json`.
+
+- **`mf-single-pricing-factor`** (MathFinLib/Choice/Portfolio/PricingFactor.lean,
+  MarketPricingFactor.lean): without a factor model, preferences or equilibrium, a finite market of
+  square-integrable excess payoffs without arbitrage has a portfolio factor `F = ∑ bⱼXⱼ` with
+  `E[Xᵢ] = Cov(Xᵢ, F)` (`exists_pricingFactor`). Proved:
+  zero-variance ⇒ zero-premium is necessary and sufficient (`exists_covariance_pricing_iff`), the
+  factor is almost surely unique while the weights are unique only modulo `ker Σ`
+  (`pricingFactor_ae_eq`), the Ross premia are covariances with the factor and are not unique for
+  dependent loadings (`rossPremia_iff_covariance`, `exists_ne_premia_of_dependent_loadings`), a
+  pricing measure yields the no-arbitrage hypothesis without an L² density
+  (`IsPricingMeasure.exists_isPricingWeights`), and the Hansen–Jagannathan frontier supplies pricing
+  weights (`exists_isPricingWeights_of_signedSDF`). The CAPM's additional content is that the
+  market position is a multiple of the pricing weights, i.e. `IsTangentPortfolioN`
+  (`exists_smul_isPricingWeights_iff_isTangentPortfolioN`). Not claimed: the factor alone does not
+  give no arbitrage or a positive SDF; the worked example
+  `MathFinLibExamples/Applications/SinglePricingFactor.lean` exhibits both failures and a market
+  portfolio violating the security market line. The duality step is the neutral
+  `exists_eq_sum_smul_of_forall_dotProduct_eq_zero` in `NoArbitrageDuality.lean`, which also serves
+  `ExactFactorNoArbitrage` (now stated there, not in `ArbitragePricingTheory.lean`).
+
 ### Implied correlation and dispersion (2026-11-26)
 
 One `full` entry in `benchmarks/portfolio_and_performance.json`.

@@ -7,6 +7,7 @@ module
 
 import MathFinLib.Models.Credit.ConvertibleBond
 import MathFinLib.Choice.Portfolio.MarketSharpeFrontier
+import MathFinLib.Choice.Portfolio.PricingFactor
 import MathFinLib.Choice.Utility.EfficientHedging
 import MathFinLib.Models.Credit.FirstToDefaultCDS
 import MathFinLib.Pricing.ContinuousExerciseHedge
@@ -5697,6 +5698,23 @@ attribute [blueprint "thm:apt-pricing"
   decomposition of the excess returns takes the security market line's form
   (`factorPremium_eq_marketPremium`). -/)]
   MathFinLib.exists_premia_of_isPricingMeasure
+
+attribute [blueprint "thm:single-pricing-factor"
+  (title := "Single pricing factor from no arbitrage")
+  (statement := /-- In a finite market of excess payoffs $X_i$ on a probability space, let each $X_i$ be square
+  integrable and let there be no arbitrage: a portfolio $\sum_i w_i X_i$ that is almost surely
+  nonnegative is almost surely zero. Then there are weights $b_j$ with
+  $\mathbb E[X_i] = \mathrm{Cov}(X_i, \sum_j b_j X_j)$ for every $i$. No factor model for the
+  payoffs, no preferences, no equilibrium and no invertibility of the covariance matrix is
+  assumed. Companion results, proved as separate theorems and not part of the tagged statement:
+  such a factor exists exactly when every zero-variance portfolio has expected payoff zero
+  (`exists_covariance_pricing_iff`); the factor is almost surely unique while the weights are
+  unique only modulo the kernel of the covariance matrix (`pricingFactor_ae_eq`); a multiple of
+  the return of a portfolio of nonzero variance prices every asset exactly when that portfolio is
+  a tangent portfolio, which is the additional content of the CAPM
+  (`exists_smul_isPricingWeights_iff_isTangentPortfolioN`). The existence of a factor implies
+  neither no arbitrage nor a positive stochastic discount factor. -/)]
+  MathFinLib.exists_pricingFactor
 
 attribute [blueprint "def:market-beta"
   (title := "Market beta")

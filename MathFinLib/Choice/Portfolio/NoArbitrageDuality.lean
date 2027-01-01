@@ -49,7 +49,7 @@ reference to prices, factors or covariances. Two consumers use the same lemma:
 ## Tags
 
 arbitrage pricing theory, APT, no arbitrage, duality, orthogonal complement, MSC 91G15,
-MSC 15A03, JEL G12
+MSC 15A63, JEL G12
 -/
 
 @[expose] public section

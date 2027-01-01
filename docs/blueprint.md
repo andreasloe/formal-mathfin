@@ -523,6 +523,7 @@ graph TD
   secondFtap["Second fundamental theorem on a finite space"]:::proved
   secondFtapConverse["The second fundamental theorem on a general probability space"]:::proved
   semistaticNoArbitrage["Calibration and the absence of semistatic arbitrage"]:::proved
+  singlePricingFactor["Single pricing factor from no arbitrage"]:::proved
   sklar["Sklar's theorem"]:::proved
   sklarGeneral["Sklar's theorem for arbitrary margins"]:::proved
   solvencyConeLiquidation["With proportional costs a position is solvent when its liquidation value is nonnegative"]:::proved
@@ -2361,6 +2362,8 @@ graph TD
   emm --> semistaticNoArbitrage
   semistaticStrategy --> semistaticNoArbitrage
   martingaleTransform --> semistaticNoArbitrage
+  portfolioVariance --> singlePricingFactor
+  capmEquilibrium --> singlePricingFactor
   copulaOfVector --> sklar
   quantile --> sklar
   quantileTransform --> sklar
@@ -7662,6 +7665,7 @@ graph TD
 | `thm:second-ftap` Second fundamental theorem on a finite space | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Asecond-ftap%22%20in%3Abody) |
 | `thm:second-ftap-converse` The second fundamental theorem on a general probability space | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Asecond-ftap-converse%22%20in%3Abody) |
 | `thm:semistatic-no-arbitrage` Calibration and the absence of semistatic arbitrage | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Asemistatic-no-arbitrage%22%20in%3Abody) |
+| `thm:single-pricing-factor` Single pricing factor from no arbitrage | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Asingle-pricing-factor%22%20in%3Abody) |
 | `thm:sklar` Sklar's theorem | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Asklar%22%20in%3Abody) |
 | `thm:sklar-general` Sklar's theorem for arbitrary margins | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Asklar-general%22%20in%3Abody) |
 | `thm:solvency-cone-liquidation` With proportional costs a position is solvent when its liquidation value is nonnegative | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Asolvency-cone-liquidation%22%20in%3Abody) |

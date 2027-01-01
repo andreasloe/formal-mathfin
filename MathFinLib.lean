@@ -1780,6 +1780,7 @@ public import MathFinLib.Choice.Portfolio.MarketSharpeFrontier
 -- decomposition, and the CAPM equilibrium identifying the factor premium
 public import MathFinLib.Choice.Portfolio.ArbitragePricingTheory
 public import MathFinLib.Choice.Portfolio.NoArbitrageDuality
+public import MathFinLib.Choice.Portfolio.PricingFactor
 -- Phase 23: N-asset Markowitz Lagrangian FOC (forward direction)
 public import MathFinLib.Choice.Portfolio.MarkowitzLagrangian
 -- Phase 26: N-asset risk parity from log-barrier Lagrangian FOC

@@ -117,4 +117,33 @@ theorem tangentTwo_isTangentPortfolioN (r₁ r₂ σ₁ σ₂ ρ : ℝ) :
     simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two, Matrix.cons_val_zero,
       Matrix.cons_val_one] <;> ring
 
+/-- **A tangent portfolio is a scaled solution of `Σ b = μ`.** If `w` satisfies the cross-product
+condition and has nonzero variance `w ⬝ᵥ Σ w`, then the rescaled position
+`((w ⬝ᵥ μ) / (w ⬝ᵥ Σ w)) • w` solves `Σ b = μ_excess`. The scale is the market premium over the
+market variance; the normalised weights of `w` and the position `b` differ by this factor. -/
+theorem mulVec_smul_eq_of_isTangentPortfolioN {ι : Type*} [Fintype ι] {μ_excess : ι → ℝ}
+    {Sg : Matrix ι ι ℝ} {w : ι → ℝ} (h : IsTangentPortfolioN μ_excess Sg w)
+    (hV : w ⬝ᵥ (Sg *ᵥ w) ≠ 0) :
+    Sg *ᵥ (((w ⬝ᵥ μ_excess) / (w ⬝ᵥ (Sg *ᵥ w))) • w) = μ_excess := by
+  funext i
+  have hs : ∑ j, w j * (μ_excess j * (Sg *ᵥ w) i) = ∑ j, w j * (μ_excess i * (Sg *ᵥ w) j) :=
+    Finset.sum_congr rfl fun j _ => by rw [h i j]
+  have hL : ∑ j, w j * (μ_excess j * (Sg *ᵥ w) i) = (w ⬝ᵥ μ_excess) * (Sg *ᵥ w) i := by
+    rw [dotProduct, Finset.sum_mul]
+    exact Finset.sum_congr rfl fun j _ => by ring
+  have hR : ∑ j, w j * (μ_excess i * (Sg *ᵥ w) j) = μ_excess i * (w ⬝ᵥ (Sg *ᵥ w)) := by
+    rw [dotProduct, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun j _ => by ring
+  rw [hL, hR] at hs
+  rw [Matrix.mulVec_smul, Pi.smul_apply, smul_eq_mul]
+  field_simp
+  linarith
+
+/-- A solution `b` of `Σ b = μ_excess` is a tangent portfolio: `Σ b` is the proportional
+vector with factor one. -/
+theorem isTangentPortfolioN_of_mulVec_eq {ι : Type*} [Fintype ι] {μ_excess : ι → ℝ}
+    {Sg : Matrix ι ι ℝ} {b : ι → ℝ} (h : Sg *ᵥ b = μ_excess) :
+    IsTangentPortfolioN μ_excess Sg b :=
+  isTangent_of_proportional μ_excess Sg b 1 fun i => by rw [h, one_mul]
+
 end MathFinLib

@@ -36,6 +36,20 @@ cross-product condition `μ_excess k · (Σ w_M)_j = μ_excess j · (Σ w_M)_k` 
 of `Choice.Portfolio.TangentPortfolio` at `w = w_M`):
 `μ_excess i = ((Σ w_M)_i / Var(R_M)) · μ_M`.
 
+**What is special about the CAPM.** Absence of arbitrage alone already yields a single pricing
+factor, a traded portfolio `F` with `E[X i] = Cov(X i, F)` for the excess payoffs
+(`exists_pricingFactor`, `Choice.Portfolio.PricingFactor`); that one factor suffices is not
+specific to the CAPM. What the CAPM adds is the identification of the factor with the market
+portfolio: under market clearing among mean–variance investors the pricing factor is the market
+excess return scaled by the inverse aggregate risk tolerance
+(`capm_pricingFactor_of_market_clearing`), and a multiple of the market position prices all
+assets exactly when it is tangent
+(`exists_smul_isPricingWeights_iff_isTangentPortfolioN`, `exists_marketFactor_iff_tangency`). The
+security market line is thus the pricing relation of Ross for the particular factor `F ∝ R_M`. The
+market *position* `w_M` (not normalised) and the normalised weights `w_M / ∑ w_M i` differ by the
+scalar `∑ w_M i`; `isPricingWeights_smul_normalised` converts between them. The equilibrium
+derivation above is independent of this reading.
+
 ## Main results
 
 * `isMaxOn_meanVariance_iff`: the optimal positions of a mean–variance investor.
@@ -43,6 +57,10 @@ of `Choice.Portfolio.TangentPortfolio` at `w = w_M`):
   the equilibrium excess returns and positions.
 * `capm_of_market_clearing`, `marketPremium_of_market_clearing`: the beta relation and the market
   premium in every equilibrium.
+* `capm_pricingFactor_of_market_clearing`: in equilibrium the scaled market excess return is a
+  pricing factor, `E[X i] = Cov(X i, F)`.
+* `exists_marketFactor_iff_tangency`, `exists_smul_isPricingWeights_iff_isTangentPortfolioN`: a
+  multiple of the market return prices all assets exactly under the tangency condition.
 * `CAPM_from_market_equilibrium`: if `w_M` satisfies the tangent-portfolio cross-product
   condition and its variance is nonzero, then `μ_excess i = ((Σw_M)_i / Var(R_M)) · μ_M`.
 * `capm_from_market_equilibrium_covariance`: the same for square-integrable returns, with the
@@ -250,5 +268,108 @@ theorem capm_of_market_clearing [Nonempty κ] (hR : ∀ i, MemLp (R i) 2 P) (ht 
   ring
 
 end Clearing
+
+/-! ### The market return as the pricing factor
+
+No-arbitrage alone gives a single pricing factor `F = ∑ j, b j • X j` with `E[X i] = Cov(X i, F)`
+(`exists_pricingFactor` in `Choice.Portfolio.PricingFactor`). It is a traded portfolio, but not in
+general the market portfolio. The content of the CAPM is the *identification* of that factor: in
+equilibrium it is a multiple of the market excess return. The multiple is a scale, and the beta
+relation does not see it. Two objects must be kept apart here: the market *position* `w_M`
+(the sum of the investors' positions, not normalised) and the normalised market weights
+`w_M / ∑ i, w_M i`. A multiple `c • w_M` of the position prices, and `c` is the premium over the
+variance, `c = (w_M ⬝ᵥ μ) / Var(R_M)`; it equals the inverse aggregate risk tolerance in
+equilibrium. -/
+
+section MarketFactor
+
+open MeasureTheory ProbabilityTheory
+
+variable {κ : Type*} [Fintype κ] {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
+  [IsProbabilityMeasure P] {X : ι → Ω → ℝ}
+
+/-- Scaling a position: `c • w` prices in covariance form exactly when `μ i = c * Cov(X i, F_w)`,
+with `F_w = ∑ k, w k • X k` the payoff of the position `w`. -/
+theorem isPricingWeights_smul_iff (w : ι → ℝ) (c : ℝ) :
+    IsPricingWeights P X (c • w) ↔ ∀ i, ∫ ω, X i ω ∂P = c * cov[X i, ∑ k, w k • X k; P] := by
+  refine forall_congr' fun i => ?_
+  have h : (∑ j, (c • w) j • X j) = c • ∑ j, w j • X j := by
+    rw [Finset.smul_sum]
+    exact Finset.sum_congr rfl fun j _ => by simp only [Pi.smul_apply, smul_eq_mul, mul_smul]
+  rw [h, covariance_smul_right]
+
+/-- Rescaling between positions and normalised weights: if `c • w` prices and the position has
+total `s = ∑ i, w i ≠ 0`, then `(c * s) • (s⁻¹ • w)` prices, the same factor written with the
+normalised weights `s⁻¹ • w` (which sum to one). -/
+theorem isPricingWeights_smul_normalised {w : ι → ℝ} {c : ℝ} (hs : ∑ i, w i ≠ 0)
+    (h : IsPricingWeights P X (c • w)) :
+    IsPricingWeights P X ((c * ∑ i, w i) • ((∑ i, w i)⁻¹ • w)) := by
+  rwa [smul_smul, mul_assoc, mul_inv_cancel₀ hs, mul_one]
+
+/-- **The CAPM's pricing factor is the market excess return.** Mean–variance investors with risk
+tolerances `t k` hold optimal positions `w k` in assets with square-integrable excess payoffs `X`
+and expected excess payoffs `m`, and the positions add up to the market position `w_M`. Then the
+portfolio factor `∑ j, (T⁻¹ * w_M j) • X j`, the market excess return scaled by the inverse
+aggregate risk tolerance `T = ∑ k, t k`, prices every asset: `E[X i] = Cov(X i, F)`. Beta pricing
+is unchanged by this scale. What the CAPM adds to `exists_pricingFactor` is therefore not that one
+factor suffices, but the identification of that factor with the market portfolio, which comes from
+the market-clearing and mean–variance hypotheses (`exists_meanVariance_clearing_iff`). -/
+theorem capm_pricingFactor_of_market_clearing [Nonempty κ]
+    (hX : ∀ i, MemLp (X i) 2 P) {t : κ → ℝ} (ht : ∀ k, 0 < t k)
+    {w : κ → ι → ℝ} {w_M m : ι → ℝ}
+    (hopt : ∀ k, IsMaxOn (fun x ↦ x ⬝ᵥ m -
+      x ⬝ᵥ (Matrix.of (fun i j ↦ cov[X i, X j; P]) *ᵥ x) / (2 * t k)) Set.univ (w k))
+    (hclear : ∑ k, w k = w_M) (hm : ∀ i, m i = ∫ ω, X i ω ∂P) (i : ι) :
+    ∫ ω, X i ω ∂P = cov[X i, ∑ j, ((∑ k, t k)⁻¹ * w_M j) • X j; P] := by
+  have h := (exists_meanVariance_clearing_iff (posSemidef_covariance X hX) ht).1
+    ⟨w, hopt, hclear⟩
+  have hsum : (∑ j, ((∑ k, t k)⁻¹ * w_M j) • X j) = (∑ k, t k)⁻¹ • ∑ j, w_M j • X j := by
+    rw [Finset.smul_sum]
+    exact Finset.sum_congr rfl fun j _ => by rw [smul_smul]
+  rw [← hm i, h, Pi.smul_apply, smul_eq_mul, mulVec_covariance_eq_covariance X hX w_M i, hsum,
+    covariance_smul_right]
+
+/-- **When the market return is a pricing factor.** A scalar multiple of the market excess return
+`∑ k, w k • X k` (of nonzero variance) prices every asset, `μ i = c * Cov(X i, R_M)`, exactly when
+the expected excess payoffs `μ` satisfy the tangency cross-product condition of the CAPM
+(`CAPM_from_market_equilibrium`). So the security market line is the single-factor relation
+`exists_pricingFactor` for the particular factor that is proportional to the market return; the
+tangency condition is what the general relation does not provide. -/
+theorem exists_marketFactor_iff_tangency (hX : ∀ i, MemLp (X i) 2 P)
+    (w μ : ι → ℝ) (hvar : Var[∑ k, w k • X k; P] ≠ 0) :
+    (∃ c : ℝ, ∀ i, μ i = c * cov[X i, ∑ k, w k • X k; P]) ↔
+      ∀ j k, μ k * cov[X j, ∑ l, w l • X l; P] = μ j * cov[X k, ∑ l, w l • X l; P] := by
+  constructor
+  · rintro ⟨c, hc⟩ j k
+    rw [hc k, hc j]
+    ring
+  · intro hFOC
+    refine ⟨(w ⬝ᵥ μ) / Var[∑ k, w k • X k; P], fun i => ?_⟩
+    have h := capm_from_market_equilibrium_covariance X hX w μ i hvar hFOC
+    rw [h, beta]
+    ring
+
+/-- **Market position and tangency.** A multiple of the market position `w` is a set of pricing
+weights exactly when `w` is a tangent portfolio (`IsTangentPortfolioN`) for the expected excess
+payoffs and the covariance matrix. Tangency is the extra hypothesis of the CAPM; a pricing
+weight vector is always tangent (`IsPricingWeights.isTangentPortfolioN`), so the CAPM asks that the
+market portfolio be one of them up to scale. -/
+theorem exists_smul_isPricingWeights_iff_isTangentPortfolioN (hX : ∀ i, MemLp (X i) 2 P)
+    (w : ι → ℝ) (hvar : Var[∑ k, w k • X k; P] ≠ 0) :
+    (∃ c : ℝ, IsPricingWeights P X (c • w)) ↔
+      IsTangentPortfolioN (fun i => ∫ ω, X i ω ∂P) (Matrix.of fun i j ↦ cov[X i, X j; P]) w := by
+  refine (exists_congr fun c => isPricingWeights_smul_iff w c).trans
+    ((exists_marketFactor_iff_tangency hX w (fun i => ∫ ω, X i ω ∂P) hvar).trans ?_)
+  constructor
+  · intro h i j
+    rw [mulVec_covariance_eq_covariance X hX w i, mulVec_covariance_eq_covariance X hX w j]
+    exact h i j
+  · intro h j k
+    have := h j k
+    rw [mulVec_covariance_eq_covariance X hX w j, mulVec_covariance_eq_covariance X hX w k]
+      at this
+    exact this
+
+end MarketFactor
 
 end MathFinLib

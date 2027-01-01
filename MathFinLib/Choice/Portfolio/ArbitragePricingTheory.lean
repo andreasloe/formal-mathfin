@@ -8,10 +8,8 @@ module
 public import MathFinLib.Init
 public import MathFinLib.Choice.Portfolio.CAPMEquilibrium
 public import MathFinLib.Choice.Portfolio.NoArbitrageDuality
+public import MathFinLib.Choice.Portfolio.PricingFactor
 public import MathFinLib.Pricing.Market
-public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
-public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 
 /-!
 # The arbitrage pricing theory decomposition, exact factor model
@@ -44,7 +42,9 @@ loading columns.
   factor set (the exact-factor relation of Ross 1976, introduction, eqs. (2)-(5) and
   footnote 4; his Theorems I and II are asymptotic). The proof is the finite-dimensional
   duality `(Uᗮ)ᗮ = U` for the span `U` of the price vector and the loading columns in the
-  Euclidean space of portfolios on `s`, consumed as a private lemma.
+  Euclidean space of portfolios on `s`, provided by `Choice.Portfolio.NoArbitrageDuality`
+  (`exists_coeffs_of_exactFactorNoArbitrage`), the same duality that gives the general
+  pricing factor of `Choice.Portfolio.PricingFactor`.
 * `exactFactorNoArbitrage_of_pricingMeasure`: a pricing measure (`MathFinLib.Market.
   IsPricingMeasure`) with a deterministic numéraire delivers the condition at the prices of
   the claims paying each asset: the cost of such a portfolio is its discounted expected
@@ -69,23 +69,19 @@ loading columns.
   `lam0_eq_of_zeroLoadingAsset`). This does not derive the CAPM: the
   equilibrium hypothesis is assumed, exactly as in `Choice.Portfolio.CAPMEquilibrium`.
 
-* `exists_pricingFactor`, `exists_pricingFactor_grossReturns`: for finitely many
-  square-integrable assets on an arbitrary probability space, absence of arbitrage
-  (`ExcessArbitrageFree`) gives portfolio weights `b` such that the single factor
-  `F = ∑ j, b j • X j` satisfies `E[X i] = Cov(X i, F)` for every asset, with no factor
-  structure, preferences, equilibrium, nonsingular covariance matrix or completeness assumed.
-  The proof is the same duality step as above, applied to the covariance columns.
-* `integral_pricingFactor_eq_variance`, `variance_pricingFactor_pos`,
-  `expectedReturn_eq_riskFree_add_lambda_mul_beta`: `E[F] = Var(F)`, positivity of `Var(F)` when
-  some premium is nonzero, and the relation `E[R i] = Rf + λ β i` with `λ = Var(F)`.
-* `pricingFactor_eq_const_add_factorCombination`, `rossPremia_eq_covariance`: in the exact factor
-  model the pricing factor is a constant plus a combination of the original factors, and the
-  factor premia are `λ k = Cov(F k, G)`. The single-factor relation is a reduction of the pricing
-  equation only: the return model keeps its `K` factors.
-* `capm_pricingFactor_of_market_clearing`, `exists_marketFactor_iff_tangency`: under CAPM market
-  clearing the pricing factor is the market excess return scaled by the inverse aggregate risk
-  tolerance, and a multiple of the market return prices all assets exactly under the tangency
-  condition. The CAPM's content is this identification, not the sufficiency of one factor.
+* `exists_rossPremia_of_excessArbitrageFree`: the general theorem implies Ross's multi-factor
+  equation for a return model with `K` factors. Absence of arbitrage for the excess returns gives
+  the single pricing factor `G` of `exists_pricingFactor_grossReturns` (no factor model is used for
+  that step), and then `E[R i] - Rf = ∑ k, β i k * λ k` with the premia `λ k = Cov(F k, G)`
+  (`rossPremia_eq_covariance`). Conversely the multi-factor equation with these premia is the
+  single-factor equation (`rossPremia_iff_covariance`). The two results are two presentations of
+  one pricing relation, and the premia are not unique when the loading columns are dependent
+  (`exists_ne_premia_of_dependent_loadings`). The distinction matters: the return model keeps
+  its `K` factors; only the pricing equation is reduced to one.
+  These statements live in `Choice.Portfolio.PricingFactor`, which depends neither on this
+  module nor on the CAPM equilibrium. The CAPM's distinguishing feature, the identification of
+  the single factor with a multiple of the market excess return, is in
+  `Choice.Portfolio.CAPMEquilibrium`.
 
 ## References
 
@@ -283,225 +279,26 @@ theorem factorPremium_eq_marketPremium {ι : Type*} [Fintype ι]
     mul_left_inj' hβ₁] at h2
   exact ⟨h1, h2.symm⟩
 
-/-! ### One pricing factor suffices
-
-The exact-factor relation above prices with the `K` given factors. The results below show that
-no-arbitrage alone, for finitely many square-integrable assets on an arbitrary probability space,
-already yields a *single* pricing factor: the excess payoff of one traded portfolio. The model that
-generates the returns is not touched: these statements concern pricing, not the number of factors
-needed to describe the joint behaviour of returns. -/
-
-section SinglePricingFactor
-
-open ProbabilityTheory Matrix
-
-variable {ι : Type*} [Fintype ι] {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
-  [IsProbabilityMeasure P]
-
-/-- **No arbitrage for excess payoffs.** A portfolio `w` of the excess payoffs `X i` costs nothing
-(the positions are financed in the riskless asset), so it may not have a payoff that is almost
-surely nonnegative without being almost surely zero. -/
-def ExcessArbitrageFree (P : Measure Ω) (X : ι → Ω → ℝ) : Prop :=
-  ∀ w : ι → ℝ, (∀ᵐ ω ∂P, 0 ≤ ∑ i, w i * X i ω) → ∀ᵐ ω ∂P, ∑ i, w i * X i ω = 0
-
-/-- The expected payoff of a portfolio is the weighted sum of the expected payoffs. -/
-lemma integral_portfolio_eq {X : ι → Ω → ℝ} (hX : ∀ i, MemLp (X i) 2 P) (w : ι → ℝ) :
-    ∫ ω, (∑ i, w i • X i) ω ∂P = ∑ i, w i * ∫ ω, X i ω ∂P := by
-  simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-  rw [integral_finsetSum _ fun i _ => ((hX i).integrable one_le_two).const_mul (w i)]
-  exact Finset.sum_congr rfl fun i _ => integral_const_mul _ _
-
-/-- A portfolio of excess payoffs with zero variance has zero expected payoff: it is almost
-surely constant, and a nonzero constant payoff at zero cost is an arbitrage (after reversing the
-position if necessary). -/
-lemma sum_mul_integral_eq_zero_of_variance_eq_zero {X : ι → Ω → ℝ}
-    (hX : ∀ i, MemLp (X i) 2 P) (hna : ExcessArbitrageFree P X) (w : ι → ℝ)
-    (hv : Var[∑ i, w i • X i; P] = 0) : ∑ i, w i * ∫ ω, X i ω ∂P = 0 := by
-  have hV : MemLp (∑ i, w i • X i) 2 P := memLp_finsetSum' _ fun i _ => (hX i).const_smul (w i)
-  have hae := ae_eq_integral_of_variance_eq_zero hV hv
-  have hconst : ∀ᵐ ω ∂P, ∑ i, w i * X i ω = ∑ i, w i * ∫ ω, X i ω ∂P := by
-    filter_upwards [hae] with ω hω
-    rw [integral_portfolio_eq hX w] at hω
-    simpa only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] using hω
-  have key : ∀ (v : ι → ℝ) (d : ℝ), 0 ≤ d → (∀ᵐ ω ∂P, ∑ i, v i * X i ω = d) → d = 0 := by
-    intro v d hd hvd
-    have h0 := hna v (by filter_upwards [hvd] with ω hω; rw [hω]; exact hd)
-    obtain ⟨ω, h1, h2⟩ := (hvd.and h0).exists
-    exact h1.symm.trans h2
-  rcases le_total 0 (∑ i, w i * ∫ ω, X i ω ∂P) with hC | hC
-  · exact key w _ hC hconst
-  · have := key (-w) (-∑ i, w i * ∫ ω, X i ω ∂P) (by linarith) (by
-      filter_upwards [hconst] with ω hω
-      simp only [Pi.neg_apply, neg_mul, Finset.sum_neg_distrib, hω])
-    linarith
-
-/-- **A single pricing factor from no-arbitrage** (excess payoffs). For finitely many
-square-integrable excess payoffs `X i` on a probability space with no arbitrage, there are
-portfolio weights `b` such that the excess payoff `F = ∑ j, b j • X j` prices every asset:
-`E[X i] = Cov(X i, F)`. Neither a factor structure, preferences, equilibrium, a nonsingular
-covariance matrix nor market completeness is assumed. The proof shows `E[X] ⟂ ker Σ`, because a
-portfolio in `ker Σ` has zero variance (`sum_mul_integral_eq_zero_of_variance_eq_zero`), and then
-reuses the double-orthogonal step of the exact-factor theorem, with the covariance columns as the
-loadings and a zero price vector. -/
-theorem exists_pricingFactor {X : ι → Ω → ℝ} (hX : ∀ i, MemLp (X i) 2 P)
-    (hna : ExcessArbitrageFree P X) :
-    ∃ b : ι → ℝ, ∀ i, ∫ ω, X i ω ∂P = cov[X i, ∑ j, b j • X j; P] := by
-  have h : ExactFactorNoArbitrage (Finset.univ : Finset ι) (Finset.univ : Finset ι)
-      (fun _ => (0 : ℝ)) (fun i => ∫ ω, X i ω ∂P) (fun i k => cov[X i, X k; P]) := by
-    intro w _ hw
-    have hmv : (Matrix.of fun i j ↦ cov[X i, X j; P]) *ᵥ w = 0 := funext fun k => by
-      have hk := hw k (Finset.mem_univ k)
-      simp only [Matrix.mulVec, dotProduct, Matrix.of_apply, Pi.zero_apply]
-      rw [← hk]
-      exact Finset.sum_congr rfl fun j _ => by rw [covariance_comm (X k) (X j), mul_comm]
-    have hvar : Var[∑ i, w i • X i; P] = 0 := by
-      rw [← dotProduct_mulVec_covariance_eq_variance w X hX, hmv, dotProduct_zero]
-    exact sum_mul_integral_eq_zero_of_variance_eq_zero hX hna w hvar
-  obtain ⟨_, lam, hlam⟩ := exists_coeffs_of_exactFactorNoArbitrage h
-  refine ⟨lam, fun i => ?_⟩
-  rw [hlam i (Finset.mem_univ i), zero_mul, zero_add,
-    ← mulVec_covariance_eq_covariance X hX lam i]
-  simp only [Matrix.mulVec, dotProduct, Matrix.of_apply]
-  exact Finset.sum_congr rfl fun k _ => mul_comm _ _
-
-/-- **A single pricing factor from no-arbitrage** (gross returns). For square-integrable gross
-returns `R i` and a riskless gross return `Rf`, absence of arbitrage for the excess payoffs
-`R i - Rf` gives portfolio weights `b` such that the factor `F = ∑ j, b j • (R j - Rf)` satisfies,
-simultaneously for every asset, `E[R i] - Rf = Cov(R i, F)`. -/
-theorem exists_pricingFactor_grossReturns {R : ι → Ω → ℝ} (hR : ∀ i, MemLp (R i) 2 P) (Rf : ℝ)
-    (hna : ExcessArbitrageFree P fun i ω => R i ω - Rf) :
-    ∃ b : ι → ℝ, ∀ i,
-      ∫ ω, R i ω ∂P - Rf = cov[R i, ∑ j, b j • fun ω => R j ω - Rf; P] := by
-  have hX : ∀ i, MemLp (fun ω => R i ω - Rf) 2 P := fun i => (hR i).sub (memLp_const Rf)
-  obtain ⟨b, hb⟩ := exists_pricingFactor hX hna
-  refine ⟨b, fun i => ?_⟩
-  rw [← covariance_sub_const_left ((hR i).integrable one_le_two) Rf, ← hb i,
-    integral_sub ((hR i).integrable one_le_two) (integrable_const Rf)]
-  simp
-
-/-- **The pricing factor has expectation equal to its variance**: if `F = ∑ j, b j • X j` prices
-every asset, `E[X i] = Cov(X i, F)`, then `E[F] = Var(F)`. -/
-theorem integral_pricingFactor_eq_variance {X : ι → Ω → ℝ} (hX : ∀ i, MemLp (X i) 2 P)
-    (b : ι → ℝ) (hb : ∀ i, ∫ ω, X i ω ∂P = cov[X i, ∑ j, b j • X j; P]) :
-    ∫ ω, (∑ j, b j • X j) ω ∂P = Var[∑ j, b j • X j; P] := by
-  have hF : MemLp (∑ j, b j • X j) 2 P := memLp_finsetSum' _ fun j _ => (hX j).const_smul (b j)
-  rw [integral_portfolio_eq hX b, ← covariance_self hF.aemeasurable,
-    covariance_sum_left (fun j => (hX j).const_smul (b j)) hF]
-  exact Finset.sum_congr rfl fun j _ => by rw [hb j, covariance_smul_left]
-
-/-- **The pricing factor has positive variance** as soon as some asset has a nonzero expected
-excess payoff. -/
-theorem variance_pricingFactor_pos {X : ι → Ω → ℝ} (hX : ∀ i, MemLp (X i) 2 P)
-    (b : ι → ℝ) (hb : ∀ i, ∫ ω, X i ω ∂P = cov[X i, ∑ j, b j • X j; P])
-    (hμ : ∃ i, ∫ ω, X i ω ∂P ≠ 0) : 0 < Var[∑ j, b j • X j; P] := by
-  rcases (variance_nonneg (∑ j, b j • X j) P).lt_or_eq with h | h
-  · exact h
-  exfalso
-  obtain ⟨i, hi⟩ := hμ
-  have h0 : b ⬝ᵥ ((Matrix.of fun i j ↦ cov[X i, X j; P]) *ᵥ b) = 0 := by
-    rw [dotProduct_mulVec_covariance_eq_variance b X hX]
-    exact h.symm
-  have hz := ((posSemidef_covariance X hX).dotProduct_mulVec_zero_iff (x := b)).1
-    (by rw [star_trivial]; exact h0)
-  apply hi
-  rw [hb i, ← mulVec_covariance_eq_covariance X hX b i, hz]
-  simp
-
-omit [Fintype ι] [IsProbabilityMeasure P] in
-/-- **The single-factor pricing relation** `E[R i] = Rf + λ β i` with `λ = Var(F)` and
-`β i = Cov(R i, F) / Var(F)`, from the covariance form `E[R i] - Rf = Cov(R i, F)` of a pricing
-factor `F` of nonzero variance. -/
-theorem expectedReturn_eq_riskFree_add_lambda_mul_beta {R : ι → Ω → ℝ} {Rf : ℝ} {F : Ω → ℝ}
-    (hF : Var[F; P] ≠ 0) (hpr : ∀ i, ∫ ω, R i ω ∂P - Rf = cov[R i, F; P]) (i : ι) :
-    ∫ ω, R i ω ∂P = Rf + Var[F; P] * beta cov[R i, F; P] Var[F; P] := by
-  have h : Var[F; P] * beta cov[R i, F; P] Var[F; P] = cov[R i, F; P] := by
-    rw [beta]
-    field_simp
-  rw [h]
-  linarith [hpr i]
-
-/-- **The pricing factor is a constant plus a combination of the original factors.** In the exact
-factor model `R j = a j + ∑ k, β j k * F k`, the portfolio factor `∑ j, b j • (R j - Rf)` equals,
-pointwise, the constant `∑ j, b j * (a j - Rf)` plus the combination `∑ k, c k * F k` of the
-original factors with coefficients `c k = ∑ j, b j * β j k`. -/
-theorem pricingFactor_eq_const_add_factorCombination {κ : Type*} [Fintype κ]
+open ProbabilityTheory in
+/-- **Ross's multi-factor equation from the general pricing-factor theorem.** In an exact factor
+model `R i = a i + ∑ k, β i k * F k` with square-integrable factors, absence of arbitrage for the
+excess returns `R i - Rf` gives factor premia `lam` with `E[R i] - Rf = ∑ k, β i k * lam k`. The
+proof does not use the factor structure to find the pricing factor: it takes the portfolio factor
+`G` of `exists_pricingFactor_grossReturns` and then `lam k = Cov(F k, G)`
+(`rossPremia_eq_covariance`). The return model keeps its `K` factors; only the pricing equation
+is reduced. The premia need not be unique (`exists_ne_premia_of_dependent_loadings`). -/
+theorem exists_rossPremia_of_excessArbitrageFree {ι κ Ω : Type*} [Fintype ι] [Fintype κ]
+    {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P]
     {R : ι → Ω → ℝ} {Rf : ℝ} {a : ι → ℝ} {β : ι → κ → ℝ} {F : κ → Ω → ℝ}
-    (hR : ∀ j ω, R j ω = a j + ∑ k, β j k * F k ω) (b : ι → ℝ) (ω : Ω) :
-    (∑ j, b j • fun ω => R j ω - Rf) ω
-      = ∑ j, b j * (a j - Rf) + ∑ k, (∑ j, b j * β j k) * F k ω := by
-  simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-  have hterm : ∀ j, b j * (R j ω - Rf)
-      = b j * (a j - Rf) + ∑ k, b j * β j k * F k ω := fun j => by
-    rw [hR j ω, show a j + ∑ k, β j k * F k ω - Rf = (a j - Rf) + ∑ k, β j k * F k ω by ring,
-      mul_add, Finset.mul_sum]
-    congr 1
-    exact Finset.sum_congr rfl fun k _ => by ring
-  rw [Finset.sum_congr rfl fun j _ => hterm j, Finset.sum_add_distrib, Finset.sum_comm]
-  congr 1
-  exact Finset.sum_congr rfl fun k _ => by rw [Finset.sum_mul]
+    (hR2 : ∀ i, MemLp (R i) 2 P) (hF : ∀ k, MemLp (F k) 2 P)
+    (hR : ∀ i ω, R i ω = a i + ∑ k, β i k * F k ω)
+    (hna : ExcessArbitrageFree P fun i ω => R i ω - Rf) :
+    ∃ lam : κ → ℝ, ∀ i, ∫ ω, R i ω ∂P - Rf = ∑ k, β i k * lam k := by
+  obtain ⟨b, hb⟩ := exists_pricingFactor_grossReturns hR2 Rf hna
+  have hG : MemLp (∑ j, b j • fun ω => R j ω - Rf) 2 P :=
+    memLp_finsetSum' _ fun j _ => ((hR2 j).sub (memLp_const Rf)).const_smul (b j)
+  exact ⟨fun k => cov[F k, ∑ j, b j • fun ω => R j ω - Rf; P], fun i =>
+    rossPremia_eq_covariance hF hR hG hb i⟩
 
-omit [Fintype ι] in
-/-- **Ross's factor premia are covariances with the pricing factor.** In the exact factor model
-`R i = a i + ∑ k, β i k * F k`, any `G` that prices every asset in covariance form,
-`E[R i] - Rf = Cov(R i, G)` (for instance the portfolio factor of
-`exists_pricingFactor_grossReturns`), gives the multi-factor relation
-`E[R i] - Rf = ∑ k, β i k * λ k` with the explicit premia `λ k = Cov(F k, G)`. So the single-factor and the multi-factor pricing equations are two
-presentations of the same relation; the return model keeps its `K` factors. -/
-theorem rossPremia_eq_covariance {κ : Type*} [Fintype κ] {R : ι → Ω → ℝ} {Rf : ℝ}
-    {a : ι → ℝ} {β : ι → κ → ℝ} {F : κ → Ω → ℝ} (hF : ∀ k, MemLp (F k) 2 P)
-    (hR : ∀ i ω, R i ω = a i + ∑ k, β i k * F k ω) {G : Ω → ℝ} (hG : MemLp G 2 P)
-    (hpr : ∀ i, ∫ ω, R i ω ∂P - Rf = cov[R i, G; P]) (i : ι) :
-    ∫ ω, R i ω ∂P - Rf = ∑ k, β i k * cov[F k, G; P] := by
-  have hS : MemLp (∑ k, β i k • F k) 2 P := memLp_finsetSum' _ fun k _ => (hF k).const_smul _
-  have hRi : R i = fun ω => a i + (∑ k, β i k • F k) ω := funext fun ω => by
-    simp [hR i ω, Finset.sum_apply]
-  rw [hpr i, hRi, covariance_const_add_left (hS.integrable one_le_two) (a i),
-    covariance_sum_left (fun k => (hF k).const_smul _) hG]
-  exact Finset.sum_congr rfl fun k _ => by rw [covariance_smul_left]
-
-/-- **The CAPM's pricing factor is the market excess return.** Mean–variance investors with risk
-tolerances `t k` hold optimal positions `w k` in assets with square-integrable excess payoffs `X`
-and expected excess payoffs `m`, and the positions add up to the market portfolio `w_M`. Then the
-portfolio factor `∑ j, (T⁻¹ * w_M j) • X j`, the market excess return scaled by the inverse
-aggregate risk tolerance `T = ∑ k, t k`, prices every asset: `E[X i] = Cov(X i, F)`. Beta pricing is
-unchanged by this scale. What the CAPM adds to `exists_pricingFactor` is therefore not that one
-factor suffices, but the identification of that factor with the market portfolio, which comes from
-the market-clearing and mean–variance hypotheses (`exists_meanVariance_clearing_iff`). -/
-theorem capm_pricingFactor_of_market_clearing {κ : Type*} [Fintype κ] [Nonempty κ]
-    {X : ι → Ω → ℝ} (hX : ∀ i, MemLp (X i) 2 P) {t : κ → ℝ} (ht : ∀ k, 0 < t k)
-    {w : κ → ι → ℝ} {w_M m : ι → ℝ}
-    (hopt : ∀ k, IsMaxOn (fun x ↦ x ⬝ᵥ m -
-      x ⬝ᵥ (Matrix.of (fun i j ↦ cov[X i, X j; P]) *ᵥ x) / (2 * t k)) Set.univ (w k))
-    (hclear : ∑ k, w k = w_M) (hm : ∀ i, m i = ∫ ω, X i ω ∂P) (i : ι) :
-    ∫ ω, X i ω ∂P = cov[X i, ∑ j, ((∑ k, t k)⁻¹ * w_M j) • X j; P] := by
-  have h := (exists_meanVariance_clearing_iff (posSemidef_covariance X hX) ht).1
-    ⟨w, hopt, hclear⟩
-  have hsum : (∑ j, ((∑ k, t k)⁻¹ * w_M j) • X j) = (∑ k, t k)⁻¹ • ∑ j, w_M j • X j := by
-    rw [Finset.smul_sum]
-    exact Finset.sum_congr rfl fun j _ => by rw [smul_smul]
-  rw [← hm i, h, Pi.smul_apply, smul_eq_mul, mulVec_covariance_eq_covariance X hX w_M i, hsum,
-    covariance_smul_right]
-
-/-- **When the market return is a pricing factor.** A scalar multiple of the market excess return
-`∑ k, w k • X k` (of nonzero variance) prices every asset, `μ i = c * Cov(X i, R_M)`, exactly when
-the expected excess payoffs `μ` satisfy the tangency cross-product condition of the CAPM
-(`CAPM_from_market_equilibrium`). So the security market line is the single-factor relation
-`exists_pricingFactor` for the particular factor that is proportional to the market return; the
-tangency condition is what the general relation does not provide. -/
-theorem exists_marketFactor_iff_tangency {X : ι → Ω → ℝ} (hX : ∀ i, MemLp (X i) 2 P)
-    (w μ : ι → ℝ) (hvar : Var[∑ k, w k • X k; P] ≠ 0) :
-    (∃ c : ℝ, ∀ i, μ i = c * cov[X i, ∑ k, w k • X k; P]) ↔
-      ∀ j k, μ k * cov[X j, ∑ l, w l • X l; P] = μ j * cov[X k, ∑ l, w l • X l; P] := by
-  constructor
-  · rintro ⟨c, hc⟩ j k
-    rw [hc k, hc j]
-    ring
-  · intro hFOC
-    refine ⟨(w ⬝ᵥ μ) / Var[∑ k, w k • X k; P], fun i => ?_⟩
-    have h := capm_from_market_equilibrium_covariance X hX w μ i hvar hFOC
-    rw [h, beta]
-    ring
-
-end SinglePricingFactor
 
 end MathFinLib

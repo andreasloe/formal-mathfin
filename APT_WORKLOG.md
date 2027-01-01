@@ -119,3 +119,8 @@ market excess return (tangency of the market portfolio, from equilibrium).
 
 ## 9. Final report (German)
 (not yet written)
+
+
+## 10. Status update (latest)
+- `PricingFactorSDF.lean` compiles (narrow CI run 53153584990, success; run 53153321130 failed with 7 rewrite errors, fixed). Module-level verification only, not final commit.
+- Remaining, in priority order: (1) MarketPricingFactor: docstring fix, import PricingFactorSDF, drop `hpremium` in `exists_isPricingWeights_of_signedSDF`, HJ min-variance bridge; (2) SML reference-portfolio lemmas in CAPMEquilibrium; (3) Roll citations in PricingFactor/CAPM/CAPMEquilibrium/ISSUE_DRAFT; (4) example additions (positive SDF for NegativeSDF); (5) integration (benchmark, blueprint, coverage, AxiomAudit regen, README counts, ledger); (6) full CI + lint + ledger sweep + values review; (7) German final report in section 9.

@@ -148,8 +148,8 @@ theorem exists_coeffs_of_exactFactorNoArbitrage {ι κ : Type*}
       simpa [hw', dotProduct] using hna
   refine ⟨c none, fun k => if hk : k ∈ t then c (some ⟨k, hk⟩) else 0, fun i hi => ?_⟩
   have hsum : ∑ k ∈ t, (if hk : k ∈ t then c (some ⟨k, hk⟩) else 0) * β i k
-      = ∑ k : ↥t, c (some k) * β i k := by
-    rw [← Finset.sum_coe_sort t]
+      = ∑ k ∈ t.attach, c (some k) * β i k := by
+    rw [← Finset.sum_coe_sort t, Finset.univ_eq_attach]
     exact Finset.sum_congr rfl fun k _ => by simp [k.2]
   rw [hsum]
   have h1 := congrFun hc ⟨i, hi⟩

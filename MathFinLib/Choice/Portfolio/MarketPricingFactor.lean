@@ -86,7 +86,7 @@ theorem IsPricingMeasure.excessArbitrageFree [Fintype ι] [Nonempty Ω]
     (hquote : ∀ i, ∃ c : ℝ, c ≠ 0 ∧ ∀ ω, M.asset i 0 ω = c) :
     ExcessArbitrageFree M.P fun i ω => M.grossReturn i T ω - f T / f 0 := by
   classical
-  haveI := hQ.isProb
+  have := hQ.isProb
   obtain ⟨ω₀⟩ := ‹Nonempty Ω›
   have hf : ∀ t, 0 < f t := fun t => hN t ω₀ ▸ M.numeraire_pos t ω₀
   choose c hc0 hc using hquote

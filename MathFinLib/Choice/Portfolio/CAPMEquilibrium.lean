@@ -290,6 +290,7 @@ open MeasureTheory ProbabilityTheory
 variable {κ : Type*} [Fintype κ] {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
   [IsProbabilityMeasure P] {X : ι → Ω → ℝ}
 
+omit [IsProbabilityMeasure P] in
 /-- Scaling a position: `c • w` prices in covariance form exactly when `μ i = c * Cov(X i, F_w)`,
 with `F_w = ∑ k, w k • X k` the payoff of the position `w`. -/
 theorem isPricingWeights_smul_iff (w : ι → ℝ) (c : ℝ) :
@@ -300,6 +301,7 @@ theorem isPricingWeights_smul_iff (w : ι → ℝ) (c : ℝ) :
     exact Finset.sum_congr rfl fun j _ => by simp only [Pi.smul_apply, smul_eq_mul, mul_smul]
   rw [h, covariance_smul_right]
 
+omit [IsProbabilityMeasure P] in
 /-- Rescaling between positions and normalised weights: if `c • w` prices and the position has
 total `s = ∑ i, w i ≠ 0`, then `(c * s) • (s⁻¹ • w)` prices, the same factor written with the
 normalised weights `s⁻¹ • w` (which sum to one). -/

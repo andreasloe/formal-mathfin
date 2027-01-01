@@ -138,6 +138,7 @@ public import MathFinLibExamples.Applications.SemimartingaleGains
 public import MathFinLibExamples.Applications.ShadowRateBond
 public import MathFinLibExamples.Applications.SharedNoiseWeights
 public import MathFinLibExamples.Applications.ShortSaleBan
+public import MathFinLibExamples.Applications.SinglePricingFactor
 public import MathFinLibExamples.Applications.SmileView
 public import MathFinLibExamples.Applications.SpreadFromCovariance
 public import MathFinLibExamples.Applications.SquareRootAbsorption
@@ -659,6 +660,8 @@ Each application states what the library supplies and what it does not.
   which consumes at least as much is worth at least as much.
 * `Applications.RepairedCallQuotes`: call quotes of two dates that admit arbitrage, and the one law
   below the later one in convex order that is closest to the earlier one.
+* `Applications.SinglePricingFactor`: two uncorrelated payoffs without arbitrage have one pricing
+  factor, yet the security market line fails for the equally weighted market portfolio.
 * `Applications.SquareFromGainsAndVariance`: a squared price is trading gains plus realised variance
   on every path.
 * `Applications.TenDayValueAtRisk`: when ten-day value at risk is `√10` times one-day value at risk,

@@ -1,0 +1,274 @@
+/-
+Copyright (c) 2026 Yang Ye. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Yang Ye
+-/
+module
+
+public import MathFinLib
+
+/-!
+# One pricing factor that is not the market return
+
+Two payoffs `X₁ = 1/4 + Z₁` and `X₂ = 1/2 + Z₂`, with `Z₁, Z₂` symmetric signs, are realised on
+the four equally likely points of `Bool × Bool`, so that `Z₁` and `Z₂` are uncorrelated. Any
+nonzero portfolio takes a negative value with positive probability, so there is no arbitrage.
+The general theorem `exists_pricingFactor` then gives one factor `G` with
+`E[Xᵢ] = Cov(Xᵢ, G)`, and here `G = X₁/4 + X₂/2`. The equally weighted market portfolio is not
+proportional to `G`: the security market line fails for it, although a single pricing factor
+exists. The pricing factor is a theorem of no arbitrage; the CAPM adds the identification with
+the market return.
+
+Two further examples show the limits of the statement. A single payoff that is `0` or `1`
+admits a covariance pricing factor, yet it is an arbitrage: the existence of a factor implies
+neither no arbitrage nor positivity. On three equally likely points, payoffs `-2, 4, 11` are
+arbitrage-free and have a pricing factor, but the stochastic discount factor
+`1 - (G - E G)` built from it is negative in one state.
+
+## Main results
+
+* `SinglePricingFactor.isPricingWeights_iff`: the unique pricing weights are `(1/4, 1/2)`.
+* `SinglePricingFactor.exists_pricingFactor`: the general theorem applied to the example.
+* `SinglePricingFactor.not_isTangentPortfolioN_market`: the market portfolio does not satisfy the
+  CAPM tangency condition.
+* `SinglePricingFactor.sml_fails`: the security market line fails for the market portfolio.
+* `SinglePricingFactor.Bernoulli.not_excessArbitrageFree`: a pricing factor without no arbitrage.
+* `SinglePricingFactor.NegativeSDF.sdf_neg`: no arbitrage and a factor, but a negative kernel.
+
+## References
+
+* [S. A. Ross, *The arbitrage theory of capital asset pricing*][Ross1976]
+
+## Tags
+
+pricing factor, security market line, no arbitrage, stochastic discount factor, worked example,
+MSC 91G10, JEL G12
+-/
+
+@[expose] public section
+
+open MeasureTheory ProbabilityTheory MathFinLib Matrix
+
+namespace MathFinLib.Examples.SinglePricingFactor
+
+/-- The expectation under the uniform law on a finite type is the average. -/
+theorem integral_uniform {α : Type*} [Fintype α] [Nonempty α] [MeasurableSpace α]
+    [MeasurableSingletonClass α] (f : α → ℝ) :
+    ∫ a, f a ∂(PMF.uniformOfFintype α).toMeasure = (∑ a, f a) / Fintype.card α := by
+  rw [PMF.integral_eq_sum, tsum_fintype, Finset.sum_div]
+  refine Finset.sum_congr rfl fun a _ => ?_
+  have h : (PMF.uniformOfFintype α a).toReal = (Fintype.card α : ℝ)⁻¹ := by
+    simp [PMF.uniformOfFintype_apply, ENNReal.toReal_inv]
+  rw [h, smul_eq_mul, div_eq_inv_mul]
+
+/-- Every point of a uniform finite space has positive mass. -/
+theorem uniform_singleton_ne_zero (α : Type*) [Fintype α] [Nonempty α] [MeasurableSpace α]
+    [MeasurableSingletonClass α] (a : α) : (PMF.uniformOfFintype α).toMeasure {a} ≠ 0 := by
+  rw [PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton a)]
+  simp [PMF.uniformOfFintype_apply]
+
+/-- The sign `±1` of a Boolean. -/
+def sgn (b : Bool) : ℝ := if b then 1 else -1
+
+/-- The four equally likely points carry the two independent fair signs. -/
+abbrev Ω := Bool × Bool
+
+/-- The uniform law on `Bool × Bool`. -/
+noncomputable def P : Measure Ω := (PMF.uniformOfFintype Ω).toMeasure
+
+instance : IsProbabilityMeasure P := by unfold P; infer_instance
+
+/-- The two excess returns `X₁ = 1/4 + Z₁` and `X₂ = 1/2 + Z₂`. -/
+noncomputable def X : Fin 2 → Ω → ℝ := ![fun ω => 1 / 4 + sgn ω.1, fun ω => 1 / 2 + sgn ω.2]
+
+/-- The expected excess returns. -/
+def μ : Fin 2 → ℝ := ![1 / 4, 1 / 2]
+
+theorem integral_eq (f : Ω → ℝ) :
+    ∫ ω, f ω ∂P =
+      (f (true, true) + f (true, false) + f (false, true) + f (false, false)) / 4 := by
+  rw [P, integral_uniform]
+  simp [Fintype.sum_prod_type, Fintype.sum_bool, Fintype.card_prod] <;> ring
+
+theorem memLp (i : Fin 2) : MemLp (X i) 2 P := MemLp.of_discrete
+
+theorem mean (i : Fin 2) : ∫ ω, X i ω ∂P = μ i := by
+  fin_cases i <;> simp [X, μ, integral_eq, sgn] <;> norm_num
+
+theorem cov_eq (i j : Fin 2) : cov[X i, X j; P] = if i = j then 1 else 0 := by
+  rw [covariance_eq_sub (memLp i) (memLp j)]
+  fin_cases i <;> fin_cases j <;> simp [X, integral_eq, sgn, Pi.mul_apply] <;> norm_num
+
+/-- The covariance matrix is the identity. -/
+theorem sigma : (Matrix.of fun i j => cov[X i, X j; P]) = 1 := by
+  ext i j
+  simp [cov_eq, Matrix.one_apply]
+
+/-- The pricing weights are unique because the covariance matrix is invertible. -/
+theorem isPricingWeights_iff (b : Fin 2 → ℝ) : IsPricingWeights P X b ↔ b = μ := by
+  rw [isPricingWeights_iff_mulVec memLp, sigma, Matrix.one_mulVec]
+  have : (fun i => ∫ ω, X i ω ∂P) = μ := funext mean
+  rw [this]
+
+/-- Every nonzero portfolio of the two payoffs loses with positive probability. -/
+theorem excessArbitrageFree : ExcessArbitrageFree P X := by
+  intro w hw
+  rw [ae_iff_of_countable] at hw ⊢
+  have h := fun ω => hw ω (uniform_singleton_ne_zero Ω ω)
+  have h1 := h (true, true)
+  have h2 := h (true, false)
+  have h3 := h (false, true)
+  have h4 := h (false, false)
+  simp [Fin.sum_univ_two, X, sgn] at h1 h2 h3 h4
+  have ha : w 0 = 0 := by linarith
+  have hb : w 1 = 0 := by linarith
+  intro ω _
+  simp [Fin.sum_univ_two, ha, hb]
+
+/-- The general theorem gives a pricing factor, and here its weights are `(1/4, 1/2)`. -/
+theorem exists_pricingFactor :
+    ∃ b : Fin 2 → ℝ, b = μ ∧ ∀ i, ∫ ω, X i ω ∂P = cov[X i, ∑ j, b j • X j; P] := by
+  obtain ⟨b, hb⟩ := MathFinLib.exists_pricingFactor memLp excessArbitrageFree
+  exact ⟨b, (isPricingWeights_iff b).1 hb, hb⟩
+
+/-- The pricing factor `G = X₁/4 + X₂/2` prices both assets. -/
+theorem prices_with_G (i : Fin 2) :
+    ∫ ω, X i ω ∂P = cov[X i, fun ω => X 0 ω / 4 + X 1 ω / 2; P] := by
+  obtain ⟨b, hbμ, hb⟩ := exists_pricingFactor
+  have hG : (∑ j, b j • X j) = fun ω => X 0 ω / 4 + X 1 ω / 2 := by
+    funext ω
+    simp [Fin.sum_univ_two, hbμ, μ] <;> ring
+  rw [← hG]
+  exact hb i
+
+/-- The equally weighted market portfolio. -/
+def w : Fin 2 → ℝ := ![1 / 2, 1 / 2]
+
+theorem var_market : Var[∑ k, w k • X k; P] = 1 / 2 := by
+  rw [← dotProduct_mulVec_covariance_eq_variance w X memLp, sigma, Matrix.one_mulVec]
+  simp [dotProduct, Fin.sum_univ_two, w]
+  norm_num
+
+/-- The market portfolio is not a tangent portfolio: no multiple of its return prices the assets
+(`exists_smul_isPricingWeights_iff_isTangentPortfolioN`). -/
+theorem not_isTangentPortfolioN_market :
+    ¬ IsTangentPortfolioN (fun i => ∫ ω, X i ω ∂P) (Matrix.of fun i j => cov[X i, X j; P]) w := by
+  intro h
+  have hvar : Var[∑ k, w k • X k; P] ≠ 0 := by rw [var_market]; norm_num
+  obtain ⟨c, hc⟩ := (exists_smul_isPricingWeights_iff_isTangentPortfolioN memLp w hvar).2 h
+  have h' := (isPricingWeights_iff _).1 hc
+  have h0 := congrFun h' 0
+  have h1 := congrFun h' 1
+  simp [w, μ] at h0 h1
+  linarith
+
+/-- **The security market line fails for the equally weighted market portfolio**, although a
+single pricing factor exists. -/
+theorem sml_fails :
+    ¬ ∀ i, ∫ ω, X i ω ∂P =
+      cov[X i, ∑ k, w k • X k; P] / Var[∑ k, w k • X k; P] * ∫ ω, (∑ k, w k • X k) ω ∂P := by
+  intro h
+  have h0 := h 0
+  rw [← mulVec_covariance_eq_covariance X memLp w 0, sigma, Matrix.one_mulVec, var_market,
+    integral_portfolio_eq memLp] at h0
+  norm_num [Fin.sum_univ_two, mean, w, μ] at h0
+
+/-! ### A pricing factor without no arbitrage -/
+
+namespace Bernoulli
+
+/-- One asset paying `1` or `0` with equal probability. -/
+noncomputable def P : Measure Bool := (PMF.uniformOfFintype Bool).toMeasure
+
+instance : IsProbabilityMeasure P := by unfold P; infer_instance
+
+/-- The single payoff. -/
+def X : Fin 1 → Bool → ℝ := fun _ ω => if ω then 1 else 0
+
+theorem memLp (i : Fin 1) : MemLp (X i) 2 P := MemLp.of_discrete
+
+theorem var_eq : cov[X 0, X 0; P] = 1 / 4 := by
+  rw [covariance_eq_sub (memLp 0) (memLp 0)]
+  simp [X, P, integral_uniform, Fintype.sum_bool, Pi.mul_apply]
+  norm_num
+
+theorem mean_eq : ∫ ω, X 0 ω ∂P = 1 / 2 := by
+  simp [X, P, integral_uniform, Fintype.sum_bool]
+
+/-- The zero-variance condition is vacuous here. -/
+theorem zeroVarianceZeroPremium : ZeroVarianceZeroPremium P X := by
+  intro w hv
+  rw [← dotProduct_mulVec_covariance_eq_variance w X memLp] at hv
+  simp [dotProduct, var_eq] at hv
+  have h0 : w 0 = 0 := by nlinarith [sq_nonneg (w 0)]
+  simp [h0]
+
+/-- A covariance pricing factor exists. -/
+theorem exists_factor : ∃ b, IsPricingWeights P X b :=
+  (exists_isPricingWeights_iff memLp).2 zeroVarianceZeroPremium
+
+/-- Yet the payoff is an arbitrage: a pricing factor alone does not exclude arbitrage. -/
+theorem not_excessArbitrageFree : ¬ ExcessArbitrageFree P X := by
+  intro h
+  have h1 := h (fun _ => 1) (Filter.Eventually.of_forall fun ω => by
+    simp [X]
+    split_ifs <;> norm_num)
+  rw [ae_iff_of_countable] at h1
+  have := h1 true (uniform_singleton_ne_zero Bool true)
+  simp [X] at this
+
+end Bernoulli
+
+/-! ### A pricing factor without a positive kernel -/
+
+namespace NegativeSDF
+
+/-- Three equally likely states. -/
+noncomputable def P : Measure (Fin 3) := (PMF.uniformOfFintype (Fin 3)).toMeasure
+
+instance : IsProbabilityMeasure P := by unfold P; infer_instance
+
+/-- The payoff values `-2, 4, 11`. -/
+def x : Fin 3 → ℝ := ![-2, 4, 11]
+
+/-- The single asset. -/
+def X : Fin 1 → Fin 3 → ℝ := fun _ => x
+
+theorem memLp (i : Fin 1) : MemLp (X i) 2 P := MemLp.of_discrete
+
+theorem mean_eq (i : Fin 1) : ∫ ω, X i ω ∂P = 13 / 3 := by
+  simp [X, x, P, integral_uniform, Fin.sum_univ_three]
+  norm_num
+
+theorem cov_eq (i j : Fin 1) : cov[X i, X j; P] = 254 / 9 := by
+  rw [covariance_eq_sub (memLp i) (memLp j)]
+  simp [X, x, P, integral_uniform, Fin.sum_univ_three, Pi.mul_apply]
+  norm_num
+
+/-- There is no arbitrage. -/
+theorem excessArbitrageFree : ExcessArbitrageFree P X := by
+  intro w hw
+  rw [ae_iff_of_countable] at hw ⊢
+  have h1 := hw 0 (uniform_singleton_ne_zero (Fin 3) 0)
+  have h2 := hw 1 (uniform_singleton_ne_zero (Fin 3) 1)
+  simp [X, x] at h1 h2
+  have ha : w 0 = 0 := by linarith
+  intro ω _
+  simp [ha]
+
+/-- So a pricing factor exists by `exists_pricingFactor`. -/
+theorem exists_factor : ∃ b, IsPricingWeights P X b :=
+  MathFinLib.exists_pricingFactor memLp excessArbitrageFree
+
+/-- The kernel `1 - (G - E G)` built from any pricing factor is negative in the third state. -/
+theorem sdf_neg (b : Fin 1 → ℝ) (hb : IsPricingWeights P X b) :
+    1 - ((∑ j, b j • X j) 2 - ∫ ω, (∑ j, b j • X j) ω ∂P) < 0 := by
+  have h := congrFun ((isPricingWeights_iff_mulVec memLp b).1 hb) 0
+  simp [Matrix.mulVec, dotProduct, cov_eq, mean_eq] at h
+  rw [integral_portfolio_eq memLp]
+  simp [X, x, mean_eq]
+  linarith
+
+end NegativeSDF
+
+end MathFinLib.Examples.SinglePricingFactor

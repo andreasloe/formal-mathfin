@@ -119,6 +119,7 @@ lemma integral_portfolio_eq {X : ι → Ω → ℝ} (hX : ∀ i, MemLp (X i) 2 P
   rw [integral_finsetSum _ fun i _ => ((hX i).integrable one_le_two).const_mul (w i)]
   exact Finset.sum_congr rfl fun i _ => integral_const_mul _ _
 
+omit [Fintype ι] [IsProbabilityMeasure P] in
 /-- The covariance matrix of the payoffs is symmetric. -/
 lemma isSymm_covariance (X : ι → Ω → ℝ) :
     (Matrix.of fun i j ↦ cov[X i, X j; P]).IsSymm :=
@@ -306,6 +307,7 @@ theorem exists_ne_isPricingWeights_of_ker (hX : ∀ i, MemLp (X i) 2 P) {b : ι 
   ⟨b + d, fun h => hd0 (by simpa using h),
     (isPricingWeights_iff_sub_mem_ker hX hb _).2 (by simpa using hd)⟩
 
+omit [IsProbabilityMeasure P] in
 /-- **Zero premia.** The weights `0` price if and only if every expected excess payoff is zero. -/
 theorem isPricingWeights_zero_iff :
     IsPricingWeights P X 0 ↔ ∀ i, ∫ ω, X i ω ∂P = 0 := by
@@ -461,6 +463,7 @@ theorem rossPremia_iff_covariance {R : ι → Ω → ℝ} {Rf : ℝ}
   refine forall_congr' fun i => ?_
   rw [covariance_factorModel_right hF hR hG i]
 
+omit [Fintype ι] in
 /-- **Non-unique factor premia.** If the loading columns are linearly dependent, that is, some
 `d ≠ 0` has `∑ k, β i k * d k = 0` for every asset, then a premia vector `lam` of the multi-factor
 pricing equation is never unique: `lam + d` satisfies the same equation. The premia

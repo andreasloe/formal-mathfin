@@ -2,15 +2,20 @@
 
 [DCF valuation](../README.md) · [Legal background](#four-legal-approaches-to-corporate-insolvency) · [Definitions](../Insolvency.lean) · [Debt coverage](../DebtCoverage.lean) · [Worked example](../../../../MathFinLibExamples/Applications/InsolvencyExample.lean)
 
-A firm worth 100 borrows 50 for one period at 10%. When 55 falls due, the firm
-receives a cash flow of 14. The remaining business is worth 70. Suppose the firm
-maintains a debt ratio of 50%. It then borrows 35 and has 49 at its disposal.
-It is short of 6. Yet the business and the current cash flow together are worth 84.
+Die klassische Theorie des Discounted Cash Flow hat die Möglichkeit, dass
+Fremdkapitalgeber ihre Zinsen und Kapitalrückzahlungen erhalten, typischerweise
+vorausgesetzt. In der Realität beobachten wir aber, dass Zinsen gestundet werden
+müssen und es gar zum völligen Ausfall der Rückzahlung kommt. Man spricht von 
+bankruptcy, default und Insolvency. Diese Begriffe müssen sauber auseinander gehalten werden:
 
-How can the firm be unable to pay when its assets exceed its liabilities?
-The financing policy fixes how much the firm proposes to borrow. The value
-of its assets tells us something different. To examine the relation between
-the two, we must specify when we compare assets and liabilities.
+*Insolvenz* beschreibt ein Ereignis, das am Anfang einer (möglichen) bankruptcy steht. Es gibt
+mehrere mögliche solcher Ereignisse (z.B. Illiquidität, Überschuldung). 
+*Default* ist der Vorgang, der sich an eine Insolvenz anschließen kann. 
+*Bankruptcy* beschreibt den rechtlichen Vorgang eines default.
+
+Hier soll untersucht werden, welche Insolventrigger
+es gibt, wie sie in indem DCF Modell beschrieben werden können
+und in welchem Zusammenhang sie zueinander stehen. 
 
 ## The order of events at a payment date
 

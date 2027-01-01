@@ -217,9 +217,9 @@ theorem IsSignedSDF.ae_eq_pricingKernel_of_minimal [Fintype ι] [Finite Ω]
 /-- **A strictly positive signed SDF excludes arbitrage** among the excess gross returns; the
 proof is `excessArbitrageFree_of_isExcessSDF_pos`, and the equivalent martingale measure of
 `IsSignedSDF.isCentringMeasure_withDensity` is the same statement in measure form. -/
-theorem IsSignedSDF.excessArbitrageFree_of_pos [Finite Ω] [MeasurableSingletonClass Ω]
-    [IsProbabilityMeasure M.P] {rf : ℝ} {m : Ω → ℝ} (hm : M.IsSignedSDF T rf m)
-    (hpos : ∀ ω, 0 < m ω) :
+theorem IsSignedSDF.excessArbitrageFree_of_pos [Fintype ι] [Finite Ω]
+    [MeasurableSingletonClass Ω] [IsProbabilityMeasure M.P] {rf : ℝ} {m : Ω → ℝ}
+    (hm : M.IsSignedSDF T rf m) (hpos : ∀ ω, 0 < m ω) :
     ExcessArbitrageFree M.P fun i ω => M.grossReturn i T ω - rf :=
   excessArbitrageFree_of_isExcessSDF_pos (fun _ => MemLp.of_discrete) hm.isExcessSDF
     (ae_of_all _ hpos)

@@ -1,4 +1,4 @@
-# A single pricing factor from no-arbitrage
+# A single pricing factor, the security market line and no-arbitrage
 
 > Draft for discussion. No issue or pull request has been opened.
 
@@ -101,44 +101,126 @@ If some $\mu_i\ne0$, the covariance identity (or Cauchy–Schwarz)
 implies $\operatorname{Var}_P(F)>0$. If all risk premia vanish,
 $F=0$ already suffices. $\square$
 
-## Formalized results and their relation to SDFs, the FTAP and the CAPM
+## Two pricing equivalences
 
-The branch `feat/apt-single-pricing-factor` of the fork already contains (module-level builds
-only; the full build of the final commit is still pending):
+Suppose we want to express the initial price of a traded terminal payoff $Y$
+as an expectation taken under the physical probability measure $P$:
 
-- `PricingFactor.lean`: existence, a.s. uniqueness of the factor, non-uniqueness of the weights
-  for singular $\Sigma$, zero premia, and the link to Ross's exact factor model.
-- `PricingFactorSDF.lean` and `PricingFactorEquivalence.lean`: with $m=1+E[G]-G$ and
-  $D=m/R_f$ one has $E[D]=1/R_f$ and $E[DR_i]=1$, and conversely a square-integrable signed SDF
-  gives $G=-R_fD$.
+$$
+p(Y)=E_P[DY].
+$$
 
-**First equivalence** (arbitrary probability space, finitely many square-integrable excess
-payoffs). The following are equivalent: (B) every traded excess payoff with variance zero has mean
-zero; (C) a covariance pricing factor exists; (D) a square-integrable signed SDF with the above
-normalisation exists; (E) if some premium is nonzero, a traded reference portfolio $Z$ with
-$\operatorname{Var}Z>0$ satisfies the generalised security market line
-$E[X_i]=\operatorname{Cov}(X_i,Z)E[Z]/\operatorname{Var}Z$. Then $Z$ is a nonzero multiple of
-the unique factor, i.e. a combination of the price portfolio $m$ and the riskless asset; scaling
-$Z$ or mixing it with the riskless asset does not change the line. If all premia vanish the line
-holds for every $Z$ and nothing is identified.
+The random variable $D$ is a stochastic discount factor (SDF). A unit terminal
+riskless payoff costs $1/R_f$; a traded excess payoff $X_i=R_i-R_f$ costs zero.
+An SDF must therefore satisfy
 
-**Second equivalence.** Absence of arbitrage in the library's FTAP sense is equivalent to an
-equivalent centring measure and to a strictly positive square-integrable SDF, and all
-square-integrable SDFs are $D=K+H$ with $K$ the unique SDF in the traded span and $H$ orthogonal
-to $1$ and the $X_i$. In the chain A (no arbitrage) $\Rightarrow$ B $\Leftrightarrow$ C
-$\Leftrightarrow$ D the converse of A fails: two compiled counterexamples
-(`MathFinLibExamples/Applications/SinglePricingFactor.lean`) show that a pricing factor does not
-imply no arbitrage, and that the traded kernel $K$ of an arbitrage-free market can be negative.
+$$
+E_P[D]=1/R_f,\qquad E_P[DX_i]=0 \quad (i=1,\ldots,n).
+$$
 
-**CAPM.** The existence of a linear beta relation is not specific to the CAPM. The CAPM's
-additional content is that, in equilibrium among mean-variance investors, the market portfolio is
-a suitable reference portfolio (`CAPMEquilibrium.lean`). Roll (1977) proves that a beta relation
-against a portfolio is equivalent to its mean-variance efficiency and discusses the consequences
-for testing; the existence theorem here is not attributed to him ([Roll1977] in
-`docs/references.bib`).
+Equivalently, $E_P[DR_i]=1$ for each unit-cost risky position, and the formula
+prices their portfolios together with the riskless asset. We require $D$ to be
+square integrable but initially make no assumption on its sign.
 
-Not yet done: the worked example's explicit positive SDF, integration entries (benchmark,
-blueprint, AxiomAudit, coverage, ledger) and the verification of the final commit.
+### First equivalence: signed pricing and the security market line
+
+On an arbitrary probability space with finitely many square-integrable excess
+payoffs and $R_f\ne0$, the following statements are equivalent:
+
+1. Every traded excess payoff of variance zero has expected value zero.
+2. There exists a traded covariance pricing factor $G=\sum_j b_jX_j$
+   such that $E_P[X_i]=\operatorname{Cov}_P(X_i,G)$ for every $i$.
+3. There exists a square-integrable signed SDF $D$ satisfying the pricing
+   equations above.
+
+If at least one risk premium is nonzero, these are also equivalent to:
+
+4. There exists a traded reference excess payoff $Z$ of positive variance
+   for which the security market line holds for every asset:
+
+   $$
+   E_P[X_i]=\frac{\operatorname{Cov}_P(X_i,Z)}
+   {\operatorname{Var}_P(Z)}E_P[Z].
+   $$
+
+The first three statements are formalized in `pricingFactor_equivalence`;
+the fourth is connected by `exists_isSML_iff`. The pricing factor $G$
+coincides with $F$ in the preceding existence proof. Its associated traded
+SDF is $K=m/R_f$, where $m=1+E_P[G]-G$ is the normalized traded pricing kernel.
+Conversely, an arbitrary signed SDF yields the covariance identity with
+factor $-R_fD$. This factor need not itself be traded; a traded one exists
+by the zero-variance zero-premium characterization.
+
+Given pricing weights and at least one nonzero premium, the line holds for
+a traded excess payoff $Z$ exactly when $Z=cG$ almost surely for some
+$c\ne0$. Equivalently,
+
+$$
+Z=c(1+E_P[G]-m).
+$$
+
+Thus the reference excess payoff is a combination of the price portfolio
+$m$ and the riskless unit payoff. The reference gross return, when invested
+at unit initial cost, is $R_f+Z$, not $m$. Nonzero scaling of the excess
+payoff leaves the security market line unchanged. If all risk premia vanish,
+the algebraic line holds for every traded excess payoff; the usual beta
+interpretation still requires positive variance, which need not exist.
+
+### Second equivalence: no arbitrage and the FTAP
+
+Suppose additionally the excess payoffs are measurable and $R_f>0$.
+The following statements are equivalent (`noArbitrage_equivalence`):
+
+1. There is no arbitrage in the traded excess payoffs.
+2. There exists an equivalent centring measure $Q\sim P$ with
+   $E_Q[X_i]=0$ for every $i$.
+3. There exists a square-integrable SDF $D$ with $D>0$ $P$-almost surely.
+
+The proof uses the library's one-period vector FTAP. A positive SDF defines
+a centring measure by $\mathrm dQ/\mathrm dP=R_fD$. In the other direction
+the FTAP supplies a bounded positive density, so a square-integrable SDF
+can be chosen by dividing that density by $R_f$.
+
+For given pricing weights, all square-integrable signed SDFs have the form
+$D=K+H$, with $E_P[H]=0$ and $E_P[HX_i]=0$ for every $i$. The traded kernel
+$K$ is almost surely unique and minimizes variance, since
+$\operatorname{Var}_P(D)=\operatorname{Var}_P(K)+\operatorname{Var}_P(H)$.
+Absence of arbitrage is equivalent to the existence of such an $H$ with
+$K+H>0$ almost surely. When the traded payoffs and constants span $L^2$
+in the sense formalized by the complete-market theorem, $H=0$ almost
+surely and the condition reduces to $K>0$.
+
+The first equivalence does not imply the second. The compiled example
+`MathFinLibExamples/Applications/SinglePricingFactor.lean` shows both
+(i) a security market line and a signed SDF in a market with arbitrage
+(Bernoulli), and (ii) an arbitrage-free market with a negative traded
+kernel, but an explicit positive SDF $D=(96,15,12)/41$ on three equally
+likely states (NegativeSDF).
+
+### CAPM and Ross's APT
+
+The existence of a linear beta relation is not specific to the CAPM.
+Under market clearing among mean–variance investors, the CAPM identifies
+the market portfolio as a reference portfolio for the line
+(`CAPMEquilibrium.lean`). Roll (1977) relates the beta relation to
+mean–variance efficiency of the reference portfolio and discusses the
+consequences for empirical tests of the CAPM. We do not attribute the
+general existence theorem to Roll.
+
+In the exact $K$-factor model of Ross, the traded pricing factor $G$ is
+a constant plus a linear combination of the original factors, and their
+premia are covariances with $G$. The reduction is in the pricing equation,
+not in the return-generating model.
+
+### Formalization status
+
+The branch `feat/apt-single-pricing-factor` includes the proofs in
+`PricingFactor.lean`, `PricingFactorSDF.lean`, `PricingFactorEquivalence.lean`
+and the market bridges in `MarketPricingFactor.lean`. The examples, six
+benchmark entries, Blueprint nodes, axiom guards and coverage entries are
+present. The module-level builds and Blueprint export have succeeded on
+earlier commits; the final build, lint, verification ledger sweep and Values
+Review remain pending. No issue or pull request has been opened.
 
 ## Existing Lean infrastructure
 
@@ -179,9 +261,8 @@ tangent-portfolio first-order condition.
   results rather than create a separate theory.
 - Derive the beta pricing relation for nonzero factor variance.
 - Treat the finite-asset, general-probability-space case as the target;
-  first verify whether the existing finite-state proof can be
-  generalized or whether the short covariance-range argument is the
-  cleaner route.
+  the covariance-range argument treats this case without relying on
+  the finite-state frontier construction.
 - Keep Ross's exact-factor theorem. The new theorem concerns the
   number of factors needed for **pricing**, not the number of
   factors needed to describe the joint stochastic behavior of returns.
@@ -190,13 +271,14 @@ tangent-portfolio first-order condition.
 - No claim is made here about the asymptotic APT for infinitely many
   assets, or about empirical identification of a pricing factor.
 
-If this fits the library, the next step would be to agree on the
-precise Lean statement and its placement (including whether a new
-blueprint frontier entry is appropriate), before implementing it.
+If this fits the library, the completed formalization can be reviewed
+for placement and scope once the final verification is available.
 
-Blueprint: thm:apt-pricing
+Blueprint: thm:single-pricing-factor, thm:pricing-factor-equivalence,
+thm:pricing-factor-security-market-line, thm:sml-reference-price-portfolio,
+thm:pricing-factor-ftap-equivalence, thm:pricing-factor-positive-kernel-extension
 
-Related blueprint node: `thm:market-hansen-jagannathan-frontier`.
+Related blueprint nodes: `thm:apt-pricing`, `thm:market-hansen-jagannathan-frontier`.
 
 Reference: R. Roll (1977), *A critique of the asset pricing theory's tests Part I*, J. Financial
 Economics 4(2), 129–176, doi:10.1016/0304-405X(77)90009-5.

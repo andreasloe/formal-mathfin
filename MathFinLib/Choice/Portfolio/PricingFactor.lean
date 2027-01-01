@@ -33,8 +33,8 @@ arbitrage pricing theory of Ross or on the CAPM equilibrium; both consume it.
   (`zeroVarianceZeroPremium_of_excessArbitrageFree`): a zero-variance portfolio is almost surely
   constant, and a constant nonzero payoff at zero cost is an arbitrage (`exists_pricingFactor`).
   The converse fails: the existence of a pricing factor does not imply no arbitrage, and a
-  pricing factor of an arbitrage-free market need not give a positive stochastic discount factor
-  `1 - (F - E F)` (worked counterexamples in
+  pricing factor of an arbitrage-free market need not give a positive normalised kernel
+  `m = 1 - (F - E F)` (worked counterexamples in
   `MathFinLibExamples.Applications.SinglePricingFactor`).
 * **Uniqueness.** The pricing weights form the affine space `b + ker Σ`
   (`isPricingWeights_iff_sub_mem_ker`), so they are not unique when `Σ` is singular
@@ -44,11 +44,10 @@ arbitrage pricing theory of Ross or on the CAPM equilibrium; both consume it.
 * **Zero premia.** If `μ = 0` the factor is almost surely zero and the weights `0` price
   (`isPricingWeights_zero_iff`, `pricingFactor_ae_eq_zero_of_premia_zero`); in general
   `Var F = 0 ↔ μ = 0` (`variance_pricingFactor_eq_zero_iff`).
-* **Tangency.** A pricing weight vector is a tangent portfolio in the sense of
-  `IsTangentPortfolioN`, and a tangent portfolio of nonzero variance is a multiple of a pricing
-  weight vector (`IsPricingWeights.isTangentPortfolioN`, `isPricingWeights_smul_of_isTangent`).
-  The pricing factor is the excess return of the tangent portfolio in position form, a multiple
-  of the normalised weights.
+* **Tangency.** A pricing weight vector is tangent in the sense of `IsTangentPortfolioN`.
+  A tangent position of nonzero variance can be scaled by its mean excess payoff divided by its
+  variance to obtain pricing weights (`IsPricingWeights.isTangentPortfolioN`,
+  `isPricingWeights_smul_of_isTangent`). The scaling can be zero if all premia vanish.
 * **Factor models.** In an exact factor model `R i = a i + ∑ k, β i k * F k` the return model
   keeps its `K` factors while the pricing equation is carried by one. The multi-factor relation
   `E[R i] - Rf = ∑ k, β i k * λ k` and the single-factor relation `E[R i] - Rf = Cov(R i, G)` are
@@ -57,31 +56,35 @@ arbitrage pricing theory of Ross or on the CAPM equilibrium; both consume it.
 
 * **Relation to the library's equivalence theorems.** Two theorems built on this module
   (`PricingFactorEquivalence.lean`, `PricingFactorSDF.lean`) place the factor in context.
-  *First equivalence* (`pricingFactor_equivalence`, `exists_isSML_iff`): `ZeroVarianceZeroPremium`,
-  existence of pricing weights and existence of a square-integrable signed stochastic discount
-  factor `D = (1 + E F - F) / Rf` are equivalent; in the nondegenerate case this is also
-  equivalent to a traded reference portfolio `Z` with `Var Z > 0` satisfying the generalised
+  A stochastic discount factor `D` values a traded terminal payoff `Y` by `p(Y) = E[D * Y]`.
+  *First equivalence* (`pricingFactor_equivalence`, `exists_isSML_iff`): for `Rf ≠ 0`,
+  `ZeroVarianceZeroPremium`, existence of pricing weights and existence of a square-integrable
+  signed SDF are equivalent. The traded SDF is `K = (1 + E F - F) / Rf`. If at least one
+  premium is nonzero, the conditions are equivalent to existence of a traded reference excess
+  payoff `Z` with `Var Z > 0` satisfying the generalised
   security market line `E[X i] = Cov(X i, Z) E[Z] / Var Z`. Such a `Z` is, up to a nonzero
   scalar, the pricing factor (`isSML_iff_exists_smul`), i.e. a combination of the price portfolio
-  `m = 1 + E F - F` and the riskless asset; scaling `Z` or mixing it with the riskless asset
-  leaves the relation unchanged (`isSML_smul_iff`). If all premia vanish, every `Z` satisfies the
-  line and no proportionality to the factor (which is `0`) is claimed.
+  `m = 1 + E F - F` and the riskless unit payoff. The reference gross return is `Rf + Z`.
+  Nonzero scaling of the excess payoff leaves the line unchanged (`isSML_smul_iff`).
+  If all premia vanish, every `Z` satisfies the algebraic line and no
+  proportionality to the factor (which is `0`) is claimed.
   *Second equivalence* (`noArbitrage_equivalence`,
-  `excessArbitrageFree_iff_exists_pos_isExcessSDF`): no arbitrage in the sense of the library's
-  one-period FTAP is equivalent to an equivalent centring measure and to a strictly positive
+  `excessArbitrageFree_iff_exists_pos_isExcessSDF`): for measurable excess payoffs and `Rf > 0`,
+  no arbitrage in the sense of the library's one-period FTAP is equivalent to existence of
+  a centring measure equivalent to `P` and to existence of a strictly positive
   square-integrable SDF. All square-integrable SDFs are `K + H` with `K` the unique kernel in the
-  traded span and `H` orthogonal to constants and
-  traded payoffs (`isExcessSDF_iff_exists_orthogonal`).
+  traded span and `H` orthogonal to constants and traded payoffs
+  (`isExcessSDF_iff_exists_orthogonal`).
 * **Pricing factor versus no arbitrage.** The first equivalence is about a signed pricing
   kernel; it is strictly weaker than the second. Arbitrage freedom implies a pricing factor
   (`exists_pricingFactor`), but a pricing factor, a signed SDF or a security market line does not
   imply arbitrage freedom, and the traded kernel `K` of an arbitrage-free market may take
   negative values although another, non-traded, strictly positive SDF exists.
-* **Not specific to the CAPM.** The existence of a linear beta relation `E[R i] = Rf + λ β i`
-  against a traded reference portfolio is a consequence of `ZeroVarianceZeroPremium` alone; it
-  is not an implication of the CAPM. Roll shows that a beta relation against a reference
-  portfolio is mathematically equivalent to that portfolio's mean–variance efficiency, which is
-  why the beta relation cannot test the CAPM without knowing the market portfolio
+* **Not specific to the CAPM.** If some premium is nonzero, a linear beta relation
+  `E[R i] = Rf + λ β i` against a traded reference portfolio follows from
+  `ZeroVarianceZeroPremium` alone, without CAPM equilibrium. Roll relates the beta relation
+  to the mean–variance efficiency of the reference portfolio, which is
+  why the beta relation cannot test the CAPM without identifying the market portfolio
   [Roll1977]. The existence theorem of this module is not due to Roll. The CAPM's specific
   content is the identification of a suitable reference portfolio with the market portfolio
   (`Choice.Portfolio.CAPMEquilibrium`). The usual beta interpretation needs `Var Z > 0`.
@@ -410,9 +413,10 @@ theorem IsPricingWeights.isTangentPortfolioN {X : ι → Ω → ℝ} (hX : ∀ i
     IsTangentPortfolioN (fun i => ∫ ω, X i ω ∂P) (Matrix.of fun i j ↦ cov[X i, X j; P]) b :=
   isTangentPortfolioN_of_mulVec_eq ((isPricingWeights_iff_mulVec hX b).1 hb)
 
-/-- **A tangent portfolio of nonzero variance is a multiple of a pricing weight vector.** The
-scalar is the premium `w ⬝ᵥ μ` of the position `w` over its variance `w ⬝ᵥ Σ w`; the position
-`w` and the pricing weights `c • w` are distinct objects when `w ⬝ᵥ μ ≠ w ⬝ᵥ Σ w`. -/
+/-- **Scaling a tangent position of nonzero variance gives pricing weights.** The scalar is the
+premium `w ⬝ᵥ μ` of the position `w` over its variance `w ⬝ᵥ Σ w`; it can be zero.
+The position `w` and the pricing weights `c • w` are distinct objects when
+`w ⬝ᵥ μ ≠ w ⬝ᵥ Σ w`. -/
 theorem isPricingWeights_smul_of_isTangent {X : ι → Ω → ℝ} (hX : ∀ i, MemLp (X i) 2 P)
     {w : ι → ℝ}
     (htan : IsTangentPortfolioN (fun i => ∫ ω, X i ω ∂P)

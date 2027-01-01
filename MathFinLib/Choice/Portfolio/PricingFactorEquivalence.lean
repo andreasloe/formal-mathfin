@@ -14,38 +14,51 @@ public import MathFinLib.Pricing.FTAP.FTAPOnePeriodVector
 # No arbitrage, discount factors and the security market line: two equivalences
 
 Finitely many square-integrable excess payoffs `X i = R i - Rf` on an arbitrary probability space.
+The gross return `R i` is the payoff from investing one unit in asset `i`; the riskless gross
+return is `Rf`. Thus an excess payoff `X i` costs zero initially.
+We call `D` a stochastic discount factor when the price of a traded terminal payoff `Y`
+is `p(Y) = E[D * Y]`. With `Rf ≠ 0`, pricing the riskless unit payoff and the excess payoffs
+requires `E[D] = 1 / Rf` and `E[D * X i] = 0`, respectively. We require `D` to be square
+integrable; we do not require positivity until the second equivalence.
 This module assembles `PricingFactor.lean`, `PricingFactorSDF.lean` and the one-period fundamental
 theorem of asset pricing (`Pricing/FTAP/FTAPOnePeriodVector.lean`) into two equivalence theorems.
 It proves nothing about the FTAP again: `OnePeriodVector.ftap_one_period_vector` and the logistic
 density behind `exists_isEMM_of_noArbitrage_integrable` are used as they are.
 
-**First equivalence** (`pricingFactor_equivalence`, `exists_isSML_iff`). The following say the same
-thing about the price system, in different vocabularies:
+**First equivalence** (`pricingFactor_equivalence`, `exists_isSML_iff`). For `Rf ≠ 0`, the first
+three statements are equivalent; the fourth joins them when at least one premium is nonzero:
 
 * every traded excess payoff of variance zero has expected value zero (`ZeroVarianceZeroPremium`);
 * a covariance pricing factor `E[X i] = Cov(X i, G)` with `G` traded exists (`IsPricingWeights`);
 * a square-integrable signed discount factor `D` with `E[D] = 1 / Rf`, `E[D X i] = 0` exists
   (`IsExcessSDF`), hence `E[D * payoff] = 0` for every traded excess payoff;
-* if some premium is nonzero, a traded reference portfolio `Z` with `Var Z > 0` exists for which
-  the generalised security market line `E[X i] = Cov(X i, Z) * E[Z] / Var Z` holds (`IsSML`).
+* a traded reference excess payoff `Z = ∑ i, w i • X i` with `Var Z > 0` exists for which the
+  generalised security market line `E[X i] = Cov(X i, Z) * E[Z] / Var Z` holds (`IsSML`).
 
-**The reference portfolio is the price portfolio.** For a traded `Z` with `Var Z > 0` and a
-pricing factor `G` with a nonzero premium somewhere, the security market line holds for `Z` if and
-only if `Z` is a nonzero multiple of `G` almost surely (`isSML_iff_exists_smul`). Since
-`m = 1 + E[G] - G`, this says that `Z` is a combination `c * ((1 + E[G]) - m)` of the price
-portfolio `m` and the riskless unit payoff (`isSML_iff_exists_smul_normalisedKernel`). Mixing the
-reference portfolio with the riskless asset, or rescaling its excess return by `a ≠ 0`, does not
-change the line (`isSML_smul_iff`). If all premia vanish the line holds for every `Z`
+**Which reference payoff gives the line?** Given a traded pricing factor `G` and a nonzero
+premium for some asset, the security market line holds for a traded excess payoff `Z` if and
+only if `Z` is almost surely a nonzero multiple of `G` (`isSML_iff_exists_smul`).
+Such a `Z` necessarily has positive variance. Define the normalised traded pricing kernel
+`m = 1 + E[G] - G`, called the price portfolio here. Then
+`Z = c * ((1 + E[G]) - m)` almost surely, with `c ≠ 0`
+(`isSML_iff_exists_smul_normalisedKernel`). Thus `Z` is a combination of the payoff `m` and
+the riskless unit payoff, financed at zero cost. The unit-cost reference return is `Rf + Z`,
+not `m`. Rescaling the risky exposure by `a ≠ 0`, with the remainder invested in the riskless
+asset, rescales `Z` and leaves the line unchanged (`isSML_smul_iff`). If all premia vanish,
+the algebraic line (with Lean's totalised division) holds for every `Z`
 (`isSML_of_premia_zero`), and no proportionality to a nonzero multiple of `G ≡ 0` is claimed
 (`not_exists_smul_of_premia_zero`).
 
-**Second equivalence** (`noArbitrage_equivalence`). Absence of arbitrage, existence of an equivalent
-centring (pricing) measure, and existence of an almost surely strictly positive
-square-integrable discount factor are equivalent. The positive factor is the normalised logistic
-density of the FTAP, which is bounded, so no extra integrability is needed. All discount factors
-have the form `D = K + H` with `K = pricingKernel` the almost surely unique traded kernel and `H`
+**Second equivalence** (`noArbitrage_equivalence`). For measurable excess payoffs and `Rf > 0`,
+absence of arbitrage, existence of a centring (pricing) measure equivalent to `P`, and existence
+of an almost surely strictly positive square-integrable discount factor are equivalent.
+A positive factor yields the measure with density `Rf * D` with respect to `P`.
+Conversely the FTAP's bounded, normalised logistic density divided by `Rf` yields such a factor;
+no extra square-integrability assumption on an arbitrary pricing-measure density is needed.
+All square-integrable discount factors have the form `D = K + H` with `K = m / Rf`
+(`pricingKernel`) the almost surely unique traded kernel and `H`
 orthogonal to the constants and to all traded payoffs (`isExcessSDF_iff_exists_orthogonal`).
-No arbitrage holds exactly when some such `K + H` is almost surely positive
+Given pricing weights, no arbitrage holds exactly when some such `K + H` is almost surely positive
 (`excessArbitrageFree_iff_exists_pos_kernel_add`). In a complete market `H = 0` and the condition
 reads `K > 0` (`excessArbitrageFree_iff_pricingKernel_pos_of_complete`).
 

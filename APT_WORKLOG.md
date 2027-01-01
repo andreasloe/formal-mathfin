@@ -308,3 +308,37 @@ Status: written, NOT yet compiled at the time of this entry; first narrow CI run
   and normalize/render again if needed, before final verification.
 - B2 integration complete except for final verification ledger receipts and
   final source-location refresh. No issue or PR opened. Next: E.
+
+## 20. E — documentation aligned with the two equivalences
+- Clarified in PricingFactorSDF and PricingFactorEquivalence why D is introduced:
+  p(Y) = E[D Y] for traded terminal payoffs, with E[D] = 1/Rf and E[D X_i] = 0.
+  Distinguished the signed SDF from the normalized traded kernel m and K = m/Rf,
+  positivity from signed pricing, and the orthogonal extension D = K + H from
+  completeness. Added the precise connection to the centring measure and FTAP.
+- Aligned PricingFactor, MarketPricingFactor, CAPM and CAPMEquilibrium docstrings
+  with the hypotheses of the proved statements (nonzero risk premium for the
+  SML characterization, nonzero reference variance, positive riskless gross return
+  for the FTAP equivalence). Clarified Z = cG = c(1 + E[G] - m), the excess payoff
+  and gross return of the reference portfolio, and the role of the market position.
+  Checked the Roll attribution and kept prices distinct from return-generating models.
+- Updated ISSUE_DRAFT.md with the two equivalences, counterexamples, precise scope
+  and verification status. Compared all six Lean modules against the exact
+  B2c parent after removing comments: all non-comment tokens unchanged.
+- Host-side checks: doc_standard, source ratchet, axiom_audit_gen --check,
+  formalization_yaml --check and 18 selected direct Python test functions passed
+  (no full pytest run; pytest and Lean are unavailable in this environment).
+  All six edited Lean files have at most 100 characters per line.
+- Strict ledger status: 1620 fresh, 57 stale, 6 missing. No receipts were generated
+  or edited in E. B1 CI passed; no Lean compilation was performed on the E commit.
+- **Next C1:** maintainer starts lean-build.yml on feat/apt-single-pricing-factor
+  with targets left blank (full build) and blueprint=true. Record the run ID and
+  exact head SHA. Use the genuine exported blueprint-nodes artifact to refresh
+  any source positions; run the renderer and check both generated files. Do not
+  cancel a running build unnecessarily. Run lint on the resulting final source.
+- **Then C2:** run Verification Ledger Sweep (scope=stale, which includes missing)
+  after source changes; check receipts, strict status and upstream baseline
+  differences. Do not fabricate receipts or conflate old CI with the final commit.
+- **C3:** Values Review under repository rules and any necessary corrections/
+  re-verification. **D:** German final report recording the actual verification
+  status and remaining limitations. Save every checkpoint and next task here.
+- No new CI launched, no PR and no issue opened.

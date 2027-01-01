@@ -26,12 +26,14 @@ square-integrable random returns follow from linearity of covariance.
   `E[R] − (R_f + β (E[R_M] − R_f))`.
 
 The beta relation `E[R_i] = SML` against a traded reference portfolio is not specific to the
-CAPM: it holds for a suitable reference portfolio whenever every zero-variance traded excess
-payoff has zero mean (`Choice.Portfolio.PricingFactor`), and it requires `Var(R_M) > 0` for the
-beta to be meaningful. The CAPM's additional content is that the market portfolio is such a
-reference portfolio. By Roll, the beta relation against a portfolio is equivalent to that
-portfolio's mean–variance efficiency, so it is untestable without the true market portfolio
-[Roll1977]. Neither the beta relation nor the security market line implies absence of arbitrage.
+CAPM. When at least one risk premium is nonzero, a reference payoff of positive variance exists
+for this relation exactly when all zero-variance traded excess payoffs have zero mean
+(`Choice.Portfolio.PricingFactorEquivalence`, `exists_isSML_iff`). For a reference return
+`Rf + Z`, the beta is meaningful when `Var Z > 0`. The CAPM's additional content is that the
+market portfolio is such a reference portfolio under the equilibrium hypotheses. Roll links the
+beta relation to the mean–variance efficiency of the chosen reference portfolio and discusses
+the implications for testing the CAPM without observing the true market portfolio [Roll1977].
+The line alone does not imply absence of arbitrage.
 
 ## Main results
 

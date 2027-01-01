@@ -45,19 +45,20 @@ specific to the CAPM. What the CAPM adds is the identification of the factor wit
 portfolio: under market clearing among mean–variance investors the pricing factor is the market
 excess return scaled by the inverse aggregate risk tolerance
 (`capm_pricingFactor_of_market_clearing`), and a multiple of the market position prices all
-assets exactly when it is tangent
+assets exactly when it is tangent, provided its excess payoff has nonzero variance
 (`exists_smul_isPricingWeights_iff_isTangentPortfolioN`, `exists_marketFactor_iff_tangency`). The
-security market line is thus the pricing relation of Ross for the particular factor `F ∝ R_M`. The
+security market line is thus the single-factor pricing relation with `F` proportional to the
+market excess payoff (or excess return for normalised weights). The
 market *position* `w_M` (not normalised) and the normalised weights `w_M / ∑ w_M i` differ by the
 scalar `∑ w_M i`; `isPricingWeights_smul_normalised` converts between them. The equilibrium
 derivation above is independent of this reading.
 
 If at least one risk premium is nonzero, the security market line against a traded reference
 portfolio `Z` with `Var Z > 0` is equivalent to `Z` being, up to a nonzero scalar, the pricing
-factor, i.e. a combination of the price
-portfolio and the riskless asset (`isSML_iff_exists_smul` in
-`Choice.Portfolio.PricingFactorEquivalence`); the reference portfolio need not be the market
-portfolio. That the market portfolio is such a reference portfolio is the CAPM's own content, and
+factor. Its excess payoff is a combination of the price portfolio and the riskless unit payoff
+(`isSML_iff_exists_smul_normalisedKernel` in `Choice.Portfolio.PricingFactorEquivalence`).
+The reference portfolio need not be the market portfolio. That the market portfolio is such a
+reference portfolio is the CAPM's own content, and
 it is derived here from equilibrium, not from absence of arbitrage. Conversely, a linear beta
 relation does not test the CAPM unless the market portfolio is observed [Roll1977]. A pricing
 factor or security market line does not by itself imply absence of arbitrage (FTAP), and absence
@@ -74,7 +75,8 @@ every reference portfolio and identifies nothing.
 * `capm_pricingFactor_of_market_clearing`: in equilibrium the scaled market excess return is a
   pricing factor, `E[X i] = Cov(X i, F)`.
 * `exists_marketFactor_iff_tangency`, `exists_smul_isPricingWeights_iff_isTangentPortfolioN`: a
-  multiple of the market return prices all assets exactly under the tangency condition.
+  multiple of the market excess payoff with nonzero variance prices all assets exactly
+  under the tangency condition.
 * `CAPM_from_market_equilibrium`: if `w_M` satisfies the tangent-portfolio cross-product
   condition and its variance is nonzero, then `μ_excess i = ((Σw_M)_i / Var(R_M)) · μ_M`.
 * `capm_from_market_equilibrium_covariance`: the same for square-integrable returns, with the
@@ -367,7 +369,8 @@ theorem exists_marketFactor_iff_tangency (hX : ∀ i, MemLp (X i) 2 P)
     ring
 
 /-- **Market position and tangency.** A multiple of the market position `w` is a set of pricing
-weights exactly when `w` is a tangent portfolio (`IsTangentPortfolioN`) for the expected excess
+weights, provided the market excess payoff has nonzero variance, exactly when
+`w` is a tangent portfolio (`IsTangentPortfolioN`) for the expected excess
 payoffs and the covariance matrix. Tangency is the extra hypothesis of the CAPM; a pricing
 weight vector is always tangent (`IsPricingWeights.isTangentPortfolioN`), so the CAPM asks that the
 market portfolio be one of them up to scale. -/

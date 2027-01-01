@@ -30,17 +30,21 @@ definitions.
   (`Market.IsPricingMeasure.exists_isPricingWeights`).
 * **Hansen–Jagannathan as a special case.** `Market.exists_hansenJagannathanFrontier` assumes a
   finite state space, a signed SDF and a nonzero premium, and delivers a tangent portfolio `w`.
-  A signed SDF of the market is the same thing as a square-integrable signed discount factor
-  (`Market.IsSignedSDF.isExcessSDF`), so `Market.exists_isPricingWeights_of_signedSDF` derives
-  pricing weights from it without the premium assumption, from the general equivalence of
-  `PricingFactorSDF.lean`. The converse holds as well: pricing weights give the signed SDF
-  `pricingKernel` (`isExcessSDF_pricingKernel`), which is the unique, a.e. defined, least-variance
-  signed SDF of the market (`Market.IsSignedSDF.ae_eq_pricingKernel_of_minimal`). It need not be
-  positive: existence of a strictly positive SDF is the stronger property equivalent to no
-  arbitrage (`excessArbitrageFree_iff_exists_pos_isExcessSDF`).
-* **What stays specific to the finite state space.** Only the tangency statement and the Sharpe
-  ratio identity of `exists_hansenJagannathanFrontier` use the finite state space; the
-  existence of pricing weights, of the signed kernel and its minimality do not.
+  On a finite probability space with measurable singletons, a market signed SDF is square
+  integrable and induces `IsExcessSDF` for the excess gross returns
+  (`Market.IsSignedSDF.isExcessSDF`). The market definition also requires constant nonzero
+  initial quotes. If `rf ≠ 0`, `Market.exists_isPricingWeights_of_signedSDF` yields pricing
+  weights without the nonzero-premium assumption. Conversely, pricing weights give the
+  signed discount factor `K = pricingKernel` for those excess returns
+  (`isExcessSDF_pricingKernel`); with the initial-quote condition, it is a market signed SDF.
+  Every least-variance market signed SDF equals `K` almost surely
+  (`Market.IsSignedSDF.ae_eq_pricingKernel_of_minimal`). The traded kernel may be negative.
+* **Scope of the generalisation.** The above market-SDF bridge uses the finite-state
+  `Market.IsSignedSDF` setting. The pricing-factor existence, signed-SDF equivalence and
+  least-variance property themselves hold for square-integrable excess payoffs on arbitrary
+  probability spaces (`PricingFactor.lean`, `PricingFactorSDF.lean`). For `Rf > 0` the
+  existence of a strictly positive SDF is equivalent to no arbitrage in that general setting
+  (`excessArbitrageFree_iff_exists_pos_isExcessSDF` in `PricingFactorEquivalence.lean`).
 
 ## Main results
 

@@ -16,15 +16,24 @@ Finitely many square-integrable excess payoffs `X i = R i - Rf` on an arbitrary 
 equation `E[X i] = Cov(X i, G)` of `PricingFactor.lean` and a **signed** stochastic discount factor
 are the same information.
 
-A *square-integrable signed discount factor* `D` (`IsExcessSDF`) satisfies `E[D] = 1 / Rf` and
-`E[D * X i] = 0`; equivalently `E[D * R i] = 1` (`IsExcessSDF.integral_mul_gross`). It is not
-assumed positive.
+To price a traded terminal payoff `Y` by an expectation under the physical measure, seek a
+single random weighting function `D` such that its initial price is `p(Y) = E[D * Y]`.
+Taking one unit of the riskless terminal payoff, whose price is `1 / Rf`, requires
+`E[D] = 1 / Rf`. An asset financed by the riskless asset pays the excess payoff `X i` at zero
+initial cost, so `E[D * X i] = 0` is required. A square-integrable function satisfying these
+two conditions is a *signed stochastic discount factor* (`IsExcessSDF`).
+Equivalently, it prices the unit-cost gross returns at one: `E[D * R i] = 1`
+(`IsExcessSDF.integral_mul_gross`). By linearity this prices every traded portfolio
+(`IsExcessSDF.integral_mul_portfolio_gross`). Its sign is unrestricted; this pricing
+representation alone neither asserts absence of arbitrage nor prices every untraded payoff
+uniquely.
 
 * From a pricing factor `G = ∑ j, b j • X j` the kernel `m = 1 + E[G] - G`
   (`normalisedKernel`) has `E[m] = 1`, `E[m * X i] = 0`, `E[m * R i] = Rf`, and
   `D = m / Rf` (`pricingKernel`) is a discount factor (`isExcessSDF_pricingKernel`).
 * Conversely a discount factor `D` gives the covariance equation with the factor `-Rf • D`
-  (`IsExcessSDF.covariance_eq`), and hence pricing weights in the span of the traded payoffs
+  (`IsExcessSDF.covariance_eq`). This factor need not itself be a traded excess payoff.
+  The zero-variance zero-premium condition gives a traded pricing factor separately
   (`exists_isPricingWeights_of_isExcessSDF`).
 * Together with `exists_isPricingWeights_iff` this is the equivalence of the three statements
   *zero-variance portfolios have zero premium*, *a pricing factor exists* and *a square-integrable
@@ -39,6 +48,11 @@ assumed positive.
   (`IsExcessSDF.variance_eq_add`, `IsExcessSDF.ae_eq_pricingKernel_of_variance_le`): the
   Hansen–Jagannathan kernel. It can be negative even in an arbitrage-free market; existence of
   some strictly positive discount factor is a different, stronger statement.
+* `Choice.Portfolio.PricingFactorEquivalence` combines these results with the security market
+  line and the one-period FTAP. In particular every square-integrable SDF has the form
+  `D = K + H`, with `K = pricingKernel` for the pricing factor and `H` orthogonal to the
+  constant payoff and each excess payoff. For `Rf > 0`, no arbitrage is equivalent to the
+  existence of a strictly positive such extension (`excessArbitrageFree_iff_exists_pos_kernel_add`).
 
 ## Main definitions
 
@@ -73,8 +87,9 @@ namespace MathFinLib
 open MeasureTheory ProbabilityTheory
 
 /-- **A square-integrable signed stochastic discount factor** for the excess payoffs `X i` over a
-riskless gross return `Rf`: the kernel `D` has mean `1 / Rf` and prices every excess payoff at zero,
-`E[D * X i] = 0`. It need not be positive. -/
+riskless gross return `Rf`. The weighting function `D` prices a traded payoff `Y` via
+`E[D * Y]`: the unit terminal payoff costs `1 / Rf` and each excess payoff costs zero.
+Thus `E[D] = 1 / Rf` and `E[D * X i] = 0`. It need not be positive. -/
 structure IsExcessSDF {ι Ω : Type*} {mΩ : MeasurableSpace Ω} (P : Measure Ω) (X : ι → Ω → ℝ)
     (Rf : ℝ) (D : Ω → ℝ) : Prop where
   memLp : MemLp D 2 P

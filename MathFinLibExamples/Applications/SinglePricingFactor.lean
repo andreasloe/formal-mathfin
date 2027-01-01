@@ -65,7 +65,7 @@ noncomputable def unif (α : Type*) [Fintype α] [Nonempty α] : PMF α :=
 theorem integral_uniform {α : Type*} [Fintype α] [Nonempty α] [MeasurableSpace α]
     [MeasurableSingletonClass α] (f : α → ℝ) :
     ∫ a, f a ∂(unif α).toMeasure = (∑ a, f a) / Fintype.card α := by
-  rw [PMF.integral_eq_sum, tsum_fintype, Finset.sum_div]
+  rw [PMF.integral_eq_sum, Finset.sum_div]
   refine Finset.sum_congr rfl fun a _ => ?_
   have h : (unif α a).toReal = (Fintype.card α : ℝ)⁻¹ := by
     simp [unif, ENNReal.toReal_inv]

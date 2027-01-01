@@ -124,3 +124,19 @@ market excess return (tangency of the market portfolio, from equilibrium).
 ## 10. Status update (latest)
 - `PricingFactorSDF.lean` compiles (narrow CI run 53153584990, success; run 53153321130 failed with 7 rewrite errors, fixed). Module-level verification only, not final commit.
 - Remaining, in priority order: (1) MarketPricingFactor: docstring fix, import PricingFactorSDF, drop `hpremium` in `exists_isPricingWeights_of_signedSDF`, HJ min-variance bridge; (2) SML reference-portfolio lemmas in CAPMEquilibrium; (3) Roll citations in PricingFactor/CAPM/CAPMEquilibrium/ISSUE_DRAFT; (4) example additions (positive SDF for NegativeSDF); (5) integration (benchmark, blueprint, coverage, AxiomAudit regen, README counts, ledger); (6) full CI + lint + ledger sweep + values review; (7) German final report in section 9.
+
+## 11. Additional instruction (received after commit 974449e37) — verbatim summary in German
+
+**Übergeordnetes Ziel:** Arbitragefreiheit, FTAP und verallgemeinerte Wertpapiermarktlinie (SML) als unterschiedliche Formulierungen desselben Sachverhalts über ein Preissystem herausarbeiten; zusammenfassende Äquivalenzsätze auf bereits bewiesenen Ergebnissen aufbauen.
+
+**FTAP einbeziehen** (`MathFinLib/Pricing/FTAP/FTAPOnePeriodVector.lean`: `OnePeriodVector.ftap_one_period_vector`, `exists_isEMM_of_noArbitrage_integrable`, `exists_forall_potential_le_iff_noArbitrage`, `forall_potential_le_iff_isCentringMeasure`): prüfen, ob aus der beschränkten, strikt positiven normierten logistischen Dichte ein strikt positiver L²-SDF im Sinne von `IsExcessSDF` folgt. `ExcessArbitrageFree` mit `OnePeriodVector.NoArbitrage` verbinden (messbare Repräsentanten beachten). FTAP nicht neu beweisen, nicht auf endliche Zustände beschränken.
+
+**SML-Äquivalenz:** Für gehandeltes Bezugsportfolio Z, Var Z > 0: `E[X_i] = Cov(X_i,Z)·E[Z]/Var Z` ∀i  ⇔  `G = Z·E[Z]/Var Z` ist normierter Bewertungsfaktor. Ist mindestens eine Risikoprämie ≠ 0, folgt aus Eindeutigkeit: Z und G f.s. proportional. Zentrale Aussage: SML gilt für ein gehandeltes Bezugsportfolio genau dann, wenn dessen nichtentartete Auszahlung eine Linearkombination aus Preisportfolio m und risikoloser Anlage ist (beide Richtungen; Auszahlung/Preis/Brutto-/Überschussrendite unterscheiden; Preis ≠ 0 voraussetzen, wenn dividiert wird). Nullprämien-Fall separat.
+
+**Erster Äquivalenzsatz:** ZeroVarianceZeroPremium ⇔ ∃ Kovarianz-Bewertungsfaktor ⇔ ∃ normierter L²-signed SDF ⇔ ∃ Bezugsportfolio mit SML (nichtdegenerierter Fall); auch als Bewertung sämtlicher gehandelter Zahlungen.
+
+**Zweiter Äquivalenzsatz:** Arbitragefreiheit (MathFinLib) ⇔ ∃ Pricing/Centring Measure ⇔ (unter Voraussetzungen) ∃ strikt positiver SDF. Verbindung zum ersten Satz. Alle L²-SDFs: `D = K + H`, E[H]=0, E[H X_i]=0 ∀i (K varianzminimal, f.s. eindeutig). Arbitragefreiheit ⇔ ∃ solches D > 0 f.s. Vollständiger Markt: H = 0. SML allein impliziert keine Arbitragefreiheit.
+
+**Dokumentation:** allg. Satz braucht weder CAPM-Gleichgewicht noch Ross-Faktormodell; SML = alternative Darstellung der Preisportfoliobewertung; Bezugsportfolio muss nicht Marktportfolio sein (Kombination aus Preisportfolio und risikoloser Anlage); CAPM-Zusatz: Marktportfolio ist unter Gleichgewicht ein solches Bezugsportfolio; Roll (1977) erläutern/zitieren, ohne ihm den Existenzsatz zuzuschreiben. APT-, CAPM-, SDF- und FTAP-Doku aufeinander abstimmen.
+
+**Abschluss:** offene Worklog-Punkte ergänzen; Lint, Axiomenprüfung, Ledger-Sweep, Values Review auf finalem Stand; bei Unterbrechung Aufgaben/Commit/CI/Wiederaufnahme in diesem Worklog festhalten; kein PR, kein Issue.

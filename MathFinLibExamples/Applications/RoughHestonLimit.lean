@@ -29,11 +29,20 @@ with the variance `0.09`.
 For every `H > 0`, and so for the rough model, the kernels are square integrable and the
 coefficients of the Volterra equation are path-integrable (`pathIntegrableCoeff_rough`): every
 continuous adapted process has admissible integrands, and only the equation has to be checked.
+At `H = 1/4`, the first-kind measure recovers a signed impulse, gives no more mass to the
+second unit window than the first, and the example's variance drift at zero is `0.08` with no noise.
+For a linear first-year variance history from `0.09` to `0.10`, the shifted memory term stays
+between these two values and deconvolution recovers the signed drift in `[-0.12, -0.10]`.
+A null-augmented Brownian filtration carries the cutoff approximations with one first-year
+fourth-moment bound and one sixth-moment increment estimate proportional to `(t - s) ^ (3 / 2)`.
+The first-year variance path laws are tight in uniform topology.
+At cutoff `1/16`, both errors against the actual Heston variance row on nonnegative states
+are at most `1/8`.
 
 ## Scope
 
-Nothing is said about the model with `H < 1/2`: neither that a solution exists nor that it is
-unique. Each desk takes the expectation under the measure for which its state solves the equation;
+For `H < 1/2` these checks do not give existence or uniqueness of a nonnegative uncut state.
+Each desk takes the expectation under the measure for which its state solves the equation;
 that the discounted asset is a martingale under it is not proved here. A payoff without a finite
 mean has the value `0` on both desks.
 
@@ -63,8 +72,9 @@ namespace MathFinLib.Examples.RoughHestonLimit
 
 open MeasureTheory ProbabilityTheory MathFinLib.Contracts MathFinLib.Heston
 open MathFinLib.FilteredIto
-open MathFinLib.ItoIntegralL2 (timeMeasure)
-open scoped NNReal
+open MathFinLib.ItoIntegralL2 (timeMeasure timeMeasure_Ioc)
+open MathFinLib.ItoLocalMartingale (nullAugmentation)
+open scoped NNReal ENNReal
 
 /-- The parameters of the test. -/
 def params : Parameters where
@@ -110,6 +120,214 @@ theorem variance_impulse_size_from_deconvolution (hH : 0 < H) (hH₂ : H < 1 / 2
         roughVarianceKernel H s ∂timeMeasure := by
       simp only [← integral_const_mul, mul_left_comm]
     _ = v := by rw [(roughVarianceKernel_resolvent hH hH₂ ht).2, mul_one]
+
+/-- At `H = 1/4` the model's variance drift at zero is `0.08` and its noise vanishes there.
+The locally finite first-kind measure recovers a signed impulse exactly and has no greater
+mass in the second year than in the first. These checks do not assert stochastic existence. -/
+theorem rough_variance_boundary_and_impulse (x v : ℝ) :
+    hestonDrift params ![x, 0] 1 = 0.08 ∧ (∀ j, hestonDiffusion params ![x, 0] 1 j = 0) ∧
+      ∃ L : Measure ℝ≥0, L (Set.Icc 1 2) ≤ L (Set.Icc 0 1) ∧ L (Set.Icc 0 1) < ∞ ∧
+        (∫ s in Set.Icc 0 1, v * roughVarianceKernel (1 / 4) (1 - s) ∂L) = v := by
+  obtain ⟨_, _, _, _, L, hpoints, hfinite, hwindow, hconvolution⟩ :=
+    roughVarianceKernel_has_boundary_resolvent (H := 1 / 4) (by norm_num) (by norm_num)
+  refine ⟨?_, fun _ ↦ ?_, L, ?_, hfinite 1, ?_⟩
+  · norm_num [hestonDrift, params]
+  · simp [hestonDiffusion]
+  · have hs := hwindow 1 (show (0 : ℝ≥0) ≤ 1 from zero_le)
+    norm_num at hs
+    exact hs
+  · letI := hpoints
+    rw [Measure.restrict_congr_set (Ioc_ae_eq_Icc (μ := L)).symm, integral_const_mul,
+      (hconvolution 1 zero_lt_one).2, mul_one]
+
+/-- For a first-year path increasing from `0.09` to `0.10`, the Heston variance drift is
+negative. Applying the resolvent to the rough convolution recovers the unweighted signed
+drift, whose first-year value lies between `-0.12` and `-0.10`. -/
+theorem recover_first_year_variance_drift :
+    let b (s : ℝ≥0) := hestonDrift params (fun _ ↦ 0.09 + 0.01 * (s : ℝ)) 1
+    let L := fractionalResolventMeasure (3 / 4)
+    let recovered := ∫ u in Set.Ioc (0 : ℝ≥0) 1,
+      (∫ s in Set.Ioc 0 (1 - u), roughVarianceKernel (1 / 4) (1 - u - s) * b s ∂timeMeasure) ∂L
+    (-0.12 : ℝ) ≤ recovered ∧ recovered ≤ -0.10 := by
+  intro b L recovered
+  have hb (s : ℝ≥0) : b s = -0.10 - 0.02 * (s : ℝ) := by
+    norm_num [b, hestonDrift, params]
+    <;> ring
+  have hbc : Continuous b := by
+    rw [show b = (fun s : ℝ≥0 ↦ -0.10 - 0.02 * (s : ℝ)) from funext hb]
+    exact continuous_const.sub (continuous_const.mul continuous_subtype_val)
+  have hi : IntegrableOn b (Set.Ioc (0 : ℝ≥0) 1) timeMeasure :=
+    (hbc.continuousOn.integrableOn_compact isCompact_Icc).mono_set Set.Ioc_subset_Icc_self
+  have he : recovered = ∫ s in Set.Ioc (0 : ℝ≥0) 1, b s ∂timeMeasure := by
+    dsimp only [recovered, L, roughVarianceKernel]
+    rw [show (1 / 4 : ℝ) + 1 / 2 = 3 / 4 by norm_num]
+    exact integral_fractionalResolvent_drift_convolution (α := 3 / 4)
+      (by norm_num) (by norm_num) hbc.measurable hi
+  have hm : timeMeasure (Set.Ioc (0 : ℝ≥0) 1) = 1 := by rw [timeMeasure_Ioc]; norm_num
+  have hconst (r : ℝ) : ∫ _ in Set.Ioc (0 : ℝ≥0) 1, r ∂timeMeasure = r := by
+    rw [setIntegral_const, measureReal_def, hm, ENNReal.toReal_one, one_smul]
+  have hci (r : ℝ) : IntegrableOn (fun _ ↦ r) (Set.Ioc (0 : ℝ≥0) 1) timeMeasure :=
+    integrableOn_const (by rw [hm]; exact ENNReal.one_ne_top) eNorm_ne_top
+  rw [he, ← hconst (-0.12), ← hconst (-0.10)]
+  constructor
+  · refine setIntegral_mono_on (hci _) hi measurableSet_Ioc fun s hs ↦ ?_
+    rw [hb]
+    have hu : (s : ℝ) ≤ 1 := by exact_mod_cast hs.2
+    linarith only [hu]
+  · refine setIntegral_mono_on hi (hci _) measurableSet_Ioc fun s _ ↦ ?_
+    rw [hb]
+    have hl : 0 ≤ (s : ℝ) := s.2
+    linarith only [hl]
+
+/-- A first-year variance history increasing from `0.09` to `0.10` gives a shifted-memory past
+term within that range. This includes the initial value with weight `1 - q(1)` and the history
+with Stieltjes mass `q(1)`; it does not include the future noise. -/
+theorem rough_memory_first_year_bounds :
+    let w := fractionalShiftedMemoryStieltjes (α := 3 / 4) (by norm_num) (by norm_num)
+      (h := 1 / 4) (by norm_num)
+    let past := (1 - w 1) * 0.09 + ∫ s in Set.Ioc 0 1,
+      (0.09 + 0.01 * ((1 - s : ℝ≥0) : ℝ)) ∂w.measure
+    0.09 ≤ past ∧ past ≤ 0.10 := by
+  intro w past
+  let x (s : ℝ≥0) : ℝ := 0.09 + 0.01 * (s : ℝ)
+  have hα : 0 < (3 / 4 : ℝ) := by norm_num
+  have hα₁ : (3 / 4 : ℝ) < 1 := by norm_num
+  have hh : 0 < (1 / 4 : ℝ≥0) := by norm_num
+  have h0 : w 0 = 0 := fractionalShiftedMemoryWeight_zero _ _
+  have hq : w 1 ∈ Set.Icc 0 1 := fractionalShiftedMemoryWeight_mem_Icc hα hα₁ hh 1
+  have hm : w.measure (Set.Ioc 0 1) = ENNReal.ofReal (w 1) := by
+    rw [w.measure_Ioc, h0, sub_zero]
+  have hconst (r : ℝ) : ∫ _ in Set.Ioc 0 1, r ∂w.measure = w 1 * r := by
+    rw [setIntegral_const, measureReal_def, hm, ENNReal.toReal_ofReal hq.1, smul_eq_mul]
+  have hci (r : ℝ) : IntegrableOn (fun _ ↦ r) (Set.Ioc 0 1) w.measure := by
+    refine integrableOn_const ?_ eNorm_ne_top
+    rw [hm]
+    exact ENNReal.ofReal_ne_top
+  have hx : Continuous x := by
+    unfold x
+    exact continuous_const.add (continuous_const.mul continuous_subtype_val)
+  have hi : IntegrableOn (fun s ↦ x (1 - s)) (Set.Ioc 0 1) w.measure :=
+    (fractionalShiftedMemory_past_nonneg hα hα₁ hh (t := 1) hx.continuousOn
+      (fun s _ ↦ by dsimp [x]; positivity)).1
+  have hlow := setIntegral_mono_on (hci 0.09) hi measurableSet_Ioc fun s _ ↦
+    (le_add_of_nonneg_right (by positivity : 0 ≤ (0.01 : ℝ) * ((1 - s : ℝ≥0) : ℝ)))
+  have hhigh := setIntegral_mono_on hi (hci 0.10) measurableSet_Ioc fun s _ ↦ by
+    have hs : ((1 - s : ℝ≥0) : ℝ) ≤ 1 := by exact_mod_cast (tsub_le_self : 1 - s ≤ 1)
+    dsimp [x]
+    linarith only [hs]
+  rw [hconst] at hlow hhigh
+  change 0.09 ≤ (1 - w 1) * 0.09 + (∫ s in Set.Ioc 0 1, x (1 - s) ∂w.measure) ∧
+    (1 - w 1) * 0.09 + (∫ s in Set.Ioc 0 1, x (1 - s) ∂w.measure) ≤ 0.10
+  constructor
+  · linarith only [hlow]
+  · have h := mul_le_mul_of_nonneg_left (by norm_num : (0.09 : ℝ) ≤ 0.10)
+      (sub_nonneg.mpr hq.2)
+    linarith only [h, hhigh]
+
+/-- In the first year the same cutoff solutions share a fourth-moment bound at deterministic times
+and a sixth-moment bound on increments with exponent `3/2 > 1`. Neither bound is for a path maximum. -/
+theorem uniform_cutoff_variance_desk_with_increments :
+    ∃ (Ω : Type) (_ : MeasurableSpace Ω) (Q : Measure Ω) (_ : IsProbabilityMeasure Q)
+      (𝓕 : Filtration ℝ≥0 ‹MeasurableSpace Ω›) (B : Unit → ℝ≥0 → Ω → ℝ)
+      (hB : IsBrownianFamily B 𝓕 Q) (V : {δ : ℝ // 0 < δ} → ℝ≥0 → Ω → Unit → ℝ),
+        (∀ δ T, IsVolterraSolution hB
+          (convCoeff (roughVarianceKernel (1 / 4))
+            (fun _ v _ ↦ roughVarianceDriftApprox params.kappa params.theta δ.1 (v ())))
+          (convCoeff (roughVarianceKernel (1 / 4))
+            (fun _ v _ _ ↦ roughVarianceDiffusionApprox params.xi δ.1 (v ())))
+          T (fun _ _ _ ↦ 0.09) (V δ)) ∧
+        (∀ δ, ∀ᵐ ω ∂Q, V δ 0 ω () = 0.09) ∧
+        (∃ M : ℝ≥0∞, M ≠ ∞ ∧ ∀ δ t, t ≤ 1 → ∫⁻ ω, ‖V δ t ω ()‖ₑ ^ (4 : ℝ) ∂Q ≤ M) ∧
+        1 < (3 / 2 : ℝ) ∧
+        ∃ C : ℝ≥0, ∀ δ s t, s ≤ t → t ≤ 1 →
+          ∫⁻ ω, ‖V δ t ω () - V δ s ω ()‖ₑ ^ (6 : ℝ) ∂Q
+            ≤ C * ((t - s : ℝ≥0) : ℝ≥0∞) ^ (3 / 2 : ℝ) := by
+  obtain ⟨Ω, _, Q, _, 𝓕, B, hB, hBc, -⟩ := exists_isBrownianFamily Unit
+  obtain ⟨V, hV, hstart, hmoment⟩ :=
+    exists_roughVarianceApprox_family hB.nullAugmentation hBc le_sup_right
+      (H := 1 / 4) (by norm_num) (by norm_num) params.kappa params.theta params.xi 0.09
+  obtain ⟨M, hMfin, hM⟩ := hmoment 6 (by norm_num) 1
+  obtain ⟨C, hC⟩ := roughVarianceApprox_family_increment_bound hB.nullAugmentation hBc
+    (H := 1 / 4) (by norm_num) (by norm_num) params.kappa params.theta params.xi 0.09
+    (p := 6) (by norm_num) (fun δ ↦ hV δ 1) hMfin hM
+  refine ⟨Ω, _, Q, inferInstance, nullAugmentation 𝓕 Q, B, hB.nullAugmentation, V, hV, hstart,
+    hmoment 4 (by norm_num) 1, by norm_num, C, fun δ s t hst ht ↦ ?_⟩
+  simpa only [show (2 : ℝ) * (1 / 4) * (6 / 2) = 3 / 2 by norm_num] using hC δ s t hst ht
+
+/-- All cutoffs of the desk variance share a fourth-moment bound at deterministic times in the
+first year on the same Brownian filtration. The bound is not a fourth moment of the path maximum. -/
+theorem uniform_cutoff_variance_desk :
+    ∃ (Ω : Type) (_ : MeasurableSpace Ω) (Q : Measure Ω) (_ : IsProbabilityMeasure Q)
+      (𝓕 : Filtration ℝ≥0 ‹MeasurableSpace Ω›) (B : Unit → ℝ≥0 → Ω → ℝ)
+      (hB : IsBrownianFamily B 𝓕 Q) (V : {δ : ℝ // 0 < δ} → ℝ≥0 → Ω → Unit → ℝ),
+        (∀ δ T, IsVolterraSolution hB
+          (convCoeff (roughVarianceKernel (1 / 4))
+            (fun _ v _ ↦ roughVarianceDriftApprox params.kappa params.theta δ.1 (v ())))
+          (convCoeff (roughVarianceKernel (1 / 4))
+            (fun _ v _ _ ↦ roughVarianceDiffusionApprox params.xi δ.1 (v ())))
+          T (fun _ _ _ ↦ 0.09) (V δ)) ∧
+        (∀ δ, ∀ᵐ ω ∂Q, V δ 0 ω () = 0.09) ∧
+        ∃ M : ℝ≥0∞, M ≠ ∞ ∧ ∀ δ t, t ≤ 1 → ∫⁻ ω, ‖V δ t ω ()‖ₑ ^ (4 : ℝ) ∂Q ≤ M := by
+  obtain ⟨Ω, _, Q, _, 𝓕, B, hB, V, hV, hstart, hmoment, -⟩ :=
+    uniform_cutoff_variance_desk_with_increments
+  exact ⟨Ω, _, Q, inferInstance, 𝓕, B, hB, V, hV, hstart, hmoment⟩
+
+/-- The first-year cutoff laws are tight in the space of continuous variance paths with the
+uniform topology. The random paths in the laws are exactly the restrictions of the cutoff
+solutions, not separate modifications. No limiting law is identified. -/
+theorem tight_cutoff_variance_desk :
+    ∃ (Ω : Type) (_ : MeasurableSpace Ω) (Q : Measure Ω) (_ : IsProbabilityMeasure Q)
+      (𝓕 : Filtration ℝ≥0 ‹MeasurableSpace Ω›) (B : Unit → ℝ≥0 → Ω → ℝ)
+      (hB : IsBrownianFamily B 𝓕 Q) (V : {δ : ℝ // 0 < δ} → ℝ≥0 → Ω → Unit → ℝ)
+      (U : {δ : ℝ // 0 < δ} → Ω → C(Set.Icc (0 : ℝ≥0) 1, ℝ)),
+        (∀ δ T, IsVolterraSolution hB
+          (convCoeff (roughVarianceKernel (1 / 4))
+            (fun _ v _ ↦ roughVarianceDriftApprox params.kappa params.theta δ.1 (v ())))
+          (convCoeff (roughVarianceKernel (1 / 4))
+            (fun _ v _ _ ↦ roughVarianceDiffusionApprox params.xi δ.1 (v ())))
+          T (fun _ _ _ ↦ 0.09) (V δ)) ∧
+        (∀ δ ω t, U δ ω t = V δ t.1 ω ()) ∧ IsTightMeasureSet (Set.range fun δ ↦ Q.map (U δ)) := by
+  obtain ⟨Ω, _, Q, _, 𝓕, B, hB, hBc, -⟩ := exists_isBrownianFamily Unit
+  obtain ⟨V, hV, -, hmoment⟩ :=
+    exists_roughVarianceApprox_family hB.nullAugmentation hBc le_sup_right
+      (H := 1 / 4) (by norm_num) (by norm_num) params.kappa params.theta params.xi 0.09
+  obtain ⟨M, hMfin, hM⟩ := hmoment (2 / (1 / 4)) (by norm_num) 1
+  obtain ⟨U, hU, htight⟩ := roughVarianceApprox_family_tight hB.nullAugmentation hBc
+    (H := 1 / 4) (by norm_num) (by norm_num) params.kappa params.theta params.xi 0.09
+    (fun δ ↦ hV δ 1) hMfin hM
+  exact ⟨Ω, _, Q, inferInstance, nullAugmentation 𝓕 Q, B, hB.nullAugmentation, V, U, hV, hU, htight⟩
+
+/-- The example has a stochastic rough variance approximation at `H = 1/4` and cutoff `1/16`,
+starting at `0.09`. On nonnegative variance states both errors against the actual Heston
+variance row are at most `1/8`. The approximate path is not asserted to be nonnegative. -/
+theorem cutoff_variance_desk :
+    (∃ (Ω : Type) (_ : MeasurableSpace Ω) (Q : Measure Ω) (_ : IsProbabilityMeasure Q)
+      (𝓕 : Filtration ℝ≥0 ‹MeasurableSpace Ω›) (B : Unit → ℝ≥0 → Ω → ℝ)
+      (hB : IsBrownianFamily B 𝓕 Q) (V : ℝ≥0 → Ω → Unit → ℝ),
+        (∀ T, IsVolterraSolution hB
+          (convCoeff (roughVarianceKernel (1 / 4))
+            (fun _ v _ ↦ roughVarianceDriftApprox params.kappa params.theta (1 / 16) (v ())))
+          (convCoeff (roughVarianceKernel (1 / 4))
+            (fun _ v _ _ ↦ roughVarianceDiffusionApprox params.xi (1 / 16) (v ())))
+          T (fun _ _ _ ↦ 0.09) V) ∧ ∀ᵐ ω ∂Q, V 0 ω () = 0.09) ∧
+    ∀ z : Fin 2 → ℝ, 0 ≤ z 1 →
+      |roughVarianceDriftApprox params.kappa params.theta (1 / 16) (z 1) -
+        hestonDrift params z 1| ≤ 1 / 8 ∧
+      |roughVarianceDiffusionApprox params.xi (1 / 16) (z 1) -
+        hestonDiffusion params z 1 0| ≤ 1 / 8 := by
+  constructor
+  · obtain ⟨Ω, _, Q, _, 𝓕, B, hB, V, hV, hstart, -⟩ := uniform_cutoff_variance_desk
+    let δ : {δ : ℝ // 0 < δ} := ⟨1 / 16, by norm_num⟩
+    exact ⟨Ω, _, Q, inferInstance, 𝓕, B, hB, V δ, hV δ, hstart δ⟩
+  · intro z hz
+    have hs : Real.sqrt (1 / 16 : ℝ) = 1 / 4 := by
+      rw [show (1 / 16 : ℝ) = (1 / 4) ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
+    have hb : |params.kappa| * (1 / 16) = (1 / 8 : ℝ) := by norm_num [params]
+    have hσ : |params.xi| * Real.sqrt (1 / 16) = (1 / 8 : ℝ) := by
+      rw [hs]
+      norm_num [params]
+    simpa only [hb, hσ] using
+      roughVarianceApprox_error_heston (δ := 1 / 16) params z (by norm_num) hz
 
 end Kernel
 

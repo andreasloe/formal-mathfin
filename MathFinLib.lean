@@ -313,6 +313,7 @@ public import MathFinLib.Probability.Laws.ConvexOrder
 public import MathFinLib.Probability.Laws.ConvexOrderCalls
 public import MathFinLib.Probability.Analysis.CondExpAgree
 public import MathFinLib.Probability.Analysis.CylinderApproximation
+public import MathFinLib.Probability.Analysis.ContinuousPathTightness
 public import MathFinLib.Probability.Analysis.CylinderEvents
 public import MathFinLib.Probability.Laws.Strassen
 public import MathFinLib.Probability.Laws.WeakConvergenceBorel
@@ -448,6 +449,7 @@ public import MathFinLib.Probability.Brownian.SDE.LipschitzMarkov
 public import MathFinLib.Probability.Brownian.SDE.FractionalKernelResolvent
 public import MathFinLib.Probability.Brownian.SDE.VolterraEquation
 public import MathFinLib.Probability.Brownian.SDE.VolterraExistence
+public import MathFinLib.Probability.Brownian.SDE.FractionalDriftResolvent
 public import MathFinLib.Probability.Brownian.SDE.VolterraGaussian
 public import MathFinLib.Probability.Brownian.SDE.VolterraKernel
 
@@ -925,6 +927,11 @@ public import MathFinLib.Pricing.FTAP.QuotedGains
 public import MathFinLib.Pricing.FTAP.SemistaticFinite
 public import MathFinLib.Pricing.FTAP.SemistaticBounded
 public import MathFinLib.Pricing.FTAP.NondominatedSemistatic
+public import MathFinLib.Pricing.FTAP.NondominatedHoldings
+public import MathFinLib.Pricing.FTAP.NondominatedProduct
+public import MathFinLib.Pricing.FTAP.NondominatedBellman
+public import MathFinLib.Pricing.FTAP.NondominatedProductMixture
+public import MathFinLib.Pricing.FTAP.NondominatedInception
 -- Phase 20: first-principles core derivations
 public import MathFinLib.Pricing.NoArbitrageDerivations
 -- Phase 1 (convex-duality unification): fundamental superhedging bound — every EMM prices a claim
@@ -1220,6 +1227,7 @@ public import MathFinLib.Models.LocalVol.DupireDiscounted
 -- closed forms, the pricing PDE, and the gated real-moment profile
 public import MathFinLib.Models.StochVol.Heston
 public import MathFinLib.Models.StochVol.RoughHeston
+public import MathFinLib.Models.StochVol.RoughVarianceApproximation
 -- The Heston transform at vanishing vol-of-vol: the Black-Scholes moment with the integrated
 -- deterministic variance
 public import MathFinLib.Models.StochVol.HestonSmallVolOfVol
@@ -1755,6 +1763,7 @@ public import MathFinLib.Risk.DiscreteDeltaHedge
 public import MathFinLib.Risk.ExponentialIndifference
 public import MathFinLib.Risk.SemistaticSuperhedging
 public import MathFinLib.Risk.SemistaticExercise
+public import MathFinLib.Risk.NondominatedExerciseProducts
 public import MathFinLib.Risk.SemistaticExponentialHedging
 public import MathFinLib.Risk.LawInvariance
 public import MathFinLib.Risk.Credit.BernoulliMixture

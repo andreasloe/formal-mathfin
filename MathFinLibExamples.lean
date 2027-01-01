@@ -548,9 +548,9 @@ Each application states what the library supplies and what it does not.
 * `Applications.RiskMeasureFreeHedge`: one hedge ratio that is optimal, when the loss and the
   instrument are jointly Gaussian, for every law-invariant, cash-additive, positively homogeneous
   risk functional nonnegative on a standard normal loss, and the fifth it takes off the charge.
-* `Applications.RoughHestonLimit`: a rough Heston pricer run with the exponent `H = 1/2` must return
-  the price of the Heston model, for every contract that pays at fixed dates and reads the asset
-  only.
+* `Applications.RoughHestonLimit`: exact agreement with Heston prices at `H = 1/2` for contracts
+  reading only the asset at fixed dates. At `H = 1/4`, the resolvent recovers the signed variance
+  drift and the cutoff variance paths have a common first-year sixth-moment increment bound.
 * `Applications.RuinCapital`: a capital of 47 that bounds by 1% the ruin probability of an insurer
   with 50 exponential claims a year and a 25% premium loading.
 * `Applications.SemimartingaleGains`: gains of a continuously held position in a stock whose random

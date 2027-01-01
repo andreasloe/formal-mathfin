@@ -106,3 +106,9 @@ name = "MathFinLib.exists_cadlag_deflated_fatou_majorant"
 before = ["MathFinLib.Probability.Martingales.Semimartingale.DeflatedFatouLimit", "axiom", "18426201301504153815", "umbrella"]
 after = ["MathFinLib.Probability.Martingales.Semimartingale.DeflatedFatouLimit", "axiom", "311472536651277542", "umbrella"]
 reason = "The initial budget follows from the dense-time construction without constancy of initial information. Omit the former initial-information argument."
+
+[[declaration]]
+name = "MathFinLib.Nondominated.superhedges_section_iff_upperExpectation_le"
+before = ["MathFinLib.Pricing.FTAP.NondominatedSemistatic", "axiom", "13460349143863214477", "umbrella"]
+after = ["MathFinLib.Pricing.FTAP.NondominatedSemistatic", "axiom", "17365084907221982726", "umbrella"]
+reason = "The integrable hedge bounds the extended upper expectation without a bounded Borel payoff. Omit the former hC payoff-bound argument."

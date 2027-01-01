@@ -232,14 +232,14 @@ theorem not_excessArbitrageFree : ¬ ExcessArbitrageFree bernP bernX := by
 
 /-- **The security market line and a signed SDF hold, yet there is arbitrage.** The payoff has a
 nonzero premium, so by `exists_isSML_iff` a traded reference portfolio with positive variance
-satisfies the generalised security market line, and by `pricingFactor_equivalence` a signed
+satisfies the generalised security market line, and by `exists_isExcessSDF_iff` a signed
 square-integrable SDF exists at `Rf = 1`. Neither excludes the arbitrage above. -/
 theorem sml_and_sdf_without_noArbitrage :
     (∃ w, 0 < Var[∑ k, w k • bernX k; bernP] ∧ IsSML bernP bernX w) ∧
       (∃ D, IsExcessSDF bernP bernX 1 D) ∧ ¬ ExcessArbitrageFree bernP bernX :=
   ⟨(MathFinLib.exists_isSML_iff bern_memLp ⟨0, by rw [bern_mean_eq]; norm_num⟩).1
       bern_zeroVarianceZeroPremium,
-    ((MathFinLib.pricingFactor_equivalence bern_memLp one_ne_zero).out 1 2).1 bern_exists_factor,
+    (MathFinLib.exists_isExcessSDF_iff bern_memLp one_ne_zero).2 bern_exists_factor,
     not_excessArbitrageFree⟩
 
 end Bernoulli
@@ -301,7 +301,7 @@ theorem sdf_neg (b : Fin 1 → ℝ) (hb : IsPricingWeights negP negX b) :
 noncomputable def negD : Fin 3 → ℝ := ![96 / 41, 15 / 41, 12 / 41]
 
 theorem negD_pos (ω : Fin 3) : 0 < negD ω := by
-  fin_cases ω <;> simp [negD] <;> norm_num
+  fin_cases ω <;> simp [negD]
 
 theorem negD_mean : ∫ ω, negD ω ∂negP = 1 := by
   simp [negD, negP, integral_uniform, Fin.sum_univ_three]

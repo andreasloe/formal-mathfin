@@ -173,3 +173,5 @@ Status: written, NOT yet compiled at the time of this entry; first narrow CI run
 - Added to SinglePricingFactor.lean: Bernoulli.sml_and_sdf_without_noArbitrage, NegativeSDF.negD, negD_pos, negD_mean, negD_prices, negD_isExcessSDF, neg_arbitrageFree_of_positive_sdf.
 - Compile target MathFinLibExamples.Applications.SinglePricingFactor (result recorded below).
 - Still open: B (integration), C (final verification), D (German report), E (doc cross-checks).
+
+- Run 53160234336 (example target, ~45 min since it imports MathFinLib): 1 error, the TFAE .out call in sml_and_sdf_without_noArbitrage; replaced by exists_isExcessSDF_iff (commit follows). Rerun: run id recorded below.

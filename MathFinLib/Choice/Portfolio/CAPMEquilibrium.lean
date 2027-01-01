@@ -52,6 +52,21 @@ market *position* `w_M` (not normalised) and the normalised weights `w_M / ∑ w
 scalar `∑ w_M i`; `isPricingWeights_smul_normalised` converts between them. The equilibrium
 derivation above is independent of this reading.
 
+The security market line against a traded reference portfolio `Z` with `Var Z > 0` is equivalent
+to `Z` being, up to a nonzero scalar, the pricing factor, i.e. a combination of the price
+portfolio and the riskless asset (`isSML_iff_exists_smul` in
+`Choice.Portfolio.PricingFactorEquivalence`); the reference portfolio need not be the market
+portfolio. That the market portfolio is such a reference portfolio is the CAPM's own content, and
+it is derived here from equilibrium, not from absence of arbitrage. Conversely, a linear beta
+relation does not test the CAPM unless the market portfolio is observed [Roll1977]. A pricing
+factor or security market line does not by itself imply absence of arbitrage (FTAP), and absence
+of arbitrage does not select the market portfolio. With all risk premia zero the line holds for
+every reference portfolio and identifies nothing.
+
+## References
+
+* [R. Roll, *A critique of the asset pricing theory's tests Part I*][Roll1977]
+
 ## Main results
 
 * `isMaxOn_meanVariance_iff`: the optimal positions of a mean–variance investor.

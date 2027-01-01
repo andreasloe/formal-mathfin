@@ -55,6 +55,36 @@ arbitrage pricing theory of Ross or on the CAPM equilibrium; both consume it.
   equivalent for `λ k = Cov(F k, G)` (`rossPremia_iff_covariance`); the premia are not unique
   when the loading columns are dependent (`exists_ne_premia_of_dependent_loadings`).
 
+* **Relation to the library's equivalence theorems.** Two theorems built on this module
+  (`PricingFactorEquivalence.lean`, `PricingFactorSDF.lean`) place the factor in context.
+  *First equivalence* (`pricingFactor_equivalence`, `exists_isSML_iff`): `ZeroVarianceZeroPremium`,
+  existence of pricing weights and existence of a square-integrable signed stochastic discount
+  factor `D = (1 + E F - F) / Rf` are equivalent; in the nondegenerate case this is also
+  equivalent to a traded reference portfolio `Z` with `Var Z > 0` satisfying the generalised
+  security market line `E[X i] = Cov(X i, Z) E[Z] / Var Z`. Such a `Z` is, up to a nonzero
+  scalar, the pricing factor (`isSML_iff_exists_smul`), i.e. a combination of the price portfolio
+  `m = 1 + E F - F` and the riskless asset; scaling `Z` or mixing it with the riskless asset
+  leaves the relation unchanged (`isSML_smul_iff`). If all premia vanish, every `Z` satisfies the
+  line and no proportionality to the factor (which is `0`) is claimed.
+  *Second equivalence* (`noArbitrage_equivalence`,
+  `excessArbitrageFree_iff_exists_pos_isExcessSDF`): no arbitrage in the sense of the library's
+  one-period FTAP is equivalent to an equivalent centring measure and to a strictly positive square-integrable SDF. All square-integrable SDFs
+  are `K + H` with `K` the unique kernel in the traded span and `H` orthogonal to constants and
+  traded payoffs (`isExcessSDF_iff_exists_orthogonal`).
+* **Pricing factor versus no arbitrage.** The first equivalence is about a signed pricing
+  kernel; it is strictly weaker than the second. Arbitrage freedom implies a pricing factor
+  (`exists_pricingFactor`), but a pricing factor, a signed SDF or a security market line does not
+  imply arbitrage freedom, and the traded kernel `K` of an arbitrage-free market may take
+  negative values although another, non-traded, strictly positive SDF exists.
+* **Not specific to the CAPM.** The existence of a linear beta relation `E[R i] = Rf + λ β i`
+  against a traded reference portfolio is a consequence of `ZeroVarianceZeroPremium` alone; it
+  is not an implication of the CAPM. Roll shows that a beta relation against a reference
+  portfolio is mathematically equivalent to that portfolio's mean–variance efficiency, which is
+  why the beta relation cannot test the CAPM without knowing the market portfolio
+  [Roll1977]. The existence theorem of this module is not due to Roll. The CAPM's specific
+  content is the identification of a suitable reference portfolio with the market portfolio
+  (`Choice.Portfolio.CAPMEquilibrium`). The usual beta interpretation needs `Var Z > 0`.
+
 ## Main definitions
 
 * `ExcessArbitrageFree`: no portfolio of excess payoffs is an arbitrage.
@@ -80,6 +110,7 @@ arbitrage pricing theory of Ross or on the CAPM equilibrium; both consume it.
 * [L. P. Hansen and R. Jagannathan, *Implications of security market data for models of dynamic
   economies*][HansenJagannathan1991]
 * [W. F. Sharpe, *Capital asset prices*][Sharpe1964]
+* [R. Roll, *A critique of the asset pricing theory's tests Part I*][Roll1977]
 
 ## Tags
 

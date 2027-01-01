@@ -101,6 +101,45 @@ If some $\mu_i\ne0$, the covariance identity (or Cauchy–Schwarz)
 implies $\operatorname{Var}_P(F)>0$. If all risk premia vanish,
 $F=0$ already suffices. $\square$
 
+## Formalized results and their relation to SDFs, the FTAP and the CAPM
+
+The branch `feat/apt-single-pricing-factor` of the fork already contains (module-level builds
+only; the full build of the final commit is still pending):
+
+- `PricingFactor.lean`: existence, a.s. uniqueness of the factor, non-uniqueness of the weights
+  for singular $\Sigma$, zero premia, and the link to Ross's exact factor model.
+- `PricingFactorSDF.lean` and `PricingFactorEquivalence.lean`: with $m=1+E[G]-G$ and
+  $D=m/R_f$ one has $E[D]=1/R_f$ and $E[DR_i]=1$, and conversely a square-integrable signed SDF
+  gives $G=-R_fD$.
+
+**First equivalence** (arbitrary probability space, finitely many square-integrable excess
+payoffs). The following are equivalent: (B) every traded excess payoff with variance zero has mean
+zero; (C) a covariance pricing factor exists; (D) a square-integrable signed SDF with the above
+normalisation exists; (E) if some premium is nonzero, a traded reference portfolio $Z$ with
+$\operatorname{Var}Z>0$ satisfies the generalised security market line
+$E[X_i]=\operatorname{Cov}(X_i,Z)E[Z]/\operatorname{Var}Z$. Then $Z$ is a nonzero multiple of
+the unique factor, i.e. a combination of the price portfolio $m$ and the riskless asset; scaling
+$Z$ or mixing it with the riskless asset does not change the line. If all premia vanish the line
+holds for every $Z$ and nothing is identified.
+
+**Second equivalence.** Absence of arbitrage in the library's FTAP sense is equivalent to an
+equivalent centring measure and to a strictly positive square-integrable SDF, and all
+square-integrable SDFs are $D=K+H$ with $K$ the unique SDF in the traded span and $H$ orthogonal
+to $1$ and the $X_i$. In the chain A (no arbitrage) $\Rightarrow$ B $\Leftrightarrow$ C
+$\Leftrightarrow$ D the converse of A fails: two compiled counterexamples
+(`MathFinLibExamples/Applications/SinglePricingFactor.lean`) show that a pricing factor does not
+imply no arbitrage, and that the traded kernel $K$ of an arbitrage-free market can be negative.
+
+**CAPM.** The existence of a linear beta relation is not specific to the CAPM. The CAPM's
+additional content is that, in equilibrium among mean-variance investors, the market portfolio is
+a suitable reference portfolio (`CAPMEquilibrium.lean`). Roll (1977) proves that a beta relation
+against a portfolio is equivalent to its mean-variance efficiency and discusses the consequences
+for testing; the existence theorem here is not attributed to him ([Roll1977] in
+`docs/references.bib`).
+
+Not yet done: the worked example's explicit positive SDF, integration entries (benchmark,
+blueprint, AxiomAudit, coverage, ledger) and the verification of the final commit.
+
 ## Existing Lean infrastructure
 
 - [`ArbitragePricingTheory.lean`](https://github.com/formal-applied-math/mathfinlib/blob/main/MathFinLib/Choice/Portfolio/ArbitragePricingTheory.lean):
@@ -158,3 +197,6 @@ blueprint frontier entry is appropriate), before implementing it.
 Blueprint: thm:apt-pricing
 
 Related blueprint node: `thm:market-hansen-jagannathan-frontier`.
+
+Reference: R. Roll (1977), *A critique of the asset pricing theory's tests Part I*, J. Financial
+Economics 4(2), 129–176, doi:10.1016/0304-405X(77)90009-5.

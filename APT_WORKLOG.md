@@ -156,3 +156,15 @@ Status: written, NOT yet compiled at the time of this entry; first narrow CI run
   (3) integration (benchmark, blueprint, coverage, AxiomAudit regen, README counts, ledger);
   (4) full lean-build + lint + ledger sweep + values review on final commit; (5) German final report (section 9).
 - Resume: read this file, `git log`, compile narrow targets via `gh workflow run lean-build.yml`.
+
+## 14. Docs/Roll package (done, docs only, NOT compiled — comments only)
+- Roll1977 cited in `PricingFactor.lean`, `CAPMEquilibrium.lean`, `CAPM.lean`, `ISSUE_DRAFT.md`; both equivalence theorems,
+  SML reference portfolio = price portfolio + riskless asset, "beta relation not CAPM-specific", signed-SDF vs FTAP,
+  zero-premia and Var Z > 0 caveats documented. `ISSUE_DRAFT.md` updated to formalised results. Item (1) of §13 is DONE.
+- Docstring-only edits: a CI compile of the three modules is still advisable (docstring syntax / `[Roll1977]` bib keys).
+- REMAINING work packages: (A) example: positive D = ![8,5/4,1] for NegativeSDF + use new lemmas, compile
+  `MathFinLibExamples.Applications.SinglePricingFactor`; (B) integration: benchmark, blueprint nodes, coverage,
+  AxiomAudit regen (`python3 -m tools.verify.axiom_audit_gen --write`), formalization_yaml, README counts, ledger row;
+  pytest gates; (C) final full `lean-build` + `lint` + ledger sweep + values review; (D) German final report in §9;
+  (E) docs of `MarketPricingFactor` cross-check; `PricingFactorSDF` docstring mention of the equivalence module.
+- Next concrete step: (A), then (B); start long CI only after updating this file.

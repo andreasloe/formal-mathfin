@@ -96,7 +96,9 @@ theorem integral_mul_portfolio_eq_zero (hX : ∀ i, MemLp (X i) 2 P) (hD : MemLp
     funext ω
     rw [Finset.mul_sum]
     exact Finset.sum_congr rfl fun i _ => by ring
-  rw [e, integral_finsetSum _ fun i _ => (hD.integrable_mul (hX i)).const_mul (w i)]
+  have hi : ∀ i, Integrable (fun ω => w i * (D ω * X i ω)) P := fun i =>
+    (hD.integrable_mul (hX i)).const_mul (w i)
+  rw [e, integral_finsetSum _ fun i _ => hi i]
   exact Finset.sum_eq_zero fun i _ => by rw [integral_const_mul, hp i, mul_zero]
 
 /-- The product of a square-integrable kernel with a portfolio is integrable. -/
@@ -166,8 +168,9 @@ theorem IsExcessSDF.integral_mul_gross (hX : ∀ i, MemLp (X i) 2 P) (hRf : Rf �
     funext ω
     rw [hXR i ω]
     ring
-  rw [e, integral_add (hD.memLp.integrable_mul (hX i))
-    ((hD.memLp.integrable one_le_two).const_mul Rf), integral_const_mul, hD.prices i, hD.mean,
+  have h1 : Integrable (fun ω => D ω * X i ω) P := hD.memLp.integrable_mul (hX i)
+  have h2 : Integrable (fun ω => Rf * D ω) P := (hD.memLp.integrable one_le_two).const_mul Rf
+  rw [e, integral_add h1 h2, integral_const_mul, hD.prices i, hD.mean,
     zero_add, mul_one_div_cancel hRf]
 
 /-- **Conversely, the gross-return equations give a discount factor.** If `E[D] = 1 / Rf` and
@@ -188,7 +191,9 @@ theorem isExcessSDF_of_gross (hX : ∀ i, MemLp (X i) 2 P) (hRf : Rf ≠ 0)
       funext ω
       rw [hXR i ω]
       ring
-    rw [e, integral_sub (hD.integrable_mul hR) ((hD.integrable one_le_two).const_mul Rf),
+    have h1 : Integrable (fun ω => D ω * R i ω) P := hD.integrable_mul hR
+    have h2 : Integrable (fun ω => Rf * D ω) P := (hD.integrable one_le_two).const_mul Rf
+    rw [e, integral_sub h1 h2,
       integral_const_mul, hp i, hmean, mul_one_div_cancel hRf, sub_self]
 
 /-- **Pricing equation for a portfolio including the riskless asset.** A position worth `θ` in the
@@ -273,8 +278,10 @@ theorem integral_normalisedKernel_mul (hF : MemLp F 2 P) (hY : MemLp Y 2 P) :
     ring
   have e2 : ∫ ω, F ω * Y ω ∂P = ∫ ω, Y ω * F ω ∂P :=
     integral_congr_ae (Filter.Eventually.of_forall fun ω => mul_comm _ _)
-  rw [e, integral_sub ((hY.integrable one_le_two).const_mul _) (hF.integrable_mul hY),
-    integral_const_mul, e2, h]
+  have h1 : Integrable (fun ω => (1 + ∫ a, F a ∂P) * Y ω) P :=
+    (hY.integrable one_le_two).const_mul _
+  have h2 : Integrable (fun ω => F ω * Y ω) P := hF.integrable_mul hY
+  rw [e, integral_sub h1 h2, integral_const_mul, e2, h]
   simp only [Pi.mul_apply]
   ring
 
@@ -344,7 +351,10 @@ theorem pricingKernel_ae_eq_const_of_premia_zero (hX : ∀ i, MemLp (X i) 2 P)
     rw [integral_congr_ae h]
     simp
   filter_upwards [h] with ω hω
-  simp [pricingKernel, normalisedKernel, hint, hω]
+  have h0 : (∑ j, b j • X j) ω = 0 := hω
+  unfold pricingKernel normalisedKernel
+  rw [hint, h0]
+  ring
 
 /-! ### Least variance: the Hansen–Jagannathan kernel -/
 
@@ -362,14 +372,16 @@ theorem IsExcessSDF.variance_eq_add (hX : ∀ i, MemLp (X i) 2 P) (hRf : Rf ≠ 
   have hDi : Integrable D P := hD.memLp.integrable one_le_two
   have hKi : Integrable K P := hK.memLp.integrable one_le_two
   have hEmean : ∫ ω, (D - K) ω ∂P = 0 := by
-    show ∫ ω, (D ω - K ω) ∂P = 0
+    change ∫ ω, (D ω - K ω) ∂P = 0
     rw [integral_sub hDi hKi, hD.mean, hK.mean, sub_self]
   have hEp : ∀ i, ∫ ω, (D - K) ω * X i ω ∂P = 0 := fun i => by
     have e : (fun ω => (D - K) ω * X i ω) = fun ω => D ω * X i ω - K ω * X i ω := by
       funext ω
       simp only [Pi.sub_apply]
       ring
-    rw [e, integral_sub (hD.memLp.integrable_mul (hX i)) (hK.memLp.integrable_mul (hX i)),
+    have h1 : Integrable (fun ω => D ω * X i ω) P := hD.memLp.integrable_mul (hX i)
+    have h2 : Integrable (fun ω => K ω * X i ω) P := hK.memLp.integrable_mul (hX i)
+    rw [e, integral_sub h1 h2,
       hD.prices i, hK.prices i, sub_self]
   have hF_apply : ∀ ω, (∑ j, b j • X j) ω = ∑ j, b j * X j ω := fun ω => by
     simp [Finset.sum_apply]
@@ -394,7 +406,7 @@ theorem IsExcessSDF.variance_eq_add (hX : ∀ i, MemLp (X i) 2 P) (hRf : Rf ≠ 
     funext ω
     simp
   calc Var[D; P] = Var[K + (D - K); P] := by rw [hsum]
-    _ = Var[K; P] + Var[D - K; P] + 2 * cov[K, D - K; P] := variance_add hK.memLp hE
+    _ = Var[K; P] + 2 * cov[K, D - K; P] + Var[D - K; P] := variance_add hK.memLp hE
     _ = _ := by rw [hcov]; ring
 
 /-- **The least-variance signed discount factor is the traded kernel.** A signed discount factor
@@ -411,7 +423,7 @@ theorem IsExcessSDF.ae_eq_pricingKernel_of_variance_le (hX : ∀ i, MemLp (X i) 
     le_antisymm (by linarith) (variance_nonneg _ _)
   have hae := ae_eq_integral_of_variance_eq_zero hE hv0
   have hEmean : ∫ ω, (D - K) ω ∂P = 0 := by
-    show ∫ ω, (D ω - K ω) ∂P = 0
+    change ∫ ω, (D ω - K ω) ∂P = 0
     rw [integral_sub (hD.memLp.integrable one_le_two) (hK.memLp.integrable one_le_two),
       hD.mean, hK.mean, sub_self]
   filter_upwards [hae] with ω hω

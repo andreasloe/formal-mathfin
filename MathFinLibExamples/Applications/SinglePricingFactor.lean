@@ -5,7 +5,8 @@ Authors: Yang Ye
 -/
 module
 
-public import MathFinLib
+public import MathFinLib.Choice.Portfolio.CAPMEquilibrium
+public import MathFinLib.Choice.Portfolio.PricingFactor
 public import Mathlib.Probability.ProbabilityMassFunction.Constructions
 public import Mathlib.Probability.ProbabilityMassFunction.Integrals
 
@@ -53,21 +54,28 @@ open MeasureTheory ProbabilityTheory MathFinLib Matrix
 
 namespace MathFinLib.Examples.SinglePricingFactor
 
+/-- The uniform probability mass function on a finite nonempty type. -/
+noncomputable def unif (α : Type*) [Fintype α] [Nonempty α] : PMF α :=
+  PMF.ofFintype (fun _ => (Fintype.card α : ENNReal)⁻¹) (by
+    rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    exact ENNReal.mul_inv_cancel (Nat.cast_ne_zero.2 Fintype.card_ne_zero)
+      (ENNReal.natCast_ne_top _))
+
 /-- The expectation under the uniform law on a finite type is the average. -/
 theorem integral_uniform {α : Type*} [Fintype α] [Nonempty α] [MeasurableSpace α]
     [MeasurableSingletonClass α] (f : α → ℝ) :
-    ∫ a, f a ∂(PMF.uniformOfFintype α).toMeasure = (∑ a, f a) / Fintype.card α := by
+    ∫ a, f a ∂(unif α).toMeasure = (∑ a, f a) / Fintype.card α := by
   rw [PMF.integral_eq_sum, tsum_fintype, Finset.sum_div]
   refine Finset.sum_congr rfl fun a _ => ?_
-  have h : (PMF.uniformOfFintype α a).toReal = (Fintype.card α : ℝ)⁻¹ := by
-    simp [PMF.uniformOfFintype_apply, ENNReal.toReal_inv]
+  have h : (unif α a).toReal = (Fintype.card α : ℝ)⁻¹ := by
+    simp [unif, ENNReal.toReal_inv]
   rw [h, smul_eq_mul, div_eq_inv_mul]
 
 /-- Every point of a uniform finite space has positive mass. -/
 theorem uniform_singleton_ne_zero (α : Type*) [Fintype α] [Nonempty α] [MeasurableSpace α]
-    [MeasurableSingletonClass α] (a : α) : (PMF.uniformOfFintype α).toMeasure {a} ≠ 0 := by
+    [MeasurableSingletonClass α] (a : α) : (unif α).toMeasure {a} ≠ 0 := by
   rw [PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton a)]
-  simp [PMF.uniformOfFintype_apply]
+  simp [unif]
 
 /-- The sign `±1` of a Boolean. -/
 noncomputable def sgn (b : Bool) : ℝ := if b then 1 else -1
@@ -76,7 +84,7 @@ noncomputable def sgn (b : Bool) : ℝ := if b then 1 else -1
 abbrev Ω := Bool × Bool
 
 /-- The uniform law on `Bool × Bool`. -/
-noncomputable def P : Measure Ω := (PMF.uniformOfFintype Ω).toMeasure
+noncomputable def P : Measure Ω := (unif Ω).toMeasure
 
 instance : IsProbabilityMeasure P := by unfold P; infer_instance
 
@@ -180,7 +188,7 @@ theorem sml_fails :
 namespace Bernoulli
 
 /-- One asset paying `1` or `0` with equal probability. -/
-noncomputable def P : Measure Bool := (PMF.uniformOfFintype Bool).toMeasure
+noncomputable def P : Measure Bool := (unif Bool).toMeasure
 
 instance : IsProbabilityMeasure P := by unfold P; infer_instance
 
@@ -226,7 +234,7 @@ end Bernoulli
 namespace NegativeSDF
 
 /-- Three equally likely states. -/
-noncomputable def P : Measure (Fin 3) := (PMF.uniformOfFintype (Fin 3)).toMeasure
+noncomputable def P : Measure (Fin 3) := (unif (Fin 3)).toMeasure
 
 instance : IsProbabilityMeasure P := by unfold P; infer_instance
 

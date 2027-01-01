@@ -448,7 +448,7 @@ theorem rossPremia_eq_covariance {R : ι → Ω → ℝ} {Rf : ℝ}
     ∫ ω, R i ω ∂P - Rf = ∑ k, β i k * cov[F k, G; P] := by
   rw [hpr i, covariance_factorModel_right hF hR hG i]
 
-omit [Fintype ι] [IsProbabilityMeasure P] in
+omit [Fintype ι] in
 /-- **The multi-factor and the single-factor pricing equations are equivalent** for the premia
 `λ k = Cov(F k, G)`. The forward direction is `rossPremia_eq_covariance`; the reverse direction
 shows that once the factor premia of Ross's relation are the covariances with `G`, the single

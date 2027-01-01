@@ -2,20 +2,27 @@
 
 [DCF valuation](../README.md) · [Legal background](#four-legal-approaches-to-corporate-insolvency) · [Definitions](../Insolvency.lean) · [Debt coverage](../DebtCoverage.lean) · [Worked example](../../../../MathFinLibExamples/Applications/InsolvencyExample.lean)
 
-Die klassische Theorie des Discounted Cash Flow hat die Möglichkeit, dass
-Fremdkapitalgeber ihre Zinsen und Kapitalrückzahlungen erhalten, typischerweise
-vorausgesetzt. In der Realität beobachten wir aber, dass Zinsen gestundet werden
-müssen und es gar zum völligen Ausfall der Rückzahlung kommt. Man spricht von 
-bankruptcy, default und Insolvency. Diese Begriffe müssen sauber auseinander gehalten werden:
+In the classical DCF model considered here, we usually assume that lenders
+receive interest and principal in full when due. In practice, a firm may have
+to ask its lenders to defer an interest payment. Lenders may even lose the
+entire principal. To examine such cases, we distinguish three concepts.
 
-*Insolvenz* beschreibt ein Ereignis, das am Anfang einer (möglichen) bankruptcy steht. Es gibt
-mehrere mögliche solcher Ereignisse (z.B. Illiquidität, Überschuldung). 
-*Default* ist der Vorgang, der sich an eine Insolvenz anschließen kann. 
-*Bankruptcy* beschreibt den rechtlichen Vorgang eines default.
+Whether we regard a firm as *insolvent* depends on the criterion we use.
+We call such a criterion an *insolvency trigger*. We may, for instance,
+ask whether the firm is illiquid or whether it is over-indebted.
 
-Hier soll untersucht werden, welche Insolventrigger
-es gibt, wie sie in indem DCF Modell beschrieben werden können
-und in welchem Zusammenhang sie zueinander stehen. 
+A *payment default* occurs when the firm fails to pay an amount due
+under the loan agreement. A shortfall under the proposed
+refinancing policy need not result in a payment default. The firm may, for
+instance, obtain additional credit.
+
+*Bankruptcy* refers here to formal legal proceedings. Whether proceedings
+can be opened depends on the [applicable law](#four-legal-approaches-to-corporate-insolvency).
+A payment default need not precede them.
+
+We examine which insolvency triggers we can define in the DCF model and
+how they are related. The definitions require no assumptions about what lenders
+ultimately receive or whether proceedings begin.
 
 ## The order of events at a payment date
 
@@ -56,30 +63,52 @@ Ex post is a comparison under the proposed policy. One can perform it even
 when that policy leaves a shortfall. The comparison does not presume that
 creditors have actually been paid.
 
-In the [worked example](../../../../MathFinLibExamples/Applications/InsolvencyExample.lean#L31),
-$14+35<55$, whereas $70+14\geq55$ and $70\geq35$. Borrowing 41 would
-close the gap and leave positive equity. It would also violate the proposed
-debt ratio. We need no assumption about the availability of such a loan
-to conclude that neither test of over-indebtedness is met.
+Can a firm be illiquid without being over-indebted? In the
+[worked example](../../../../MathFinLibExamples/Applications/InsolvencyExample.lean#L31),
+a firm initially worth 100 borrows 50 for one period at 10%. When 55 falls
+due, the cash flow is 14 and the remaining business is worth 70. To maintain
+a debt ratio of 50%, the firm plans to borrow 35.
+
+The firm is short of 6 since $14+35<55$. Yet $70+14\geq55$ and $70\geq35$.
+Neither test of over-indebtedness is met. Borrowing 41 would close the gap
+and leave positive equity, but would exceed the target debt ratio. We need
+not assume that lenders would agree to advance 41.
 
 ## What does the contractual rate tell us?
 
-Suppose a positive loan is issued at par. Its price depends on what lenders
-will receive. If they receive the contractual amount in full almost surely,
-the payment is already known when the loan is made. The one-period pricing
-equation then gives
+**Application of the fundamental theorem of asset pricing (FTAP) to the lenders' claim.**
+At date $t$ lenders advance $D_t>0$ for one period at par. We denote by
+$R_{t+1}$ the amount they actually receive at maturity. The claim then
+expires, so its ex-payment value at $t+1$ is zero.
+
+In an arbitrage-free market that includes this traded claim, the
+[FTAP](../../FTAP/DalangMortonWillinger.lean#L142) gives an equivalent
+martingale measure $Q$ for discounted gains over the loan period.
+With a positive risk-free gross rate and integrable receipts under $Q$,
+the [one-period pricing equation](../DiscountedGains.lean#L91) for the
+lenders' claim is
 
 $$
-(1+r_{f,t})D_t=(1+c_t)D_t.
+(1+r_{f,t})D_t=E_t^Q[R_{t+1}].
 $$
 
-Since $D_t>0$, the contractual rate equals the risk-free rate almost surely.
-For a zero balance this argument says nothing about the rate.
+Now suppose lenders receive the contractual payment in full almost surely.
+Both $D_t$ and $c_t$ are known at $t$, although $c_t$ may differ across
+states at that date. Hence
 
-The [coupon result](../Insolvency.lean#L73) uses only one-period pricing of
-actual receipts. It shares the [pricing argument](../FirmIncomeTax.lean#L104)
-with the [interest calculation for tax shields](../TaxShield.lean#L87).
-The trigger results below do not require a process for actual receipts.
+$$
+E_t^Q[R_{t+1}]=E_t^Q[(1+c_t)D_t]=(1+c_t)D_t.
+$$
+
+Dividing by $D_t>0$ gives $c_t=r_{f,t}$ almost surely under $Q$ and,
+by equivalence, under $P$. A zero balance places no restriction on the rate.
+
+The Lean [coupon lemma](../Insolvency.lean#L73) takes the first equation
+as its hypothesis `hpar` and full payment as `hfull`. It uses the same
+[conditional expectation argument](../FirmIncomeTax.lean#L104) as
+[the debt interest theorem](../TaxShield.lean#L87), which derives the
+pricing equation from the martingale property of discounted gains.
+The trigger results below require no model of actual receipts.
 
 ## What happens without debt?
 

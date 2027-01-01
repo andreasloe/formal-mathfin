@@ -108,7 +108,7 @@ theorem pricingFactor_equivalence (hX : ∀ i, MemLp (X i) 2 P) (hRf : Rf ≠ 0)
 return `Z = ∑ k, w k • X k`: `E[X i] = Cov(X i, Z) * (E[Z] / Var Z)`. -/
 def IsSML (P : Measure Ω) (X : ι → Ω → ℝ) (w : ι → ℝ) : Prop :=
   ∀ i, ∫ ω, X i ω ∂P = cov[X i, ∑ k, w k • X k; P] *
-    (∫ ω, (∑ k, w k • X k) ω ∂P / Var[∑ k, w k • X k; P])
+    ((∫ ω, (∑ k, w k • X k) ω ∂P) / Var[∑ k, w k • X k; P])
 
 theorem sum_smul_smul (c : ℝ) (w : ι → ℝ) :
     (∑ j, (c • w) j • X j) = c • ∑ j, w j • X j := by
@@ -120,7 +120,7 @@ omit [IsProbabilityMeasure P] in
 pricing weights. -/
 theorem isSML_iff_isPricingWeights (w : ι → ℝ) :
     IsSML P X w ↔ IsPricingWeights P X
-      ((∫ ω, (∑ k, w k • X k) ω ∂P / Var[∑ k, w k • X k; P]) • w) := by
+      (((∫ ω, (∑ k, w k • X k) ω ∂P) / Var[∑ k, w k • X k; P]) • w) := by
   rw [isPricingWeights_smul_iff]
   exact forall_congr' fun i => by rw [mul_comm]
 
@@ -170,7 +170,7 @@ theorem isSML_iff_exists_smul (hX : ∀ i, MemLp (X i) 2 P) {b : ι → ℝ}
   have hG : MemLp (∑ j, b j • X j) 2 P := memLp_finsetSum' _ fun j _ => (hX j).const_smul (b j)
   constructor
   · intro hS
-    set c0 := ∫ ω, (∑ k, w k • X k) ω ∂P / Var[∑ k, w k • X k; P] with hc0
+    set c0 := (∫ ω, (∑ k, w k • X k) ω ∂P) / Var[∑ k, w k • X k; P] with hc0
     have hc0ne : c0 ≠ 0 := by
       intro h0
       obtain ⟨i, hi⟩ := hμ
@@ -237,8 +237,9 @@ theorem not_exists_smul_of_premia_zero (hX : ∀ i, MemLp (X i) 2 P) {b : ι →
     filter_upwards [hae, hG0] with ω h1 h2
     rw [h1]
     simp [Pi.smul_apply, h2]
-  have := covariance_congr_ae' hZ hZ (memLp_zero) (memLp_zero) hZ0 hZ0
-  rw [covariance_self hZ.aemeasurable, covariance_self aemeasurable_zero, variance_zero] at this
+  have := covariance_congr_ae' hZ hZ MemLp.zero MemLp.zero hZ0 hZ0
+  rw [covariance_self hZ.aemeasurable, covariance_eq_sub MemLp.zero MemLp.zero] at this
+  simp at this
   linarith
 
 /-- **First equivalence, with the reference portfolio.** If some premium is nonzero, the conditions
@@ -297,10 +298,10 @@ theorem exists_pos_isExcessSDF_of_excessArbitrageFree (hRf : 0 < Rf)
     ∃ D, IsExcessSDF P X Rf D ∧ ∀ ω, 0 < D ω := by
   set Y := excessVector X with hY
   have hYint : Integrable Y P := by
-    have e : Y = fun ω => ∑ i, X i ω • EuclideanSpace.single i (1 : ℝ) := by
+    have e : Y = fun ω => ∑ i, X i ω • EuclideanSpace.basisFun ι ℝ i := by
       funext ω
-      ext j
-      simp [hY, excessVector, EuclideanSpace.single_apply]
+      have := (EuclideanSpace.basisFun ι ℝ).sum_repr (Y ω)
+      simpa [EuclideanSpace.basisFun_repr, hY, excessVector] using this.symm
     rw [e]
     exact integrable_finsetSum _ fun i _ => ((hX i).integrable one_le_two).smul_const _
   obtain ⟨θ₀, hθ₀⟩ :=
@@ -355,7 +356,7 @@ theorem noArbitrage_equivalence (hRf : 0 < Rf) (hX : ∀ i, MemLp (X i) 2 P)
       ∃ Q, OnePeriodVector.IsCentringMeasure P (excessVector X) Q,
       ∃ D, IsExcessSDF P X Rf D ∧ ∀ᵐ ω ∂P, 0 < D ω] := by
   have hYm : Measurable (excessVector X) :=
-    (EuclideanSpace.measurableEquiv ι).symm.measurable.comp (measurable_pi_lambda _ hXm)
+    (PiLp.continuous_toLp 2 (fun _ : ι => ℝ)).measurable.comp (measurable_pi_lambda _ hXm)
   tfae_have 1 ↔ 2 := by
     rw [← noArbitrage_excessVector_iff]
     exact OnePeriodVector.ftap_one_period_vector P _ hYm
@@ -432,7 +433,7 @@ theorem excessArbitrageFree_iff_pricingKernel_pos_of_complete (hRf : 0 < Rf)
     have : H ω = 0 := h2
     rwa [this, add_zero] at h1
   · intro h
-    refine ⟨0, memLp_zero, integral_zero _ _, fun i => by simp, ?_⟩
+    refine ⟨0, MemLp.zero, integral_zero _ _, fun i => by simp, ?_⟩
     filter_upwards [h] with ω hω
     simpa using hω
 

@@ -248,3 +248,39 @@ Status: written, NOT yet compiled at the time of this entry; first narrow CI run
   and cross-check the remaining portfolio docstrings (see §14). Then full build,
   lint, ledger sweep, Values Review and German report (C/D).
 - No new CI, no PR, no issue. Final build and ledger remain pending.
+
+## 18. B2b — generated exhaustive audit and host-side integration gates
+- Used the maintainer's GitHub ZIP for B2a (`59dc14b840c83d506f753108f32b54e6a991252f`).
+  Verified the ZIP commit marker and all 2704 file blob hashes against the Git tree.
+- Ran `python3 -m tools.verify.axiom_audit_gen --write` and `--check` successfully.
+  The actual generated diff adds exactly the five benchmark-cited theorems
+  (2925 MathFinLib constants + 30 upstream constants = 2955 guards).
+  Generated audit blob: `17d4b9e8011ae6bc1b7fa89d2fe6b36d7a702894`.
+  This is a generation/freshness check, not a Lean axiom-dependency result.
+- `python3 -m tools.formalization_yaml --check` passed on the full input tree.
+- Host-side source ratchet and doc-standard checks initially found a duplicate References
+  section in CAPMEquilibrium, one long PricingFactor line, and missing FollmerSchied in
+  PricingFactorEquivalence's References. Fixed those three docstring issues only,
+  additionally making the nonzero-premium hypothesis explicit in CAPMEquilibrium's
+  reference-portfolio sentence. No theorem statements or proofs were changed.
+  `python3 -m tools.verify.ratchet check` (source metrics, not Lean declaration index),
+  `python3 -m tools.verify.doc_standard`, both generator freshness checks all pass.
+- Ran 26 parameterless test functions directly from `tests/test_values.py`,
+  `tests/test_formalization_yaml.py` and `tests/test_generated_claims.py` using Python
+  3.12 (pytest is not installed here). All 26 passed on the updated tree. The two
+  Values Review cadence/backlog checks were explicitly excluded until C3; this is not
+  a complete pytest suite. Blueprint spine audit coverage passes (868 tags).
+- Ran `python3 -m tools.verify.ledger status --strict` on the updated tree:
+  **1620 fresh, 57 stale, 6 missing**, exit 1, as expected before verification.
+  All six missing rows correspond to `mf-single-pricing-factor` and the five new
+  benchmark entries from §16. The verification ledger itself was not changed;
+  63 entries currently require verification in C2 (`scope=stale`).
+  Recalculate status after E and any final edits; receipts must come from the checker.
+- B2 remaining **B2c**: CI run 53172690551 on `369eb1ebb` was still running when
+  checked. When it finishes, read the result, obtain `blueprint-nodes` from that
+  specific run, and regenerate `docs/blueprint_nodes.json` + marked graph/table in
+  `docs/blueprint.md` with the repository renderer. The blueprint tags have not
+  changed since that run. Recheck source ratchet after the regenerated graph.
+  This environment can run the Python tools but still has no Lean or lake.
+- Next: B2c (dependent on CI); E (introduce D explicitly as pricing weight and
+  remaining doc cross-checks), then C1/C2/C3 and D as in §17. No new CI, no PR, no issue.

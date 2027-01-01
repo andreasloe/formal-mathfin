@@ -77,6 +77,8 @@ due to Roll.
 * [S. A. Ross, *The arbitrage theory of capital asset pricing*][Ross1976]
 * [L. P. Hansen and R. Jagannathan, *Implications of security market data for models of dynamic
   economies*][HansenJagannathan1991]
+* [H. Föllmer and A. Schied, *Stochastic Finance: An Introduction in Discrete Time*][FollmerSchied],
+  §1.2 (one-period FTAP).
 
 ## Tags
 

@@ -27,7 +27,7 @@ pick up `sorryAx` (a `sorry`) or a non-standard axiom without breaking
 
 The curated, storied audit is MathFinLib/AxiomAudit.lean (headliners + dated
 narrative); THIS file is its machine-written closure over the benchmark
-corpus (2920 MathFinLib constants, 30 upstream). Citations
+corpus (2925 MathFinLib constants, 30 upstream). Citations
 are resolved by declaration (tools/verify/mathfinlib_index.py), so a name cited
 unqualified under `open`, by dot notation on a hypothesis, or declared
 outside the MathFinLib namespace is pinned like any other. Statement-position
@@ -6841,6 +6841,10 @@ namespace MathFinLib.AxiomAuditGen
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.eventually_completelyMixable_of_absolutelyContinuous
 
+/-- info: 'MathFinLib.excessArbitrageFree_iff_exists_pos_kernel_add' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.excessArbitrageFree_iff_exists_pos_kernel_add
+
 /-- info: 'MathFinLib.exchangeOption_numeraire_price' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.exchangeOption_numeraire_price
@@ -7184,6 +7188,10 @@ namespace MathFinLib.AxiomAuditGen
 /-- info: 'MathFinLib.exists_isPredictableTime_section' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.exists_isPredictableTime_section
+
+/-- info: 'MathFinLib.exists_isSML_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.exists_isSML_iff
 
 /-- info: 'MathFinLib.exists_isSelfFinancingPortfolio_of_integrable' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
@@ -8981,6 +8989,10 @@ namespace MathFinLib.AxiomAuditGen
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.isRiskParity_two_iff
 
+/-- info: 'MathFinLib.isSML_iff_exists_smul_normalisedKernel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.isSML_iff_exists_smul_normalisedKernel
+
 /-- info: 'MathFinLib.isSellerPriceProcess_sigmaMartingaleLaws_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.isSellerPriceProcess_sigmaMartingaleLaws_iff
@@ -9841,6 +9853,10 @@ namespace MathFinLib.AxiomAuditGen
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.noArbitrage_and_isCompleteMarket_iff_existsUnique_trim_isEMM
 
+/-- info: 'MathFinLib.noArbitrage_equivalence' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.noArbitrage_equivalence
+
 /-- info: 'MathFinLib.noArbitrage_horizonSpot_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.noArbitrage_horizonSpot_iff
@@ -10156,6 +10172,10 @@ namespace MathFinLib.AxiomAuditGen
 /-- info: 'MathFinLib.pricedReturn_le_of_kkt' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.pricedReturn_le_of_kkt
+
+/-- info: 'MathFinLib.pricingFactor_equivalence' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.pricingFactor_equivalence
 
 /-- info: 'MathFinLib.primalUtilityValue' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in

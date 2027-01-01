@@ -68,8 +68,9 @@ arbitrage pricing theory of Ross or on the CAPM equilibrium; both consume it.
   line and no proportionality to the factor (which is `0`) is claimed.
   *Second equivalence* (`noArbitrage_equivalence`,
   `excessArbitrageFree_iff_exists_pos_isExcessSDF`): no arbitrage in the sense of the library's
-  one-period FTAP is equivalent to an equivalent centring measure and to a strictly positive square-integrable SDF. All square-integrable SDFs
-  are `K + H` with `K` the unique kernel in the traded span and `H` orthogonal to constants and
+  one-period FTAP is equivalent to an equivalent centring measure and to a strictly positive
+  square-integrable SDF. All square-integrable SDFs are `K + H` with `K` the unique kernel in the
+  traded span and `H` orthogonal to constants and
   traded payoffs (`isExcessSDF_iff_exists_orthogonal`).
 * **Pricing factor versus no arbitrage.** The first equivalence is about a signed pricing
   kernel; it is strictly weaker than the second. Arbitrage freedom implies a pricing factor

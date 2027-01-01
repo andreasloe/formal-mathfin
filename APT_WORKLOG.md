@@ -1,0 +1,119 @@
+# APT_WORKLOG — single pricing factor (branch `feat/apt-single-pricing-factor`)
+
+Persistent hand-over file. A new agent must be able to continue from this file and the repository
+alone. Read it first on every resumption. Update it after every significant step and BEFORE starting
+long CI runs. Do not delete it until development is finished and retention is settled.
+Owner: @andreasloe (German-speaking; final report in German). Fork: `andreasloe/formal-mathfin`
+(upstream `formal-applied-math/mathfinlib`). **No upstream PR or issue yet.** No local Lean: compile
+only via `gh workflow run lean-build.yml -R andreasloe/formal-mathfin --ref feat/apt-single-pricing-factor -f targets="Mod1 Mod2"`
+(narrow targets 2–3 min; targets containing `MathFinLib`/`AxiomAudit` = full build ≈ 45 min; a new
+dispatch on the same ref cancels the running one; `build.yml` is disabled on the fork).
+
+## 1. Goal
+General theorem, no factor model / preferences / equilibrium: for square-integrable excess payoffs
+`X_i` without arbitrage there is `F = ∑ b_j X_j` with `E[X_i] = Cov(X_i, F)`. Ross's APT stays as is.
+CAPM's specialty is NOT existence of one pricing factor but its identification with a multiple of the
+market excess return (tangency of the market portfolio, from equilibrium).
+
+## 2. Specification still to do (verbatim summary of the latest user instruction)
+0. Keep this file; commit+push with code.
+1. Add `Roll1977` to `docs/references.bib` (DONE in this commit). Cite it in `PricingFactor.lean`,
+   the CAPM modules and `ISSUE_DRAFT.md`. Roll: equivalence of linear beta-return relation and
+   mean-variance efficiency of the reference portfolio; testability problems. Do NOT attribute our
+   general existence theorem to Roll. Make clear: existence of a linear beta relation is no specific
+   implication of CAPM; CAPM's content = identification of a pricing portfolio with the market portfolio.
+2. Converse / SDF: `R_f>0`, `X_i=R_i-R_f`, square-integrable `G` with `E[X_i]=Cov(X_i,G)`. Define
+   `m = 1 + E[G] - G`. Show `E[m]=1`, `E[m X_i]=0`, `E[m R_i]=R_f`. Lib SDF `D = m/R_f`:
+   `E[D]=1/R_f`, `E[D R_i]=1`. Pricing equation for arbitrary traded portfolios incl. riskless asset.
+   Converse: square-integrable signed SDF `D` with normalisation and price equations gives the
+   covariance equation, e.g. `G = -R_f * D`. Use `exists_pricingFactor` to get one in the span of traded
+   excess returns. Bundle as an iff. Distinguish general probability space statement from the extra
+   hypotheses of existing `Market` definitions.
+3. SML for arbitrary traded reference portfolio `Z` (excess return, `Var Z>0`): if
+   `E[X_i] = Cov(X_i,Z) E[Z]/Var Z` then `G = Z E[Z]/Var Z` is a pricing factor. Relation between `Z`
+   and the normalised a.s.-unique factor. Mixing the reference with the riskless asset and nonzero
+   scaling of the excess return leave the beta relation unchanged. Treat zero risk premia separately;
+   no proportionality claim when all premia are zero.
+4. Separate: A no-arbitrage (existing MathFinLib); B `ZeroVarianceZeroPremium`; C existence of
+   covariance pricing factor (`IsPricingWeights`); D existence of normalised square-integrable signed
+   SDF. Show A⇒B, B⇔C, C⇔D. Converses to A false in general; strictly positive SDF gives A (use
+   existing pricing-measure and centring-measure results). Use the two counterexamples in
+   `MathFinLibExamples/Applications/SinglePricingFactor.lean`. Distinguish existence of SOME strictly
+   positive SDF from positivity of THE unique SDF in the traded payoff space (may be negative even
+   when arbitrage-free).
+5. Coherence: use `PricingFactor`, `MarketPricingFactor`, `StochasticDiscountFactor`,
+   `MarketSharpeFrontier`, `MarketSDF`, `Market.IsSignedSDF`,
+   `Market.IsSignedSDF.isCentringMeasure_withDensity`, `exists_hansenJagannathanFrontier`. FIX the
+   docstring of `MarketPricingFactor.lean` that says pricing weights do not yield a signed SDF (false
+   under suitable normalisation + integrability). Check whether `exists_isPricingWeights_of_signedSDF`
+   follows from the new iff and then needs no nonzero-risk-premium hypothesis. Relate uniqueness of the
+   normalised factor to the variance-minimal signed SDF of Hansen–Jagannathan. No parallel definitions.
+6. Update `ISSUE_DRAFT.md`, module docs, Blueprint, AxiomAudit, benchmarks, coverage, ledger (per
+   `AGENTS.md`/`CLAUDE.md`, incl. `Authors:` rule for new files). On the final commit run: Lean build,
+   lint, axiom check, ledger sweep, values review (>=3 read-only review agents, 8 lenses, ranked
+   backlog, `docs/values-review.md`). Distinguish earlier-commit, module-level and final-commit
+   verification. Document in this file any check that cannot be run. Final German report in the repo
+   (e.g. section 9 below). No PR.
+
+## 3. Already implemented (Lean, all compiled in CI)
+- `NoArbitrageDuality.lean`: neutral `exists_eq_sum_smul_of_forall_dotProduct_eq_zero`,
+  `exists_mulVec_eq_of_forall_mulVec_eq_zero`, public `ExactFactorNoArbitrage`,
+  `exists_coeffs_of_exactFactorNoArbitrage` (shared foundation of Ross and the general theorem).
+- `PricingFactor.lean`: `ExcessArbitrageFree`, `ZeroVarianceZeroPremium`, `IsPricingWeights`,
+  `exists_isPricingWeights_iff`, `exists_covariance_pricing_iff`, `exists_pricingFactor`,
+  `exists_pricingFactor_grossReturns`, a.s. uniqueness (`pricingFactor_ae_eq`), Ross bridge
+  (`rossPremia_eq_covariance`, `rossPremia_iff_covariance`, `exists_ne_premia_of_dependent_loadings`),
+  tangency bridges.
+- `ArbitragePricingTheory.lean`: Ross preserved; `exists_rossPremia_of_excessArbitrageFree`.
+- `TangentPortfolio.lean`: `mulVec_smul_eq_of_isTangentPortfolioN`, `isTangentPortfolioN_of_mulVec_eq`.
+- `CAPMEquilibrium.lean`: `MarketFactor` section (`isPricingWeights_smul_iff`,
+  `capm_pricingFactor_of_market_clearing`, `exists_marketFactor_iff_tangency`,
+  `exists_smul_isPricingWeights_iff_isTangentPortfolioN`).
+- `MarketPricingFactor.lean`: `IsPricingMeasure.measure_eq_zero_iff`, `.excessArbitrageFree`
+  (no L² density), `.exists_isPricingWeights`, `exists_isPricingWeights_of_signedSDF` (HJ bridge,
+  currently needs a nonzero premium hypothesis).
+- Example `MathFinLibExamples/Applications/SinglePricingFactor.lean` (Z1/Z2, SML fails, Bernoulli
+  arbitrage, negative-SDF example; independence of Z1,Z2 not formalised, only product structure).
+- Integration done at `b2657f57f`: benchmark `mf-single-pricing-factor`, Blueprint
+  `thm:single-pricing-factor`, coverage, AxiomAuditGen, README counts.
+
+## 4. Architecture decisions
+- `PricingFactor.lean` is a standalone foundation (no APT, no CAPM equilibrium).
+- Ross and the general theorem share the neutral duality lemma, not an artificial
+  `ExactFactorNoArbitrage` instance with zero prices.
+- Existing public names kept; no import cycles (`CAPMEquilibrium` imports `PricingFactor`).
+- Pricing measure ⇒ no-arbitrage needs only mutual absolute continuity on `𝓕 T`.
+
+## 5. Verification status (exact SHAs)
+| Commit | What | Status |
+|---|---|---|
+| `b2657f57f` | full build `MathFinLib MathFinLib.AxiomAudit MathFinLib.Blueprint` + example, run 53140951696 | SUCCESS, 13282 jobs, no errors/warnings in project modules (only upstream BrownianMotion `sorry`) |
+| `43ba21ddd` | narrow build, run 53139583683 | success (modules + example, before rename/umbrella import) |
+| older | run 53124278689, lint 53124665674 | success on early single-factor section only |
+- NOT yet run on any commit: `lint`, ledger sweep, values review. Ledger row for
+  `mf-single-pricing-factor` missing (`tests/test_ledger.py::test_every_benchmark_entry_has_a_ledger_row`
+  fails); 39 other entries STALE. Never fabricate receipts.
+- 19 python tests fail in this sandbox independent of the branch (`test_catedra_deliver`,
+  `test_solver_land`, ...), environment related.
+
+## 6. Running CI
+(none yet; record run IDs/links here before starting)
+
+## 7. Known errors / pending corrections
+- `MarketPricingFactor.lean` docstring wrongly says pricing weights don't give a signed SDF (task 5).
+- `exists_isPricingWeights_of_signedSDF` still assumes a nonzero premium (task 5).
+- Coverage/benchmark text of `mf-apt-pricing` may still say `ExactFactorNoArbitrage` lives in
+  `ArbitragePricingTheory.lean` (now `NoArbitrageDuality.lean`).
+
+## 8. Next steps (priority)
+1. Commit this file + Roll1977 (push).
+2. Roll citations in `PricingFactor.lean`, `CAPMEquilibrium.lean`, `CAPM.lean`, `ISSUE_DRAFT.md`.
+3. New Lean section (PricingFactor or new `PricingFactorSDF.lean`): `m = 1 + E[G] - G`, iff with SDF.
+4. SML-with-reference-portfolio lemmas; zero-premia case.
+5. A⇒B, B⇔C⇔D chain + examples for failed converses.
+6. HJ coherence; fix docstring; simplify `exists_isPricingWeights_of_signedSDF`.
+7. Integration (blueprint, audit, benchmarks, coverage, ledger), full build, lint, sweep, values review.
+8. German final report (section 9).
+
+## 9. Final report (German)
+(not yet written)

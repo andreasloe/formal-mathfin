@@ -5296,9 +5296,9 @@ One `full` entry in `benchmarks/portfolio_and_performance.json`.
   the exception — there the premia are unique). The factor-model identification takes the tangency
   condition as a hypothesis; `capm_of_market_clearing` derives it from market clearing.
 
-### Single pricing factor from no arbitrage
+### Single pricing factor, security market line and no-arbitrage equivalences
 
-One `full` entry in `benchmarks/portfolio_and_performance.json`.
+Six `full` entries in `benchmarks/portfolio_and_performance.json`.
 
 - **`mf-single-pricing-factor`** (MathFinLib/Choice/Portfolio/PricingFactor.lean,
   MarketPricingFactor.lean): without a factor model, preferences or equilibrium, a finite market of
@@ -5318,6 +5318,50 @@ One `full` entry in `benchmarks/portfolio_and_performance.json`.
   portfolio violating the security market line. The duality step is the neutral
   `exists_eq_sum_smul_of_forall_dotProduct_eq_zero` in `NoArbitrageDuality.lean`, which also serves
   `ExactFactorNoArbitrage` (now stated there, not in `ArbitragePricingTheory.lean`).
+
+The five further entries use `MathFinLib/Choice/Portfolio/PricingFactorEquivalence.lean`
+and its underlying signed-SDF module `PricingFactorSDF.lean`. They distinguish two equivalences:
+
+- **`mf-pricing-factor-equivalence`** (`pricingFactor_equivalence`): for finitely many
+  square-integrable excess payoffs and `Rf ≠ 0`, zero variance implies zero premium for all
+  traded excess payoffs iff a traded covariance pricing factor exists iff a square-integrable
+  signed discount factor `D` exists. It assigns a price `E[D Y]` to a traded future payoff
+  `Y`. It prices the gross returns at one: `E[D] = 1/Rf`, `E[D Xᵢ] = 0`, hence
+  `E[D Rᵢ] = 1`. Its sign is unrestricted.
+- **`mf-pricing-factor-security-market-line`** (`exists_isSML_iff`): if at least one premium
+  is nonzero, the zero-variance zero-premium condition is equivalent to existence of a traded
+  reference portfolio whose excess payoff has positive variance and for which the security
+  market line holds for every asset. Neither a return factor model nor equilibrium is assumed.
+- **`mf-sml-reference-price-portfolio`** (`isSML_iff_exists_smul_normalisedKernel`):
+  given traded pricing factor `G` and at least one nonzero premium, a traded reference excess
+  payoff satisfies the security market line iff it equals `c * (1 + E[G] - m)` almost surely
+  for some nonzero scalar `c`, where `m = 1 + E[G] - G`. It is a combination of the
+  normalised traded pricing kernel and the riskless unit payoff. CAPM adds the identification
+  of the market portfolio as such a reference portfolio. Roll (1977) is background for the
+  identification and testability issue, not the source of the existence equivalence.
+- **`mf-pricing-factor-ftap-equivalence`** (`noArbitrage_equivalence`): for finitely many
+  measurable square-integrable excess payoffs and `Rf > 0`, no arbitrage, existence of an
+  equivalent centring measure and existence of a square-integrable almost surely strictly
+  positive discount factor are equivalent. The proof uses the existing vector FTAP and its
+  bounded density construction; it does not reprove the FTAP.
+- **`mf-pricing-factor-positive-kernel-extension`**
+  (`excessArbitrageFree_iff_exists_pos_kernel_add`): given pricing weights and `Rf > 0`,
+  absence of arbitrage is equivalent to the existence of an `L²` correction `H` of mean zero
+  and orthogonal to every traded excess payoff for which `K + H > 0` almost surely, where
+  `K = m/Rf` is the traded discount factor. Companion module results identify this as the
+  general form of signed discount factors (`isExcessSDF_iff_exists_orthogonal`), establish
+  the variance decomposition (`IsExcessSDF.variance_eq_add`), and reduce the condition to
+  positivity of `K` when the traded payoffs and constants span `L²` in the sense formalised
+  by `excessArbitrageFree_iff_pricingKernel_pos_of_complete`.
+
+With zero premia the formal security market line holds for every traded reference portfolio;
+the usual beta interpretation requires positive variance, and the line then does not identify
+a particular portfolio. The worked example `Bernoulli` in `MathFinLibExamples/Applications/SinglePricingFactor.lean`
+shows that a signed
+SDF and a security market line with positive reference variance do not exclude arbitrage.
+Its section `NegativeSDF` supplies an explicit strictly positive SDF in a market in
+which the traded kernel is negative in one state. Thus even in an arbitrage-free market the
+variance-minimal traded kernel need not be positive.
 
 ### Implied correlation and dispersion (2026-11-26)
 

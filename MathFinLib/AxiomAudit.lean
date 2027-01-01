@@ -5079,6 +5079,51 @@ depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.excessArbitrageFree_iff_exists_pos_kernel_add
 
+/-- info: 'MathFinLib.exists_eq_sum_smul_of_forall_dotProduct_eq_zero' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.exists_eq_sum_smul_of_forall_dotProduct_eq_zero
+
+/-- info: 'MathFinLib.exists_isPricingWeights_iff' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.exists_isPricingWeights_iff
+
+/-- info: 'MathFinLib.pricingFactor_ae_eq' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.pricingFactor_ae_eq
+
+/-- info: 'MathFinLib.IsExcessSDF.variance_eq_add' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.IsExcessSDF.variance_eq_add
+
+/-- info: 'MathFinLib.isExcessSDF_iff_exists_orthogonal' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.isExcessSDF_iff_exists_orthogonal
+
+/-- info: 'MathFinLib.excessArbitrageFree_iff_pricingKernel_pos_of_complete' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.excessArbitrageFree_iff_pricingKernel_pos_of_complete
+
+/-- info: 'MathFinLib.Market.exists_isPricingWeights_of_signedSDF' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.Market.exists_isPricingWeights_of_signedSDF
+
+/-- info: 'MathFinLib.Market.IsSignedSDF.ae_eq_pricingKernel_of_minimal' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.Market.IsSignedSDF.ae_eq_pricingKernel_of_minimal
+
+/-- info: 'MathFinLib.Market.IsSignedSDF.excessArbitrageFree_of_pos' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.Market.IsSignedSDF.excessArbitrageFree_of_pos
+
 /-- info: 'MathFinLib.Market.IsPricingMeasure.exists_deriv_eq_mul_sdf_of_stationary' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.Market.IsPricingMeasure.exists_deriv_eq_mul_sdf_of_stationary

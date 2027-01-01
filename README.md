@@ -12,8 +12,8 @@ hypothesis is stated and every step is checked by Lean's kernel. It covers stoch
 no-arbitrage theory, derivative pricing, fixed income, portfolio choice, risk measures and
 actuarial mathematics.
 
-The [corpus](docs/glossary.md#corpus) records 1678 results in [`benchmarks/`](benchmarks), each
-with a Lean statement, proof and literature references. Of these, 1640 are proved in
+The [corpus](docs/glossary.md#corpus) records 1683 results in [`benchmarks/`](benchmarks), each
+with a Lean statement, proof and literature references. Of these, 1645 are proved in
 full, 19 restate a lemma from Mathlib or BrownianMotion, and 19 are
 [reduced cores](docs/glossary.md#status) that prove less than the result they are named after,
 and say so. The library contains no `sorry`, and a build-time audit checks that every library
@@ -68,6 +68,11 @@ the Lean statements of selected results below and describes the scope of each.
   Brownian motions with an invertible loading matrix, every square-integrable claim on the
   information of those Brownian motions is replicated, and the holdings are unique. A claim that
   is only integrable is replicated by holdings whose value is a martingale, and these are unique.
+- **Portfolio pricing.** For finitely many square-integrable excess payoffs, absence of
+  arbitrage implies that a single traded covariance pricing factor suffices. A signed discount
+  factor and (when at least one risk premium is nonzero) a security market line are equivalent
+  to the weaker zero-variance zero-premium condition. A strictly positive discount factor characterises no
+  arbitrage; the CAPM separately identifies the market portfolio as the reference portfolio.
 - **Black–Scholes.** The PDE from Feynman–Kac and a unique pricing law on terminal information.
   For positive spot, strike, volatility and maturity, all pricing measures give the canonical
   call and put values. The call price equals the terminal superreplication cost for holdings

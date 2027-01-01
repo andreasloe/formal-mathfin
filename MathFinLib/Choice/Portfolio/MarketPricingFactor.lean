@@ -117,7 +117,7 @@ theorem IsPricingMeasure.excessArbitrageFree [Fintype ι] [Nonempty Ω]
   have hgr' : ∀ i, Integrable (fun ω => M.asset i T ω / c i - f T / f 0) Q := fun i =>
     ((hasInt i).div_const (c i)).sub (integrable_const _)
   have hYint : Integrable Y Q :=
-    integrable_finset_sum _ fun i _ => (hgr' i).const_mul (w i)
+    integrable_finsetSum _ fun i _ => (hgr' i).const_mul (w i)
   have hYmean : ∫ ω, Y ω ∂Q = 0 := by
     rw [hY, integral_finsetSum _ fun i _ => (hgr' i).const_mul (w i)]
     refine Finset.sum_eq_zero fun i _ => ?_
@@ -125,7 +125,6 @@ theorem IsPricingMeasure.excessArbitrageFree [Fintype ι] [Nonempty Ω]
     simp only [hgrEq, integral_div] at h
     rw [integral_const_mul, integral_sub ((hasInt i).div_const (c i)) (integrable_const _),
       integral_div, integral_const, probReal_univ, one_smul]
-    simp only [integral_div] at h
     rw [h, sub_self, mul_zero]
   have hmeas : Measurable[M.𝓕 T] Y := by
     refine Finset.measurable_sum _ fun i _ => ?_

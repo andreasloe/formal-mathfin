@@ -478,12 +478,13 @@ theorem variance_pricingFactor_pos {X : ι → Ω → ℝ} (hX : ∀ i, MemLp (X
   have h0 : b ⬝ᵥ ((Matrix.of fun i j ↦ cov[X i, X j; P]) *ᵥ b) = 0 := by
     rw [dotProduct_mulVec_covariance_eq_variance b X hX]
     exact h.symm
-  have hz := ((posSemidef_covariance X hX).dotProduct_mulVec_zero_iff b).1
+  have hz := ((posSemidef_covariance X hX).dotProduct_mulVec_zero_iff (x := b)).1
     (by rw [star_trivial]; exact h0)
   apply hi
   rw [hb i, ← mulVec_covariance_eq_covariance X hX b i, hz]
   simp
 
+omit [Fintype ι] [IsProbabilityMeasure P] in
 /-- **The single-factor pricing relation** `E[R i] = Rf + λ β i` with `λ = Var(F)` and
 `β i = Cov(R i, F) / Var(F)`, from the covariance form `E[R i] - Rf = Cov(R i, F)` of a pricing
 factor `F` of nonzero variance. -/
@@ -516,6 +517,7 @@ theorem pricingFactor_eq_const_add_factorCombination {κ : Type*} [Fintype κ]
   congr 1
   exact Finset.sum_congr rfl fun k _ => by rw [Finset.sum_mul]
 
+omit [Fintype ι] in
 /-- **Ross's factor premia are covariances with the pricing factor.** In the exact factor model
 `R i = a i + ∑ k, β i k * F k`, any `G` that prices every asset in covariance form,
 `E[R i] - Rf = Cov(R i, G)` (for instance the portfolio factor of

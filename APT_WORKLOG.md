@@ -175,3 +175,5 @@ Status: written, NOT yet compiled at the time of this entry; first narrow CI run
 - Still open: B (integration), C (final verification), D (German report), E (doc cross-checks).
 
 - Run 53160234336 (example target, ~45 min since it imports MathFinLib): 1 error, the TFAE .out call in sml_and_sdf_without_noArbitrage; replaced by exists_isExcessSDF_iff (commit follows). Rerun: run id recorded below.
+
+- Run 53165322877 (example target, module-level, NOT the full final verification): SUCCESS. Package A DONE. Next: B (integration), C, D, E.

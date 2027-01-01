@@ -207,16 +207,16 @@ weights, then `m` equals `pricingKernel` of the pricing factor `∑ j, b j • (
 almost surely. -/
 theorem IsSignedSDF.ae_eq_pricingKernel_of_minimal [Fintype ι] [Finite Ω]
     [MeasurableSingletonClass Ω] [IsProbabilityMeasure M.P] {rf : ℝ} {m : Ω → ℝ}
-    (hm : M.IsSignedSDF T rf m) (hrf : rf ≠ 0)
+    (hm : M.IsSignedSDF T rf m)
     (hmin : ∀ k, M.IsSignedSDF T rf k → Var[m; M.P] ≤ Var[k; M.P]) {b : ι → ℝ}
     (hb : IsPricingWeights M.P (fun i ω => M.grossReturn i T ω - rf) b) :
     m =ᵐ[M.P] pricingKernel M.P rf (∑ j, b j • fun ω => M.grossReturn j T ω - rf) := by
   have hX : ∀ i, MemLp (fun ω => M.grossReturn i T ω - rf) 2 M.P := fun _ => MemLp.of_discrete
-  have hK := isExcessSDF_pricingKernel hX hrf hb
+  have hK := isExcessSDF_pricingKernel (Rf := rf) hX hb
   have hKs : M.IsSignedSDF T rf
       (pricingKernel M.P rf (∑ j, b j • fun ω => M.grossReturn j T ω - rf)) :=
     ⟨hm.initial_quote, hK.mean, hK.prices⟩
-  exact hm.isExcessSDF.ae_eq_pricingKernel_of_variance_le hX hrf hb (hmin _ hKs)
+  exact hm.isExcessSDF.ae_eq_pricingKernel_of_variance_le hX hb (hmin _ hKs)
 
 /-- **A strictly positive signed SDF excludes arbitrage** among the excess gross returns; the
 proof is `excessArbitrageFree_of_isExcessSDF_pos`, and the equivalent martingale measure of

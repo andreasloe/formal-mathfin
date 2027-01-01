@@ -220,9 +220,10 @@ and the market bridges in `MarketPricingFactor.lean`. The examples, six
 benchmark entries, Blueprint nodes, axiom guards and coverage entries are
 present. The full `lake build`, including the axiom audit and the worked
 examples, succeeded on `c23f260e4` (GitHub Actions run 53180574784), as did
-the Blueprint export. There are compiler warnings in `PricingFactorSDF`;
-we will address these together with the lint findings. The verification
-ledger sweep and Values Review remain pending. No issue or pull request
+the Blueprint export. The subsequent environment lint (run 53187323958) identified six unused
+arguments in `PricingFactorSDF`. The branch removes these assumptions and
+adjusts the dependent results; the corrections await renewed compilation
+and lint. The verification ledger sweep and Values Review remain pending. No issue or pull request
 has been opened.
 
 ## Existing Lean infrastructure

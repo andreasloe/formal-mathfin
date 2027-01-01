@@ -375,3 +375,35 @@ Status: written, NOT yet compiled at the time of this entry; first narrow CI run
 - C2 ledger sweep scope=stale after Lean source corrections are compiled
   (57 stale, 6 missing before this checkpoint; no receipts written yet).
   C3 Values Review and D German report remain open. No PR or issue opened.
+
+## 22. C1 — environment lint #31 and correction of unused hypotheses
+- Run 53187323958 on `60e7527438a47eb3a85294906985d5f800f626d2`, job
+  164704461927: full lake build passed (23043 jobs); lake lint failed.
+  The environment linter checked 26895 declarations and 14342 automatically
+  generated declarations with 15 linters. Exactly six findings, all
+  unusedArguments in PricingFactorSDF; no findings elsewhere.
+- Removed the unused probability-measure instance from
+  integral_mul_portfolio_eq_zero and integrable_mul_portfolio, and unused
+  Fintype instances from IsExcessSDF.covariance_eq, IsExcessSDF.integral_mul_gross
+  and isExcessSDF_of_gross with the repository's `omit ... in` convention.
+- Removed the unused Rf ≠ 0 parameter from isExcessSDF_pricingKernel and
+  propagated the generalization through its dependent variance, least-variance
+  and orthogonal-decomposition results and the market least-variance bridge.
+  Updated every call site; gave Rf explicitly by name when it is not inferred
+  by another argument. Documented that the algebraic identities also hold at
+  Rf = 0 under Lean's totalized division, without an economic interpretation.
+  The principal equivalences still require Rf ≠ 0 and Rf > 0 respectively;
+  no conclusion weakened, no proof replaced with sorry, no nolint added.
+- Three Lean files modified: PricingFactorSDF, PricingFactorEquivalence,
+  MarketPricingFactor. Static checks passed: doc_standard, source ratchet,
+  axiom_audit_gen --check, formalization_yaml --check, 100-character line limit.
+  The theorem identifiers and the axiom audit and benchmark entries are
+  unchanged. Ledger strict status: 1620 fresh, 57 stale, 6 missing.
+- This correction is NOT compiled locally (Lean unavailable). Next: maintainer
+  runs lint.yml on the corrected feat/apt-single-pricing-factor. Its build first
+  checks all changed and dependent modules (including AxiomAudit). After green,
+  export Blueprint from this corrected Lean source using lean-build.yml with
+  blueprint=true and appropriate targets; update generated line locations from
+  that artifact. Do not treat the old export as current after these edits.
+- Then ledger sweep scope=stale, C3 Values Review, D German report. Each step
+  is checkpointed here. No PR or issue opened; no CI started by the assistant.

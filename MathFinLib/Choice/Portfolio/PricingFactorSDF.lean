@@ -89,7 +89,9 @@ open MeasureTheory ProbabilityTheory
 /-- **A square-integrable signed stochastic discount factor** for the excess payoffs `X i` over a
 riskless gross return `Rf`. The weighting function `D` prices a traded payoff `Y` via
 `E[D * Y]`: the unit terminal payoff costs `1 / Rf` and each excess payoff costs zero.
-Thus `E[D] = 1 / Rf` and `E[D * X i] = 0`. It need not be positive. -/
+Thus `E[D] = 1 / Rf` and `E[D * X i] = 0`. It need not be positive.
+The definition is algebraic; Lean's division is total, so at `Rf = 0` it is still defined,
+but it has no riskless-numeraire interpretation. -/
 structure IsExcessSDF {ι Ω : Type*} {mΩ : MeasurableSpace Ω} (P : Measure Ω) (X : ι → Ω → ℝ)
     (Rf : ℝ) (D : Ω → ℝ) : Prop where
   memLp : MemLp D 2 P
@@ -103,6 +105,7 @@ section Kernel
 
 variable {X : ι → Ω → ℝ} {Rf : ℝ} {D : Ω → ℝ}
 
+omit [IsProbabilityMeasure P] in
 /-- A kernel that prices each excess payoff at zero prices every portfolio of them at zero. -/
 theorem integral_mul_portfolio_eq_zero (hX : ∀ i, MemLp (X i) 2 P) (hD : MemLp D 2 P)
     (hp : ∀ i, ∫ ω, D ω * X i ω ∂P = 0) (w : ι → ℝ) :
@@ -116,6 +119,7 @@ theorem integral_mul_portfolio_eq_zero (hX : ∀ i, MemLp (X i) 2 P) (hD : MemLp
   rw [e, integral_finsetSum _ fun i _ => hi i]
   exact Finset.sum_eq_zero fun i _ => by rw [integral_const_mul, hp i, mul_zero]
 
+omit [IsProbabilityMeasure P] in
 /-- The product of a square-integrable kernel with a portfolio is integrable. -/
 theorem integrable_mul_portfolio (hX : ∀ i, MemLp (X i) 2 P) (hD : MemLp D 2 P) (w : ι → ℝ) :
     Integrable (fun ω => D ω * ∑ i, w i * X i ω) P := by
@@ -160,6 +164,7 @@ theorem exists_isPricingWeights_of_isExcessSDF (hX : ∀ i, MemLp (X i) 2 P) (hR
     (hD : IsExcessSDF P X Rf D) : ∃ b, IsPricingWeights P X b :=
   (exists_isPricingWeights_iff hX).2 (hD.zeroVarianceZeroPremium hX hRf)
 
+omit [Fintype ι] in
 /-- **The covariance pricing equation from a discount factor.** With the factor `G = -Rf • D`,
 `E[X i] = Cov(X i, G)` for every asset. The factor `G` need not be a traded payoff; by
 `exists_isPricingWeights_of_isExcessSDF` a traded one exists as well. -/
@@ -175,6 +180,7 @@ theorem IsExcessSDF.covariance_eq (hX : ∀ i, MemLp (X i) 2 P) (hRf : Rf ≠ 0)
         rw [mul_one_div_cancel hRf, mul_one]
     _ = _ := by ring
 
+omit [Fintype ι] in
 /-- **Gross-return pricing equation** `E[D * R i] = 1`, for gross returns `R i = X i + Rf`. -/
 theorem IsExcessSDF.integral_mul_gross (hX : ∀ i, MemLp (X i) 2 P) (hRf : Rf ≠ 0)
     {R : ι → Ω → ℝ} (hXR : ∀ i ω, X i ω = R i ω - Rf) (hD : IsExcessSDF P X Rf D) (i : ι) :
@@ -188,6 +194,7 @@ theorem IsExcessSDF.integral_mul_gross (hX : ∀ i, MemLp (X i) 2 P) (hRf : Rf �
   rw [e, integral_add h1 h2, integral_const_mul, hD.prices i, hD.mean,
     zero_add, mul_one_div_cancel hRf]
 
+omit [Fintype ι] in
 /-- **Conversely, the gross-return equations give a discount factor.** If `E[D] = 1 / Rf` and
 `E[D * R i] = 1` for the gross returns `R i = X i + Rf`, then `D` prices the excess payoffs at
 zero. -/
@@ -317,8 +324,9 @@ theorem integral_normalisedKernel_mul_eq_zero (hX : ∀ i, MemLp (X i) 2 P)
 
 /-- **A pricing factor gives a signed discount factor.** For pricing weights `b`, the kernel
 `D = (1 + E[F] - F) / Rf` with `F = ∑ j, b j • X j` satisfies `E[D] = 1 / Rf` and
-`E[D * X i] = 0`. -/
-theorem isExcessSDF_pricingKernel (hX : ∀ i, MemLp (X i) 2 P) (hRf : Rf ≠ 0)
+`E[D * X i] = 0`. This algebraic implication does not require `Rf ≠ 0`; at `Rf = 0` the
+kernel is zero by Lean's convention for division. The economic interpretation requires `Rf ≠ 0`. -/
+theorem isExcessSDF_pricingKernel (hX : ∀ i, MemLp (X i) 2 P)
     (hb : IsPricingWeights P X b) : IsExcessSDF P X Rf (pricingKernel P Rf (∑ j, b j • X j)) := by
   have hF : MemLp (∑ j, b j • X j) 2 P := memLp_finsetSum' _ fun j _ => (hX j).const_smul (b j)
   refine ⟨memLp_pricingKernel Rf hF, ?_, fun i => ?_⟩
@@ -337,7 +345,7 @@ positivity. -/
 theorem exists_isExcessSDF_iff (hX : ∀ i, MemLp (X i) 2 P) (hRf : Rf ≠ 0) :
     (∃ D, IsExcessSDF P X Rf D) ↔ ∃ b, IsPricingWeights P X b :=
   ⟨fun ⟨_, hD⟩ => exists_isPricingWeights_of_isExcessSDF hX hRf hD,
-    fun ⟨_, hb⟩ => ⟨_, isExcessSDF_pricingKernel hX hRf hb⟩⟩
+    fun ⟨_, hb⟩ => ⟨_, isExcessSDF_pricingKernel (Rf := Rf) hX hb⟩⟩
 
 /-- **The three conditions coincide.** A signed discount factor exists if and only if every
 zero-variance portfolio of excess payoffs has zero expected payoff. -/
@@ -377,11 +385,11 @@ theorem pricingKernel_ae_eq_const_of_premia_zero (hX : ∀ i, MemLp (X i) 2 P)
 differs from the traded kernel `K = pricingKernel` by a kernel `D - K` that is uncorrelated with it,
 so `Var D = Var K + Var (D - K)`. In particular `K` has the least variance among all signed
 discount factors. -/
-theorem IsExcessSDF.variance_eq_add (hX : ∀ i, MemLp (X i) 2 P) (hRf : Rf ≠ 0)
+theorem IsExcessSDF.variance_eq_add (hX : ∀ i, MemLp (X i) 2 P)
     (hb : IsPricingWeights P X b) {D : Ω → ℝ} (hD : IsExcessSDF P X Rf D) :
     Var[D; P] = Var[pricingKernel P Rf (∑ j, b j • X j); P] +
       Var[D - pricingKernel P Rf (∑ j, b j • X j); P] := by
-  have hK := isExcessSDF_pricingKernel hX hRf hb
+  have hK := isExcessSDF_pricingKernel (Rf := Rf) hX hb
   set K := pricingKernel P Rf (∑ j, b j • X j) with hKdef
   have hE : MemLp (D - K) 2 P := hD.memLp.sub hK.memLp
   have hDi : Integrable D P := hD.memLp.integrable one_le_two
@@ -427,11 +435,11 @@ theorem IsExcessSDF.variance_eq_add (hX : ∀ i, MemLp (X i) 2 P) (hRf : Rf ≠ 
 /-- **The least-variance signed discount factor is the traded kernel.** A signed discount factor
 with no larger variance than the traded kernel `K = pricingKernel` equals `K` almost surely. -/
 theorem IsExcessSDF.ae_eq_pricingKernel_of_variance_le (hX : ∀ i, MemLp (X i) 2 P)
-    (hRf : Rf ≠ 0) (hb : IsPricingWeights P X b) {D : Ω → ℝ} (hD : IsExcessSDF P X Rf D)
+    (hb : IsPricingWeights P X b) {D : Ω → ℝ} (hD : IsExcessSDF P X Rf D)
     (hle : Var[D; P] ≤ Var[pricingKernel P Rf (∑ j, b j • X j); P]) :
     D =ᵐ[P] pricingKernel P Rf (∑ j, b j • X j) := by
-  have hadd := hD.variance_eq_add hX hRf hb
-  have hK := isExcessSDF_pricingKernel hX hRf hb
+  have hadd := hD.variance_eq_add hX hb
+  have hK := isExcessSDF_pricingKernel (Rf := Rf) hX hb
   set K := pricingKernel P Rf (∑ j, b j • X j) with hKdef
   have hE : MemLp (D - K) 2 P := hD.memLp.sub hK.memLp
   have hv0 : Var[D - K; P] = 0 :=

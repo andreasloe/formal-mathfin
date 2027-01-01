@@ -386,12 +386,12 @@ theorem noArbitrage_equivalence (hRf : 0 < Rf) (hX : ∀ i, MemLp (X i) 2 P)
 `K = pricingKernel` the traded kernel of pricing weights `b`, a function `D` is a discount factor
 iff `D = K + H` with `H` square integrable, of mean zero, and orthogonal to every traded excess
 payoff. -/
-theorem isExcessSDF_iff_exists_orthogonal (hX : ∀ i, MemLp (X i) 2 P) (hRf : Rf ≠ 0)
+theorem isExcessSDF_iff_exists_orthogonal (hX : ∀ i, MemLp (X i) 2 P)
     {b : ι → ℝ} (hb : IsPricingWeights P X b) {D : Ω → ℝ} :
     IsExcessSDF P X Rf D ↔ ∃ H : Ω → ℝ, MemLp H 2 P ∧ ∫ ω, H ω ∂P = 0 ∧
       (∀ i, ∫ ω, H ω * X i ω ∂P = 0) ∧
       D = pricingKernel P Rf (∑ j, b j • X j) + H := by
-  have hK := isExcessSDF_pricingKernel hX hRf hb
+  have hK := isExcessSDF_pricingKernel (Rf := Rf) hX hb
   set K := pricingKernel P Rf (∑ j, b j • X j) with hKdef
   constructor
   · intro hD
@@ -430,10 +430,10 @@ theorem excessArbitrageFree_iff_exists_pos_kernel_add (hRf : 0 < Rf)
   rw [excessArbitrageFree_iff_exists_pos_isExcessSDF hRf hX]
   constructor
   · rintro ⟨D, hD, hp⟩
-    obtain ⟨H, hH, h0, hpH, rfl⟩ := (isExcessSDF_iff_exists_orthogonal hX hRf.ne' hb).1 hD
+    obtain ⟨H, hH, h0, hpH, rfl⟩ := (isExcessSDF_iff_exists_orthogonal (Rf := Rf) hX hb).1 hD
     exact ⟨H, hH, h0, hpH, hp⟩
   · rintro ⟨H, hH, h0, hpH, hp⟩
-    exact ⟨_, (isExcessSDF_iff_exists_orthogonal hX hRf.ne' hb).2 ⟨H, hH, h0, hpH, rfl⟩, hp⟩
+    exact ⟨_, (isExcessSDF_iff_exists_orthogonal (Rf := Rf) hX hb).2 ⟨H, hH, h0, hpH, rfl⟩, hp⟩
 
 /-- **Complete markets.** If the constants and the traded payoffs exhaust `L²` (no nonzero
 square-integrable `H` of mean zero is orthogonal to all traded payoffs), the discount factor is

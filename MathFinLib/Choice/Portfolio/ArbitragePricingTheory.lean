@@ -521,8 +521,8 @@ omit [Fintype ι] in
 /-- **Ross's factor premia are covariances with the pricing factor.** In the exact factor model
 `R i = a i + ∑ k, β i k * F k`, any `G` that prices every asset in covariance form,
 `E[R i] - Rf = Cov(R i, G)` (for instance the portfolio factor of
-`exists_pricingFactor_grossReturns`), gives the multi-factor relation `E[R i] - Rf = ∑ k, β i k * λ k` with the explicit premia
-`λ k = Cov(F k, G)`. So the single-factor and the multi-factor pricing equations are two
+`exists_pricingFactor_grossReturns`), gives the multi-factor relation
+`E[R i] - Rf = ∑ k, β i k * λ k` with the explicit premia `λ k = Cov(F k, G)`. So the single-factor and the multi-factor pricing equations are two
 presentations of the same relation; the return model keeps its `K` factors. -/
 theorem rossPremia_eq_covariance {κ : Type*} [Fintype κ] {R : ι → Ω → ℝ} {Rf : ℝ}
     {a : ι → ℝ} {β : ι → κ → ℝ} {F : κ → Ω → ℝ} (hF : ∀ k, MemLp (F k) 2 P)

@@ -1782,6 +1782,7 @@ public import MathFinLib.Choice.Portfolio.ArbitragePricingTheory
 public import MathFinLib.Choice.Portfolio.NoArbitrageDuality
 public import MathFinLib.Choice.Portfolio.MarketPricingFactor
 public import MathFinLib.Choice.Portfolio.PricingFactor
+public import MathFinLib.Choice.Portfolio.PricingFactorEquivalence
 public import MathFinLib.Choice.Portfolio.PricingFactorSDF
 -- Phase 23: N-asset Markowitz Lagrangian FOC (forward direction)
 public import MathFinLib.Choice.Portfolio.MarkowitzLagrangian

@@ -144,3 +144,15 @@ market excess return (tangency of the market portfolio, from equilibrium).
 ## 12. PricingFactorEquivalence.lean (new, in progress)
 New module `MathFinLib/Choice/Portfolio/PricingFactorEquivalence.lean` (imports CAPMEquilibrium, PricingFactorSDF, FTAPOnePeriodVector): `pricingFactor_equivalence` (TFAE ZVZP/pricing weights/IsExcessSDF), `IsSML`, `isSML_iff_isPricingWeights`, `isSML_smul_iff`, `isSML_of_premia_zero`, `isSML_iff_exists_smul`, `isSML_iff_exists_smul_normalisedKernel`, `not_exists_smul_of_premia_zero`, `exists_isSML_iff`, `excessVector`, `noArbitrage_excessVector_iff`, `exists_pos_isExcessSDF_of_excessArbitrageFree` (uses logistic density of FTAP, bounded => L²), `excessArbitrageFree_iff_exists_pos_isExcessSDF`, `noArbitrage_equivalence` (TFAE NoArb / centring measure / positive SDF), `isExcessSDF_iff_exists_orthogonal` (D=K+H), `excessArbitrageFree_iff_exists_pos_kernel_add`, `excessArbitrageFree_iff_pricingKernel_pos_of_complete`.
 Status: written, NOT yet compiled at the time of this entry; first narrow CI run follows (see section 13 for the run id).
+
+
+## 13. Status update (latest)
+- `PricingFactorEquivalence.lean`: compiled, CI run 53157562854 (module-level only).
+- `MarketPricingFactor.lean` reworked (docstring fixed, `exists_isPricingWeights_of_signedSDF` without premium
+  hypothesis, `IsSignedSDF.isExcessSDF`, `IsSignedSDF.ae_eq_pricingKernel_of_minimal`,
+  `IsSignedSDF.excessArbitrageFree_of_pos`): compiled, CI run 53158278830 (module-level only; not full build).
+- Still open, in priority order: (1) Roll citations + "beta relation not CAPM-specific" in PricingFactor,
+  CAPMEquilibrium, CAPM, ISSUE_DRAFT; (2) example: positive D = ![8,5/4,1] for NegativeSDF + lemma uses;
+  (3) integration (benchmark, blueprint, coverage, AxiomAudit regen, README counts, ledger);
+  (4) full lean-build + lint + ledger sweep + values review on final commit; (5) German final report (section 9).
+- Resume: read this file, `git log`, compile narrow targets via `gh workflow run lean-build.yml`.

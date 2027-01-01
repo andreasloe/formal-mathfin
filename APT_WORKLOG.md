@@ -342,3 +342,36 @@ Status: written, NOT yet compiled at the time of this entry; first narrow CI run
   re-verification. **D:** German final report recording the actual verification
   status and remaining limitations. Save every checkpoint and next task here.
 - No new CI launched, no PR and no issue opened.
+
+## 21. C1 — full build and final-source Blueprint export
+- Maintainer-dispatched lean build #31 (run 53180574784) on the E commit
+  `c23f260e447b50dfecc711a5224094460f680b6e` succeeded. The job log confirms
+  TARGETS was empty, not a narrow target; lake build completed 23043 jobs.
+  The new portfolio modules, MathFinLibExamples.Applications.SinglePricingFactor,
+  MathFinLib.AxiomAuditGen and MathFinLib.AxiomAudit were built. Blueprint export
+  and artifact upload succeeded. No Lean compilation error was reported.
+- Eight distinct warnings in PricingFactorSDF.lean (repeated in the Blueprint
+  build): unused [IsProbabilityMeasure P] at lines 107 and 120; unused
+  [Fintype ι] at lines 166, 179 and 194 (both unused-section-variable and
+  unused-Fintype-in-type warnings); unused hRf at line 321 in
+  isExcessSDF_pricingKernel. No warnings in the other new/changed portfolio
+  modules or example were found. The full log also contains baseline-library
+  warnings. Address these eight together with the environment-linter findings
+  in one correction stage; do not silence warnings without mathematical reason.
+- Artifact blueprint-nodes ID 18418809404 from that exact run; ZIP SHA-256
+  verified against GitHub: ab13472dd9213ad4b0f542ec1e6f84f7b9a936bcce309ff5c04fdcebf70a20fe.
+  Normalized fork runner paths with tools.solver.verifier.exported, checked
+  equality of all 868 semantic node records to the export, updated seven
+  declaration line positions (no declarations or dependency edges changed).
+  Re-rendered docs/blueprint.md (byte-identical), passed source ratchet and
+  both Blueprint freshness tests. The only generated file change is
+  docs/blueprint_nodes.json. No Lean file changed at this checkpoint.
+- Next: maintainer runs lint.yml on feat/apt-single-pricing-factor.
+  Read its log and separate our findings from upstream findings. Then correct
+  the new warnings/unused hypotheses and other lint findings as appropriate,
+  check dependent calls and axiom/benchmark integration, and recompile any
+  changes; refresh exported locations if necessary. Preserve the verified
+  mathematical statements and document any changes to their hypotheses.
+- C2 ledger sweep scope=stale after Lean source corrections are compiled
+  (57 stale, 6 missing before this checkpoint; no receipts written yet).
+  C3 Values Review and D German report remain open. No PR or issue opened.

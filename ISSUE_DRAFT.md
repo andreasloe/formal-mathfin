@@ -218,9 +218,12 @@ The branch `feat/apt-single-pricing-factor` includes the proofs in
 `PricingFactor.lean`, `PricingFactorSDF.lean`, `PricingFactorEquivalence.lean`
 and the market bridges in `MarketPricingFactor.lean`. The examples, six
 benchmark entries, Blueprint nodes, axiom guards and coverage entries are
-present. The module-level builds and Blueprint export have succeeded on
-earlier commits; the final build, lint, verification ledger sweep and Values
-Review remain pending. No issue or pull request has been opened.
+present. The full `lake build`, including the axiom audit and the worked
+examples, succeeded on `c23f260e4` (GitHub Actions run 53180574784), as did
+the Blueprint export. There are compiler warnings in `PricingFactorSDF`;
+we will address these together with the lint findings. The verification
+ledger sweep and Values Review remain pending. No issue or pull request
+has been opened.
 
 ## Existing Lean infrastructure
 

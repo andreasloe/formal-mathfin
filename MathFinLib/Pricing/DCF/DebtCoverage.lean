@@ -83,20 +83,6 @@ theorem measurableSet_shortfall (h : DebtPolicy Q F D c r) (hf : Adapted F CF) (
     MeasurableSet[F (i + 1)] {ω | Shortfall CF D c (i + 1) ω} :=
   measurableSet_illiquid hf h.balance h.coupon i
 
-private theorem on_node (hA : MeasurableSet[F t] A)
-    {f g : Ω → ℝ} (hf : Integrable f Q) (hg : Integrable g Q)
-    (hle : ∀ᵐ ω ∂Q, ω ∈ A → f ω ≤ g ω) :
-    ∀ᵐ ω ∂Q, ω ∈ A → Q[f | F t] ω ≤ Q[g | F t] ω := by
-  have hm := F.le t A hA
-  have hi : A.indicator f ≤ᵐ[Q] A.indicator g := by
-    filter_upwards [hle] with ω hw
-    by_cases ha : ω ∈ A
-    · simpa only [Set.indicator_of_mem ha] using hw ha
-    · simp [ha]
-  filter_upwards [condExp_mono (m := F t) (hf.indicator hm) (hg.indicator hm) hi,
-    condExp_indicator hf hA, condExp_indicator hg hA] with ω hw h₁ h₂ ha
-  rwa [h₁, h₂, Set.indicator_of_mem ha, Set.indicator_of_mem ha] at hw
-
 /-- Under liquidity on A, the discounted cash flows plus discounted remaining
 debt cover the balance at t. Only the risk-free comparator is integrated. -/
 theorem coverage (h : DebtPolicy Q F D c r)
@@ -118,17 +104,26 @@ theorem coverage (h : DebtPolicy Q F D c r)
     cases s with
     | zero => simp at hs
     | succ i =>
-      apply on_node hA (debtCashFlow_integrable r h.integrable i) (hf i)
       have hn : ∀ᵐ ω ∂P, ¬ (ω ∈ A ∧ Shortfall CF D c (i + 1) ω) := by
         simpa only [ae_iff, not_not] using hl _ hs
-      filter_upwards [he.ac.ae_le hn, h.nonneg i, h.floor i] with ω hw hd hc ha
-      have hp := le_of_not_gt (show ¬ Illiquid (CF (i + 1) ω) (D (i + 1) ω)
-        ((1 + c i ω) * D i ω) from fun e => hw ⟨ha, e⟩)
-      have hr : r i * D i ω ≤ c i ω * D i ω := by
-        rcases hd.eq_or_lt with hz | hz
-        · simp [← hz]
-        · exact mul_le_mul_of_nonneg_right (hc hz) hd
-      linarith [debtCashFlow_add_value D r i ω]
+      -- Restrict both cash flows to A before taking conditional expectations.
+      have hi : A.indicator (debtCashFlow D r (i + 1)) ≤ᵐ[Q] A.indicator (CF (i + 1)) := by
+        filter_upwards [he.ac.ae_le hn, h.nonneg i, h.floor i] with ω hw hd hc
+        by_cases ha : ω ∈ A
+        · rw [Set.indicator_of_mem ha, Set.indicator_of_mem ha]
+          have hp := le_of_not_gt (show ¬ Illiquid (CF (i + 1) ω) (D (i + 1) ω)
+            ((1 + c i ω) * D i ω) from fun e => hw ⟨ha, e⟩)
+          have hr : r i * D i ω ≤ c i ω * D i ω := by
+            rcases hd.eq_or_lt with hz | hz
+            · simp [← hz]
+            · exact mul_le_mul_of_nonneg_right (hc hz) hd
+          linarith [debtCashFlow_add_value D r i ω]
+        · simp [ha]
+      have hm := F.le t A hA
+      have hd := debtCashFlow_integrable r h.integrable i
+      filter_upwards [condExp_mono (m := F t) (hd.indicator hm) ((hf i).indicator hm) hi,
+        condExp_indicator hd hA, condExp_indicator (hf i) hA] with ω hw h₁ h₂ ha
+      rwa [h₁, h₂, Set.indicator_of_mem ha, Set.indicator_of_mem ha] at hw
   filter_upwards [hb, hcmp] with ω hw hs ha
   rw [hw]
   exact add_le_add_left (Finset.sum_le_sum fun s hst =>

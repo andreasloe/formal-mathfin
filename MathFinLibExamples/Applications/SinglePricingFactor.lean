@@ -98,7 +98,8 @@ theorem integral_eq (f : Ω → ℝ) :
     ∫ ω, f ω ∂P =
       (f (true, true) + f (true, false) + f (false, true) + f (false, false)) / 4 := by
   rw [P, integral_uniform]
-  simp [Fintype.sum_prod_type, Fintype.sum_bool, Fintype.card_prod] <;> ring
+  simp [Fintype.sum_prod_type, Fintype.card_prod]
+  ring
 
 theorem memLp (i : Fin 2) : MemLp (X i) 2 P := MemLp.of_discrete
 
@@ -147,7 +148,8 @@ theorem prices_with_G (i : Fin 2) :
   obtain ⟨b, hbμ, hb⟩ := exists_pricingFactor
   have hG : (∑ j, b j • X j) = fun ω => X 0 ω / 4 + X 1 ω / 2 := by
     funext ω
-    simp [Fin.sum_univ_two, hbμ, μ] <;> ring
+    simp [Fin.sum_univ_two, hbμ, μ]
+    ring
   rw [← hG]
   exact hb i
 
@@ -199,11 +201,11 @@ theorem memLp (i : Fin 1) : MemLp (X i) 2 P := MemLp.of_discrete
 
 theorem var_eq : cov[X 0, X 0; P] = 1 / 4 := by
   rw [covariance_eq_sub (memLp 0) (memLp 0)]
-  simp [X, P, integral_uniform, Fintype.sum_bool, Pi.mul_apply]
+  simp [X, P, integral_uniform, Pi.mul_apply]
   norm_num
 
 theorem mean_eq : ∫ ω, X 0 ω ∂P = 1 / 2 := by
-  simp [X, P, integral_uniform, Fintype.sum_bool]
+  simp [X, P, integral_uniform]
 
 /-- The zero-variance condition is vacuous here. -/
 theorem zeroVarianceZeroPremium : ZeroVarianceZeroPremium P X := by
@@ -274,10 +276,11 @@ theorem exists_factor : ∃ b, IsPricingWeights P X b :=
 theorem sdf_neg (b : Fin 1 → ℝ) (hb : IsPricingWeights P X b) :
     1 - ((∑ j, b j • X j) 2 - ∫ ω, (∑ j, b j • X j) ω ∂P) < 0 := by
   have h := congrFun ((isPricingWeights_iff_mulVec memLp b).1 hb) 0
-  simp [Matrix.mulVec, dotProduct, cov_eq, mean_eq] at h
+  have h' : 254 / 9 * b 0 = 13 / 3 := by
+    simpa [Matrix.mulVec, dotProduct, cov_eq, mean_eq] using h
   rw [integral_portfolio_eq memLp,
-    show ∑ i, b i * ∫ ω, X i ω ∂P = b 0 * (13 / 3) by simp [Fin.sum_univ_one, mean_eq]]
-  have h2 : (∑ j, b j • X j) 2 = b 0 * 11 := by simp [Fin.sum_univ_one, X, x]
+    show ∑ i, b i * ∫ ω, X i ω ∂P = b 0 * (13 / 3) by simp [mean_eq]]
+  have h2 : (∑ j, b j • X j) 2 = b 0 * 11 := by simp [X, x]
   rw [h2]
   linarith
 

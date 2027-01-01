@@ -33,8 +33,9 @@ arbitrage pricing theory of Ross or on the CAPM equilibrium; both consume it.
   (`zeroVarianceZeroPremium_of_excessArbitrageFree`): a zero-variance portfolio is almost surely
   constant, and a constant nonzero payoff at zero cost is an arbitrage (`exists_pricingFactor`).
   The converse fails: the existence of a pricing factor does not imply no arbitrage, and a
-  pricing factor built from an arbitrage-free market need not have a positive exponential
-  `1 - (F - E F)` (see `MathFinLibExamples.Applications.SinglePricingFactor`).
+  pricing factor of an arbitrage-free market need not give a positive stochastic discount factor
+  `1 - (F - E F)` (worked counterexamples in
+  `MathFinLibExamples.Applications.SinglePricingFactor`).
 * **Uniqueness.** The pricing weights form the affine space `b + ker Σ`
   (`isPricingWeights_iff_sub_mem_ker`), so they are not unique when `Σ` is singular
   (`exists_ne_isPricingWeights_of_ker`). The pricing factor itself is almost surely unique

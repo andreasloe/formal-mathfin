@@ -382,16 +382,12 @@ theorem pricingKernel_ae_eq_const_of_premia_zero (hX : ∀ i, MemLp (X i) 2 P)
 
 /-! ### Least variance: the Hansen–Jagannathan kernel -/
 
-/-- **Pythagoras for discount factors.** Every square-integrable signed discount factor `D`
-differs from the traded kernel `K = pricingKernel` by a kernel `D - K` that is uncorrelated with it,
-so `Var D = Var K + Var (D - K)`. In particular `K` has the least variance among all signed
-discount factors. -/
-theorem IsExcessSDF.variance_eq_add (hX : ∀ i, MemLp (X i) 2 P)
-    (hb : IsPricingWeights P X b) {D : Ω → ℝ} (hD : IsExcessSDF P X Rf D) :
-    Var[D; P] = Var[pricingKernel P Rf (∑ j, b j • X j); P] +
-      Var[D - pricingKernel P Rf (∑ j, b j • X j); P] := by
-  have hK := isExcessSDF_pricingKernel (Rf := Rf) hX hb
-  set K := pricingKernel P Rf (∑ j, b j • X j) with hKdef
+/-- The difference of two signed discount factors has zero mean and prices every excess
+payoff at zero. -/
+theorem IsExcessSDF.sub_moments (hX : ∀ i, MemLp (X i) 2 P)
+    {D K : Ω → ℝ} (hD : IsExcessSDF P X Rf D) (hK : IsExcessSDF P X Rf K) :
+    MemLp (D - K) 2 P ∧ (∫ ω, (D - K) ω ∂P) = 0 ∧
+      ∀ i, ∫ ω, (D - K) ω * X i ω ∂P = 0 := by
   have hE : MemLp (D - K) 2 P := hD.memLp.sub hK.memLp
   have hDi : Integrable D P := hD.memLp.integrable one_le_two
   have hKi : Integrable K P := hK.memLp.integrable one_le_two
@@ -407,6 +403,19 @@ theorem IsExcessSDF.variance_eq_add (hX : ∀ i, MemLp (X i) 2 P)
     have h2 : Integrable (fun ω => K ω * X i ω) P := hK.memLp.integrable_mul (hX i)
     rw [e, integral_sub h1 h2,
       hD.prices i, hK.prices i, sub_self]
+  exact ⟨hE, hEmean, hEp⟩
+
+/-- **Pythagoras for discount factors.** Every square-integrable signed discount factor `D`
+differs from the traded kernel `K = pricingKernel` by a kernel `D - K` that is uncorrelated with it,
+so `Var D = Var K + Var (D - K)`. In particular `K` has the least variance among all signed
+discount factors. -/
+theorem IsExcessSDF.variance_eq_add (hX : ∀ i, MemLp (X i) 2 P)
+    (hb : IsPricingWeights P X b) {D : Ω → ℝ} (hD : IsExcessSDF P X Rf D) :
+    Var[D; P] = Var[pricingKernel P Rf (∑ j, b j • X j); P] +
+      Var[D - pricingKernel P Rf (∑ j, b j • X j); P] := by
+  have hK := isExcessSDF_pricingKernel (Rf := Rf) hX hb
+  set K := pricingKernel P Rf (∑ j, b j • X j) with hKdef
+  obtain ⟨hE, hEmean, hEp⟩ := hD.sub_moments hX hK
   have hF_apply : ∀ ω, (∑ j, b j • X j) ω = ∑ j, b j * X j ω := fun ω => by
     simp [Finset.sum_apply]
   have h3 := integral_mul_portfolio_eq_zero hX hE hEp b

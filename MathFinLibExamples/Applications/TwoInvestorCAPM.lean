@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho
+Authors: Raphael Coelho, Andreas Löffler
 -/
 module
 
@@ -213,5 +213,27 @@ theorem sample_equilibrium (m : Fin 2 → ℝ) :
   refine ⟨⟨_, _, (isEquilibrium_iff (by norm_num) m _ _ _).2 ⟨he.symm, rfl, rfl⟩⟩,
     fun e x y h ↦ ?_⟩
   rw [((isEquilibrium_iff (by norm_num) m e x y).1 h).1, he]
+
+/-- At risk aversion six, the equilibrium's mean excess returns and positions identify the
+pricing factor: its weights are (9/5, 6/5), three times the normalized market weights. -/
+theorem sample_pricing_factor :
+    IsPricingWeights law (returns ![54 / 625, 21 / 625]) ![9 / 5, 6 / 5] := by
+  let e : Fin 2 → ℝ := ![54 / 625, 21 / 625]
+  obtain ⟨x, y, heq⟩ := (sample_equilibrium e).1
+  obtain ⟨hopt, hclear⟩ := (isEquilibrium_iff_clearing 6 e e x y).1 heq
+  rw [covMatrix_eq e] at hopt
+  have hm (i : Fin 2) : e i = ∫ ω, returns e i ω ∂law := by
+    rw [law, integral_smul_measure, integral_count]
+    fin_cases i <;> norm_num [e, returns, shock, Fin.sum_univ_four]
+  have hb : (fun j => (∑ k, tolerance 6 k)⁻¹ * supply j) = (![9 / 5, 6 / 5] : Fin 2 → ℝ) := by
+    funext j
+    fin_cases j <;> norm_num [Fin.sum_univ_two, tolerance, supply]
+  intro i
+  have h := capm_pricingFactor_of_market_clearing (returns_memLp e)
+    (tolerance_pos (by norm_num : (0 : ℝ) < 6)) hopt hclear hm i
+  change _ = cov[returns e i, ∑ j, (fun j => (∑ k, tolerance 6 k)⁻¹ * supply j) j •
+    returns e j; law] at h
+  rw [hb] at h
+  exact h
 
 end MathFinLib.Examples.TwoInvestorCAPM

@@ -38,9 +38,11 @@ arbitrage pricing theory of Ross or on the CAPM equilibrium; both consume it.
   `MathFinLibExamples.Applications.SinglePricingFactor`).
 * **Uniqueness.** The pricing weights form the affine space `b + ker Σ`
   (`isPricingWeights_iff_sub_mem_ker`), so they are not unique when `Σ` is singular
-  (`exists_ne_isPricingWeights_of_ker`). The pricing factor is almost surely unique within the linear span of traded excess payoffs
-  (`pricingFactor_ae_eq`): a kernel direction is a portfolio with zero variance and zero mean
-  (`portfolio_ae_eq_zero_of_mulVec_eq_zero`), hence almost surely zero.
+  (`exists_ne_isPricingWeights_of_ker`). The pricing factor is almost surely
+  unique within the linear span of traded excess payoffs (`pricingFactor_ae_eq`): a kernel
+  direction is a portfolio with zero variance and zero mean
+  (`portfolio_ae_eq_zero_of_mulVec_eq_zero`), hence almost surely zero. General covariance
+  factors may differ by constants or variables covariance-orthogonal to traded payoffs.
 * **Zero premia.** If `μ = 0` the factor is almost surely zero and the weights `0` price
   (`isPricingWeights_zero_iff`, `pricingFactor_ae_eq_zero_of_premia_zero`); in general
   `Var F = 0 ↔ μ = 0` (`variance_pricingFactor_eq_zero_iff`).
@@ -73,8 +75,9 @@ arbitrage pricing theory of Ross or on the CAPM equilibrium; both consume it.
   `excessArbitrageFree_iff_exists_pos_isExcessSDF`): for measurable excess payoffs and `Rf > 0`,
   no arbitrage in the sense of the library's one-period FTAP is equivalent to existence of
   a centring measure equivalent to `P` and to existence of a strictly positive
-  square-integrable SDF. All square-integrable SDFs are `K + H` with `K` the unique kernel in the
-  traded span and `H` orthogonal to constants and traded payoffs
+  square-integrable SDF. The two-way SDF equivalence needs only square-integrability.
+  All square-integrable SDFs are `K + H` with `K` the unique kernel in the
+  span of constants and traded excess payoffs and `H` orthogonal to both
   (`isExcessSDF_iff_exists_orthogonal`).
 * **Pricing factor versus no arbitrage.** The first equivalence is about a signed pricing
   kernel; it is strictly weaker than the second. Arbitrage freedom implies a pricing factor
@@ -104,6 +107,7 @@ arbitrage pricing theory of Ross or on the CAPM equilibrium; both consume it.
 * `pricingFactor_ae_eq`, `exists_ne_isPricingWeights_of_ker`: uniqueness of the factor and
   non-uniqueness of the weights.
 * `integral_pricingFactor_eq_variance`, `variance_pricingFactor_pos`,
+  `exists_pricingFactor_beta`,
   `expectedReturn_eq_riskFree_add_lambda_mul_beta`: moments of the factor and the relation
   `E[R i] = Rf + λ β i`.
 * `rossPremia_eq_covariance`, `rossPremia_iff_covariance`,
@@ -300,17 +304,12 @@ theorem portfolio_ae_eq_zero_of_mulVec_eq_zero (hX : ∀ i, MemLp (X i) 2 P) {b 
     (hb : IsPricingWeights P X b) {d : ι → ℝ}
     (hd : (Matrix.of fun i j ↦ cov[X i, X j; P]) *ᵥ d = 0) :
     (∑ j, d j • X j) =ᵐ[P] 0 := by
-  have hμ := (isPricingWeights_iff_mulVec hX b).1 hb
   have hv := (variance_eq_zero_iff_mulVec_eq_zero hX d).2 hd
   have hV : MemLp (∑ j, d j • X j) 2 P := memLp_finsetSum' _ fun j _ => (hX j).const_smul _
   have hae := ae_eq_integral_of_variance_eq_zero hV hv
   have hint : ∫ ω, (∑ j, d j • X j) ω ∂P = 0 := by
     rw [integral_portfolio_eq hX]
-    calc ∑ j, d j * ∫ ω, X j ω ∂P
-        = d ⬝ᵥ ((Matrix.of fun i j ↦ cov[X i, X j; P]) *ᵥ b) := by rw [hμ]; rfl
-      _ = ((Matrix.of fun i j ↦ cov[X i, X j; P]) *ᵥ d) ⬝ᵥ b :=
-          dotProduct_mulVec_of_isSymm (isSymm_covariance X) d b
-      _ = 0 := by rw [hd, zero_dotProduct]
+    exact (exists_isPricingWeights_iff hX).1 ⟨b, hb⟩ d hv
   filter_upwards [hae] with ω hω
   rw [hint] at hω
   simpa using hω
@@ -322,8 +321,9 @@ theorem isPricingWeights_iff_sub_mem_ker (hX : ∀ i, MemLp (X i) 2 P) {b : ι �
   rw [isPricingWeights_iff_mulVec hX, Matrix.mulVec_sub, (isPricingWeights_iff_mulVec hX b).1 hb,
     sub_eq_zero]
 
-/-- **The traded excess-payoff pricing factor is almost surely unique.** Any two pricing weight vectors give almost
-surely the same payoff `∑ j, b j • X j`: the normalised factor is unique within the space of
+/-- **The traded excess-payoff pricing factor is almost surely unique.** Any two pricing weight
+vectors give almost surely the same payoff `∑ j, b j • X j`: the normalised factor is unique
+within the space of
 traded excess payoffs, although the weights themselves need not be (see
 `exists_ne_isPricingWeights_of_ker`). -/
 theorem pricingFactor_ae_eq (hX : ∀ i, MemLp (X i) 2 P) {b b' : ι → ℝ}
@@ -406,6 +406,44 @@ theorem expectedReturn_eq_riskFree_add_lambda_mul_beta {R : ι → Ω → ℝ} {
   rw [h]
   linarith [hpr i]
 
+/-- In a square-integrable arbitrage-free market with a nonzero premium there is a traded
+factor whose mean equals its positive variance and whose beta prices every excess payoff. -/
+theorem exists_pricingFactor_beta {X : ι → Ω → ℝ} (hX : ∀ i, MemLp (X i) 2 P)
+    (hna : ExcessArbitrageFree P X) (hμ : ∃ i, ∫ ω, X i ω ∂P ≠ 0) :
+    ∃ b : ι → ℝ, let G := ∑ j, b j • X j
+      IsPricingWeights P X b ∧ (∫ ω, G ω ∂P) = Var[G; P] ∧ 0 < Var[G; P] ∧
+        ∀ i, ∫ ω, X i ω ∂P = beta cov[X i, G; P] Var[G; P] * ∫ ω, G ω ∂P := by
+  obtain ⟨b, hb⟩ := exists_pricingFactor hX hna
+  have hE := integral_pricingFactor_eq_variance hX b hb
+  have hV := variance_pricingFactor_pos hX b hb hμ
+  refine ⟨b, hb, hE, hV, fun i => ?_⟩
+  rw [hE, beta, div_mul_cancel₀ _ hV.ne']
+  exact hb i
+
+omit [IsProbabilityMeasure P] in
+/-- Scaling portfolio weights scales the portfolio payoff. -/
+theorem sum_smul_smul {X : ι → Ω → ℝ} (c : ℝ) (w : ι → ℝ) :
+    (∑ j, (c • w) j • X j) = c • ∑ j, w j • X j := by
+  rw [Finset.smul_sum]
+  exact Finset.sum_congr rfl fun j _ => by simp only [Pi.smul_apply, smul_eq_mul, mul_smul]
+
+omit [IsProbabilityMeasure P] in
+/-- Scaling a position: `c • w` prices exactly when `μ i = c * Cov(X i, F_w)`. -/
+theorem isPricingWeights_smul_iff {X : ι → Ω → ℝ} (w : ι → ℝ) (c : ℝ) :
+    IsPricingWeights P X (c • w) ↔ ∀ i, ∫ ω, X i ω ∂P = c * cov[X i, ∑ k, w k • X k; P] := by
+  refine forall_congr' fun i => ?_
+  rw [sum_smul_smul, covariance_smul_right]
+
+omit [Fintype ι] [IsProbabilityMeasure P] in
+/-- Covariance depends only on the almost-sure equivalence classes of both payoffs. -/
+theorem covariance_congr_ae {U V U' V' : Ω → ℝ}
+    (hU : U =ᵐ[P] U') (hV : V =ᵐ[P] V') : cov[U, V; P] = cov[U', V'; P] := by
+  unfold covariance
+  rw [integral_congr_ae hU, integral_congr_ae hV]
+  apply integral_congr_ae
+  filter_upwards [hU, hV] with ω hu hv
+  rw [hu, hv]
+
 /-! ### Tangent portfolios and pricing weights -/
 
 /-- A pricing weight vector is a tangent portfolio (`IsTangentPortfolioN`) for the expected excess
@@ -416,7 +454,7 @@ theorem IsPricingWeights.isTangentPortfolioN {X : ι → Ω → ℝ} (hX : ∀ i
   isTangentPortfolioN_of_mulVec_eq ((isPricingWeights_iff_mulVec hX b).1 hb)
 
 /-- **Scaling a tangent position of nonzero variance gives pricing weights.** The scalar is the
-premium `w ⬝ᵥ μ` of the position `w` over its variance `w ⬝ᵥ Σ w`; it can be zero.
+premium `w ⬝ᵥ μ` of the position `w` over its variance `w ⬝ᵥ Σ w`; it may be negative or zero.
 The position `w` and the pricing weights `c • w` are distinct objects when
 `w ⬝ᵥ μ ≠ w ⬝ᵥ Σ w`. -/
 theorem isPricingWeights_smul_of_isTangent {X : ι → Ω → ℝ} (hX : ∀ i, MemLp (X i) 2 P)
@@ -429,6 +467,23 @@ theorem isPricingWeights_smul_of_isTangent {X : ι → Ω → ℝ} (hX : ∀ i, 
         (w ⬝ᵥ ((Matrix.of fun i j ↦ cov[X i, X j; P]) *ᵥ w))) • w) := by
   refine (isPricingWeights_iff_mulVec hX _).2 (mulVec_smul_eq_of_isTangentPortfolioN htan ?_)
   rwa [dotProduct_mulVec_covariance_eq_variance w X hX]
+
+/-- A position of nonzero variance can be scaled to pricing weights exactly when it satisfies
+the algebraic tangency condition. This neither requires market clearing nor positive scaling. -/
+theorem exists_smul_isPricingWeights_iff_isTangentPortfolioN {X : ι → Ω → ℝ}
+    (hX : ∀ i, MemLp (X i) 2 P) (w : ι → ℝ) (hvar : Var[∑ k, w k • X k; P] ≠ 0) :
+    (∃ c : ℝ, IsPricingWeights P X (c • w)) ↔
+      IsTangentPortfolioN (fun i => ∫ ω, X i ω ∂P) (Matrix.of fun i j ↦ cov[X i, X j; P]) w := by
+  constructor
+  · rintro ⟨c, hc⟩ i j
+    have h := (isPricingWeights_iff_mulVec hX _).1 hc
+    rw [Matrix.mulVec_smul] at h
+    change (∫ ω, X j ω ∂P) * _ = (∫ ω, X i ω ∂P) * _
+    rw [← congrFun h j, ← congrFun h i]
+    simp only [Pi.smul_apply, smul_eq_mul]
+    ring
+  · intro h
+    exact ⟨_, isPricingWeights_smul_of_isTangent hX h hvar⟩
 
 /-! ### The link to factor models
 
@@ -471,7 +526,8 @@ theorem covariance_factorModel_right {R : ι → Ω → ℝ} {a : ι → ℝ} {�
   have hRi : R i =ᵐ[P] fun ω => a i + (∑ k, β i k • F k) ω := by
     filter_upwards [hR i] with ω hω
     simpa [Finset.sum_apply] using hω
-  rw [covariance_congr hRi Filter.EventuallyEq.rfl, covariance_const_add_left (hS.integrable one_le_two) (a i),
+  rw [covariance_congr_ae hRi Filter.EventuallyEq.rfl,
+    covariance_const_add_left (hS.integrable one_le_two) (a i),
     covariance_sum_left (fun k => (hF k).const_smul _) hG]
   exact Finset.sum_congr rfl fun k _ => by rw [covariance_smul_left]
 

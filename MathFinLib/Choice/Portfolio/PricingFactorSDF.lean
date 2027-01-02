@@ -266,11 +266,13 @@ end Kernel
 
 /-! ### The normalised kernel `m = 1 + E[F] - F` -/
 
-/-- The normalised kernel `m = 1 + E[F] - F` of a factor `F`: it has mean one. -/
+/-- The normalised kernel `m = 1 + E[F] - F` of a factor `F`: under a probability measure and
+with square-integrable `F`, it has mean one. -/
 noncomputable def normalisedKernel (P : Measure Ω) (F : Ω → ℝ) : Ω → ℝ :=
   fun ω => 1 + ∫ a, F a ∂P - F ω
 
-/-- The discount factor `D = m / Rf` built from the normalised kernel `m` of the factor `F`. -/
+/-- The discount factor `D = m / Rf` built from the normalised kernel `m` of the factor `F`.
+The economic interpretation requires `Rf ≠ 0` and well-defined moments. -/
 noncomputable def pricingKernel (P : Measure Ω) (Rf : ℝ) (F : Ω → ℝ) : Ω → ℝ :=
   fun ω => Rf⁻¹ * normalisedKernel P F ω
 
@@ -382,28 +384,21 @@ theorem pricingKernel_ae_eq_const_of_premia_zero (hX : ∀ i, MemLp (X i) 2 P)
 
 /-! ### Least variance: the Hansen–Jagannathan kernel -/
 
+omit [Fintype ι] in
 /-- The difference of two signed discount factors has zero mean and prices every excess
 payoff at zero. -/
 theorem IsExcessSDF.sub_moments (hX : ∀ i, MemLp (X i) 2 P)
     {D K : Ω → ℝ} (hD : IsExcessSDF P X Rf D) (hK : IsExcessSDF P X Rf K) :
     MemLp (D - K) 2 P ∧ (∫ ω, (D - K) ω ∂P) = 0 ∧
       ∀ i, ∫ ω, (D - K) ω * X i ω ∂P = 0 := by
-  have hE : MemLp (D - K) 2 P := hD.memLp.sub hK.memLp
-  have hDi : Integrable D P := hD.memLp.integrable one_le_two
-  have hKi : Integrable K P := hK.memLp.integrable one_le_two
-  have hEmean : ∫ ω, (D - K) ω ∂P = 0 := by
-    change ∫ ω, (D ω - K ω) ∂P = 0
-    rw [integral_sub hDi hKi, hD.mean, hK.mean, sub_self]
-  have hEp : ∀ i, ∫ ω, (D - K) ω * X i ω ∂P = 0 := fun i => by
-    have e : (fun ω => (D - K) ω * X i ω) = fun ω => D ω * X i ω - K ω * X i ω := by
-      funext ω
-      simp only [Pi.sub_apply]
-      ring
-    have h1 : Integrable (fun ω => D ω * X i ω) P := hD.memLp.integrable_mul (hX i)
-    have h2 : Integrable (fun ω => K ω * X i ω) P := hK.memLp.integrable_mul (hX i)
-    rw [e, integral_sub h1 h2,
+  refine ⟨hD.memLp.sub hK.memLp, ?_, fun i => ?_⟩
+  · change ∫ ω, (D ω - K ω) ∂P = 0
+    rw [integral_sub (hD.memLp.integrable one_le_two) (hK.memLp.integrable one_le_two),
+      hD.mean, hK.mean, sub_self]
+  · simp only [Pi.sub_apply, sub_mul]
+    rw [integral_sub (f := fun ω => D ω * X i ω) (g := fun ω => K ω * X i ω)
+      (hD.memLp.integrable_mul (hX i)) (hK.memLp.integrable_mul (hX i)),
       hD.prices i, hK.prices i, sub_self]
-  exact ⟨hE, hEmean, hEp⟩
 
 /-- **Pythagoras for discount factors.** Every square-integrable signed discount factor `D`
 differs from the traded kernel `K = pricingKernel` by a kernel `D - K` that is uncorrelated with it,
@@ -450,15 +445,11 @@ theorem IsExcessSDF.ae_eq_pricingKernel_of_variance_le (hX : ∀ i, MemLp (X i) 
     D =ᵐ[P] pricingKernel P Rf (∑ j, b j • X j) := by
   have hadd := hD.variance_eq_add hX hb
   have hK := isExcessSDF_pricingKernel (Rf := Rf) hX hb
-  set K := pricingKernel P Rf (∑ j, b j • X j) with hKdef
-  have hE : MemLp (D - K) 2 P := hD.memLp.sub hK.memLp
+  set K := pricingKernel P Rf (∑ j, b j • X j)
+  obtain ⟨hE, hEmean, _⟩ := hD.sub_moments hX hK
   have hv0 : Var[D - K; P] = 0 :=
     le_antisymm (by linarith) (variance_nonneg _ _)
   have hae := ae_eq_integral_of_variance_eq_zero hE hv0
-  have hEmean : ∫ ω, (D - K) ω ∂P = 0 := by
-    change ∫ ω, (D ω - K ω) ∂P = 0
-    rw [integral_sub (hD.memLp.integrable one_le_two) (hK.memLp.integrable one_le_two),
-      hD.mean, hK.mean, sub_self]
   filter_upwards [hae] with ω hω
   rw [hEmean] at hω
   have : D ω - K ω = 0 := hω

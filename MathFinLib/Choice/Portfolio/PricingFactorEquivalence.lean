@@ -6,7 +6,6 @@ Authors: Andreas Löffler
 module
 
 public import MathFinLib.Init
-public import MathFinLib.Choice.Portfolio.CAPMEquilibrium
 public import MathFinLib.Choice.Portfolio.PricingFactorSDF
 public import MathFinLib.Pricing.FTAP.FTAPOnePeriodVector
 
@@ -67,9 +66,11 @@ line, a pricing factor or a signed discount factor can exist while arbitrage is 
 traded kernel `K` can be negative in an arbitrage-free market, where only some other `K + H` is
 positive (`MathFinLibExamples.Applications.SinglePricingFactor`). The line is thus a *pricing*
 statement and says nothing about preferences or equilibrium. The CAPM adds the identification of
-the reference portfolio with the market portfolio, and Roll's critique is that the linear
-beta relation is equivalent to mean–variance efficiency of the reference portfolio, so it cannot
-test the CAPM unless the market portfolio is observed. The existence of a pricing factor is not
+the reference portfolio with the market portfolio. Roll's critique concerns the classical
+mean–variance setting:
+the beta relation is tied to efficiency of the reference portfolio. Our algebraic
+proportionality statement does not require positive scaling or imply efficiency. The existence
+of a pricing factor is not
 due to Roll.
 
 ## Main definitions
@@ -120,15 +121,11 @@ theorem pricingFactor_equivalence (hX : ∀ i, MemLp (X i) 2 P) (hRf : Rf ≠ 0)
   tfae_finish
 
 /-- **The generalised security market line** for the traded reference portfolio `w`, with excess
-return `Z = ∑ k, w k • X k`: `E[X i] = Cov(X i, Z) * (E[Z] / Var Z)`. -/
+return `Z = ∑ k, w k • X k`: `E[X i] = Cov(X i, Z) * (E[Z] / Var Z)`.
+This uses totalized division; beta pricing requires square-integrability and positive variance. -/
 def IsSML (P : Measure Ω) (X : ι → Ω → ℝ) (w : ι → ℝ) : Prop :=
   ∀ i, ∫ ω, X i ω ∂P = cov[X i, ∑ k, w k • X k; P] *
     ((∫ ω, (∑ k, w k • X k) ω ∂P) / Var[∑ k, w k • X k; P])
-
-theorem sum_smul_smul (c : ℝ) (w : ι → ℝ) :
-    (∑ j, (c • w) j • X j) = c • ∑ j, w j • X j := by
-  rw [Finset.smul_sum]
-  exact Finset.sum_congr rfl fun j _ => by simp only [Pi.smul_apply, smul_eq_mul, mul_smul]
 
 omit [IsProbabilityMeasure P] in
 /-- The security market line for `w` says that the scaled position `(E[Z] / Var Z) • w` is a set of
@@ -139,19 +136,13 @@ theorem isSML_iff_isPricingWeights (w : ι → ℝ) :
   rw [isPricingWeights_smul_iff]
   exact forall_congr' fun i => by rw [mul_comm]
 
-theorem covariance_congr_ae' {U V U' V' : Ω → ℝ} (hU : MemLp U 2 P) (hV : MemLp V 2 P)
-    (hU' : MemLp U' 2 P) (hV' : MemLp V' 2 P) (h1 : U =ᵐ[P] U') (h2 : V =ᵐ[P] V') :
-    cov[U, V; P] = cov[U', V'; P] := by
-  rw [covariance_eq_sub hU hV, covariance_eq_sub hU' hV', integral_congr_ae (h1.mul h2),
-    integral_congr_ae h1, integral_congr_ae h2]
-
 omit [IsProbabilityMeasure P] in
 /-- **Scale invariance of the line.** Rescaling the reference excess return by `a ≠ 0` leaves the
-line unchanged. Mixing the reference portfolio with the riskless asset in proportion `a` rescales
+algebraic identity unchanged, including totalized values. Mixing the reference portfolio with
+the riskless asset in proportion `a` rescales
 its excess return by `a`. -/
-theorem isSML_smul_iff (hX : ∀ i, MemLp (X i) 2 P) {a : ℝ} (ha : a ≠ 0) (w : ι → ℝ) :
+theorem isSML_smul_iff {a : ℝ} (ha : a ≠ 0) (w : ι → ℝ) :
     IsSML P X (a • w) ↔ IsSML P X w := by
-  have hZ : MemLp (∑ k, w k • X k) 2 P := memLp_finsetSum' _ fun k _ => (hX k).const_smul (w k)
   have hint : ∫ ω, (a • ∑ k, w k • X k) ω ∂P = a * ∫ ω, (∑ k, w k • X k) ω ∂P := by
     simp only [Pi.smul_apply, smul_eq_mul]
     exact integral_const_mul a _
@@ -176,17 +167,16 @@ theorem isSML_of_premia_zero (hX : ∀ i, MemLp (X i) 2 P) (hμ : ∀ i, ∫ ω,
   simp [hμ]
 
 /-- **The reference portfolio is a multiple of the pricing factor.** Let `G = ∑ j, b j • X j` be a
-pricing factor and let some premium be nonzero. For a traded reference portfolio `Z` of positive
-variance, the security market line holds for `Z` if and only if `Z` is almost surely a nonzero
+pricing factor and let some premium be nonzero. For a traded reference portfolio `Z`, the
+security market line (which then implies positive
+variance) holds for `Z` if and only if `Z` is almost surely a nonzero
 multiple of `G`. This uses the almost sure uniqueness of the pricing factor. -/
 theorem isSML_iff_exists_smul (hX : ∀ i, MemLp (X i) 2 P) {b : ι → ℝ}
     (hb : IsPricingWeights P X b) (hμ : ∃ i, ∫ ω, X i ω ∂P ≠ 0) (w : ι → ℝ) :
     IsSML P X w ↔ ∃ c : ℝ, c ≠ 0 ∧ (∑ k, w k • X k) =ᵐ[P] c • ∑ j, b j • X j := by
-  have hZ : MemLp (∑ k, w k • X k) 2 P := memLp_finsetSum' _ fun k _ => (hX k).const_smul (w k)
-  have hG : MemLp (∑ j, b j • X j) 2 P := memLp_finsetSum' _ fun j _ => (hX j).const_smul (b j)
   constructor
   · intro hS
-    set c0 := (∫ ω, (∑ k, w k • X k) ω ∂P) / Var[∑ k, w k • X k; P] with hc0
+    set c0 := (∫ ω, (∑ k, w k • X k) ω ∂P) / Var[∑ k, w k • X k; P]
     have hc0ne : c0 ≠ 0 := by
       intro h0
       obtain ⟨i, hi⟩ := hμ
@@ -203,7 +193,6 @@ theorem isSML_iff_exists_smul (hX : ∀ i, MemLp (X i) 2 P) {b : ι → ℝ}
     rw [this]
     field_simp
   · rintro ⟨c, hc, hae⟩
-    have hcG : MemLp (c • ∑ j, b j • X j) 2 P := hG.const_smul c
     have hVG : 0 < Var[∑ j, b j • X j; P] := variance_pricingFactor_pos hX b hb hμ
     have hEG := integral_pricingFactor_eq_variance hX b hb
     have hEZ : ∫ ω, (∑ k, w k • X k) ω ∂P = c * Var[∑ j, b j • X j; P] := by
@@ -211,12 +200,10 @@ theorem isSML_iff_exists_smul (hX : ∀ i, MemLp (X i) 2 P) {b : ι → ℝ}
       simp only [Pi.smul_apply, smul_eq_mul]
       exact integral_const_mul c _
     have hVZ : Var[∑ k, w k • X k; P] = c * (c * Var[∑ j, b j • X j; P]) := by
-      rw [← covariance_self hZ.aemeasurable,
-        covariance_congr_ae' hZ hZ hcG hcG hae hae, covariance_smul_left,
-        covariance_smul_right, covariance_self hG.aemeasurable]
+      rw [variance_congr hae, variance_smul, pow_two, mul_assoc]
     intro i
     have hcov : cov[X i, ∑ k, w k • X k; P] = c * cov[X i, ∑ j, b j • X j; P] := by
-      rw [covariance_congr_ae' (hX i) hZ (hX i) hcG Filter.EventuallyEq.rfl hae,
+      rw [covariance_congr_ae Filter.EventuallyEq.rfl hae,
         covariance_smul_right]
     have hV0 := hVG.ne'
     have hq : c * Var[∑ j, b j • X j; P] / (c * (c * Var[∑ j, b j • X j; P])) = c⁻¹ := by
@@ -248,16 +235,13 @@ theorem not_exists_smul_of_premia_zero (hX : ∀ i, MemLp (X i) 2 P) {b : ι →
     (hvar : 0 < Var[∑ k, w k • X k; P]) :
     ¬ ∃ c : ℝ, c ≠ 0 ∧ (∑ k, w k • X k) =ᵐ[P] c • ∑ j, b j • X j := by
   rintro ⟨c, -, hae⟩
-  have hZ : MemLp (∑ k, w k • X k) 2 P := memLp_finsetSum' _ fun k _ => (hX k).const_smul (w k)
   have hG0 := pricingFactor_ae_eq_zero_of_premia_zero hX hμ hb
   have hZ0 : (∑ k, w k • X k) =ᵐ[P] (0 : Ω → ℝ) := by
     filter_upwards [hae, hG0] with ω h1 h2
     rw [h1]
     simp [Pi.smul_apply, h2]
-  have := covariance_congr_ae' hZ hZ MemLp.zero MemLp.zero hZ0 hZ0
-  rw [covariance_self hZ.aemeasurable, covariance_eq_sub MemLp.zero MemLp.zero] at this
-  simp at this
-  linarith
+  rw [variance_congr hZ0, variance_zero] at hvar
+  exact (lt_irrefl 0) hvar
 
 /-- **First equivalence, with the reference portfolio.** If some premium is nonzero, the conditions
 of `pricingFactor_equivalence` hold if and only if some traded reference portfolio of positive
@@ -392,7 +376,7 @@ theorem isExcessSDF_iff_exists_orthogonal (hX : ∀ i, MemLp (X i) 2 P)
       (∀ i, ∫ ω, H ω * X i ω ∂P = 0) ∧
       D = pricingKernel P Rf (∑ j, b j • X j) + H := by
   have hK := isExcessSDF_pricingKernel (Rf := Rf) hX hb
-  set K := pricingKernel P Rf (∑ j, b j • X j) with hKdef
+  set K := pricingKernel P Rf (∑ j, b j • X j)
   constructor
   · intro hD
     obtain ⟨hH, h0, hp⟩ := hD.sub_moments hX hK

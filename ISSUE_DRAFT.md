@@ -214,18 +214,17 @@ not in the return-generating model.
 
 ### Formalization status
 
-The branch `feat/apt-single-pricing-factor` includes the proofs in
-`PricingFactor.lean`, `PricingFactorSDF.lean`, `PricingFactorEquivalence.lean`
-and the market bridges in `MarketPricingFactor.lean`. The examples, six
-benchmark entries, Blueprint nodes, axiom guards and coverage entries are
-present. The full `lake build`, including the axiom audit and the worked
-examples, succeeded on `c23f260e4` (GitHub Actions run 53180574784), as did
-the Blueprint export. The subsequent environment lint (run 53187323958) identified six unused
-arguments in `PricingFactorSDF`. Those six were removed and the full build
-passed again (run 53194318907). The latter lint identified one further unused
-instance in a dependent result; its removal awaits renewed compilation and
-lint. The verification ledger sweep and Values Review remain pending. No issue or pull request
-has been opened.
+The feature branch contains the traded pricing-factor, signed-SDF,
+Ross and CAPM bridges and the two equivalence chains. The current review
+corrections were locally compiled using Lean 4.36.0 (6,558 jobs for the
+portfolio targets); both expanded example sources also elaborated with
+their direct portfolio imports. Twelve central theorems were checked
+individually with `#print axioms` and use only the standard three axioms.
+These are targeted checks, not a full umbrella build or environment lint.
+A fresh full build, lint, Blueprint export, verification ledger sweep,
+upstream reconciliation and maintainer adjudication of the Values Review
+are outstanding. See `APT_WORKLOG.md` and `PR_DRAFT.md` for evidence.
+No issue or pull request has been opened by the agent.
 
 ## Existing Lean infrastructure
 

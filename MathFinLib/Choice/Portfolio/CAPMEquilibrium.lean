@@ -74,7 +74,7 @@ every reference portfolio and identifies nothing.
   premium in every equilibrium.
 * `capm_pricingFactor_of_market_clearing`: in equilibrium the scaled market excess return is a
   pricing factor, `E[X i] = Cov(X i, F)`.
-* `exists_marketFactor_iff_tangency`, `exists_smul_isPricingWeights_iff_isTangentPortfolioN`: a
+* `exists_marketFactor_iff_tangency`: a
   multiple of the market excess payoff with nonzero variance prices all assets exactly
   under the tangency condition.
 * `CAPM_from_market_equilibrium`: if `w_M` satisfies the tangent-portfolio cross-product
@@ -306,17 +306,6 @@ variable {κ : Type*} [Fintype κ] {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : 
   [IsProbabilityMeasure P] {X : ι → Ω → ℝ}
 
 omit [IsProbabilityMeasure P] in
-/-- Scaling a position: `c • w` prices in covariance form exactly when `μ i = c * Cov(X i, F_w)`,
-with `F_w = ∑ k, w k • X k` the payoff of the position `w`. -/
-theorem isPricingWeights_smul_iff (w : ι → ℝ) (c : ℝ) :
-    IsPricingWeights P X (c • w) ↔ ∀ i, ∫ ω, X i ω ∂P = c * cov[X i, ∑ k, w k • X k; P] := by
-  refine forall_congr' fun i => ?_
-  have h : (∑ j, (c • w) j • X j) = c • ∑ j, w j • X j := by
-    rw [Finset.smul_sum]
-    exact Finset.sum_congr rfl fun j _ => by simp only [Pi.smul_apply, smul_eq_mul, mul_smul]
-  rw [h, covariance_smul_right]
-
-omit [IsProbabilityMeasure P] in
 /-- Rescaling between positions and normalised weights: if `c • w` prices and the position has
 total `s = ∑ i, w i ≠ 0`, then `(c * s) • (s⁻¹ • w)` prices, the same factor written with the
 normalised weights `s⁻¹ • w` (which sum to one). -/
@@ -342,11 +331,9 @@ theorem capm_pricingFactor_of_market_clearing [Nonempty κ]
     ∫ ω, X i ω ∂P = cov[X i, ∑ j, ((∑ k, t k)⁻¹ * w_M j) • X j; P] := by
   have h := (exists_meanVariance_clearing_iff (posSemidef_covariance X hX) ht).1
     ⟨w, hopt, hclear⟩
-  have hsum : (∑ j, ((∑ k, t k)⁻¹ * w_M j) • X j) = (∑ k, t k)⁻¹ • ∑ j, w_M j • X j := by
-    rw [Finset.smul_sum]
-    exact Finset.sum_congr rfl fun j _ => by rw [smul_smul]
-  rw [← hm i, h, Pi.smul_apply, smul_eq_mul, mulVec_covariance_eq_covariance X hX w_M i, hsum,
-    covariance_smul_right]
+  rw [← hm i, h, Pi.smul_apply, smul_eq_mul, mulVec_covariance_eq_covariance X hX w_M i]
+  change _ = cov[X i, ∑ j, (((∑ k, t k)⁻¹ : ℝ) • w_M) j • X j; P]
+  rw [sum_smul_smul, covariance_smul_right]
 
 /-- **When the market return is a pricing factor.** A scalar multiple of the market excess return
 `∑ k, w k • X k` (of nonzero variance) prices every asset, `μ i = c * Cov(X i, R_M)`, exactly when
@@ -368,27 +355,6 @@ theorem exists_marketFactor_iff_tangency (hX : ∀ i, MemLp (X i) 2 P)
     rw [h, beta]
     ring
 
-/-- **Market position and tangency.** A multiple of the market position `w` is a set of pricing
-weights, provided the market excess payoff has nonzero variance, exactly when
-`w` is a tangent portfolio (`IsTangentPortfolioN`) for the expected excess
-payoffs and the covariance matrix. Tangency is the extra hypothesis of the CAPM; a pricing
-weight vector is always tangent (`IsPricingWeights.isTangentPortfolioN`), so the CAPM asks that the
-market portfolio be one of them up to scale. -/
-theorem exists_smul_isPricingWeights_iff_isTangentPortfolioN (hX : ∀ i, MemLp (X i) 2 P)
-    (w : ι → ℝ) (hvar : Var[∑ k, w k • X k; P] ≠ 0) :
-    (∃ c : ℝ, IsPricingWeights P X (c • w)) ↔
-      IsTangentPortfolioN (fun i => ∫ ω, X i ω ∂P) (Matrix.of fun i j ↦ cov[X i, X j; P]) w := by
-  refine (exists_congr fun c => isPricingWeights_smul_iff w c).trans
-    ((exists_marketFactor_iff_tangency hX w (fun i => ∫ ω, X i ω ∂P) hvar).trans ?_)
-  constructor
-  · intro h i j
-    rw [mulVec_covariance_eq_covariance X hX w i, mulVec_covariance_eq_covariance X hX w j]
-    exact h i j
-  · intro h j k
-    have := h j k
-    rw [mulVec_covariance_eq_covariance X hX w j, mulVec_covariance_eq_covariance X hX w k]
-      at this
-    exact this
 
 end MarketFactor
 

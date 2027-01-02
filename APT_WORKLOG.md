@@ -429,3 +429,95 @@ Status: written, NOT yet compiled at the time of this entry; first narrow CI run
   on the corrected branch. Do not rerun the previous SHA. Following a green
   lint, obtain a fresh Blueprint export and start ledger-sweep.yml scope=stale;
   C3 Values Review and D German report remain open. No PR or issue opened.
+
+## 24. Review corrections resumed (2027-01-02; initial head 49ff15883)
+- Exact current feature branch and previous history checked; official Lean 4.36.0 and every
+  pinned dependency installed in a separate scratch checkout. Mathlib cache retrieval initiated
+  for the transitive imports of the portfolio modules. No toolchain or workflow pins changed.
+- Repository-wide caller search on the actual branch found the Ross bridge and curated
+  audit; the pinned Mathlib has no covariance_congr. Replaced that invalid reference by a
+  direct almost-sure congruence lemma, shared by factor pricing and the reference-portfolio
+  results. Used the pinned memLp_congr_ae iff for the Ross L² derivation.
+- Moved scaling of portfolio payoffs and pricing weights into PricingFactor; remove the
+  artificial dependency of PricingFactorEquivalence on CAPMEquilibrium. Updated the
+  benchmark import that previously relied on the transitive re-export.
+- Reused the zero-variance/zero-premium equivalence for kernel portfolios, variance_congr
+  for the reference portfolio, and sub_moments in both SDF decomposition and uniqueness.
+  Removed the unused L² hypothesis in the algebraic SML scale invariance.
+- Added an existence-to-beta theorem using the public moment and positivity results.
+  Source changes are pending targeted compilation. Exact three-state rational calculations
+  checked independently: all supplied means, variances, residual and weights are correct.
+- Three read-only values reviewers examining scientific, technical and architecture lenses.
+  Review record and final result still pending actual compilation/verification.
+
+## 25. Targeted verification and final review draft (2027-01-02)
+
+- Lean 4.36.0, exact dependency pins: `lake build MathFinLib.Choice.Portfolio.ArbitragePricingTheory MathFinLib.Choice.Portfolio.MarketPricingFactor MathFinLib.Choice.Portfolio.CAPMEquilibrium` completed all 6,558 jobs. No new warnings in the modified library modules. Existing MarketSDF simp warnings are not touched.
+- Both expanded example sources elaborated with direct portfolio/PMF imports in temporary
+  scratch copies; original source is unchanged apart from the import substitution in the scratch
+  copies. No warnings/errors after the final example fixes (exit 0). This does not certify
+  the umbrella import, all example dependencies, or the compiled dependency gate.
+- `#print axioms` on exists_pricingFactor, exists_pricingFactor_beta, rossPremia_eq_covariance,
+  exists_rossPremia_of_excessArbitrageFree, pricingFactor_equivalence, exists_isSML_iff,
+  isSML_iff_exists_smul_normalisedKernel, noArbitrage_equivalence,
+  excessArbitrageFree_iff_exists_pos_kernel_add, IsExcessSDF.variance_eq_add,
+  capm_pricingFactor_of_market_clearing and covariance_congr_ae:
+  each only [propext, Classical.choice, Quot.sound]. Regenerated exhaustive audit metadata,
+  no generated changes. The full audit has not been built on this revision.
+- Source ratchet fixed by removing the artificial CAPM dependency; no baseline relaxation.
+  Strict ledger: fresh 1638, stale 45, missing 0; old receipts have not been fabricated or reused.
+- Full history fetched. Merge-base 2ded8a731433310ec04f1b3f7fa8bda52c298f8f;
+  upstream/main d3e38c603 is 1,106 commits ahead of the common history, with 50 unique
+  feature-side commits before this checkpoint. The dry merge reports eight conflicts:
+  MathFinLib/AxiomAuditGen.lean, Palomar/{ADEH,FTAP,MartingaleRepresentation}/formalization.yaml,
+  README.md, docs/{blueprint.md,blueprint_nodes.json}, formalization.yaml. No merge or edits
+  to unrelated upstream contributions were made. A separately verified integration and fresh
+  generated artifacts are required before the actual submission.
+
+### Draft Values Review — corpus 1683 — traded covariance pricing across Ross, SDF and CAPM
+
+All three full original reports on 9c8783f were made available to the corresponding
+independent read-only reviewers; the scientific, technical and architecture reviewers
+read the complete reports and re-inspected the current sources. The panel was split
+according to the repository protocol. This is a draft for maintainer adjudication,
+not a completed review-log entry with fabricated issue links.
+
+| Lens | Exemplar | Problem and executed upgrade / evidence | Next gradient |
+|---|---|---|---|
+| Inspired math quality | range = orthogonal complement of covariance kernel | PricingFactor.exists_isPricingWeights_iff and new exists_pricingFactor_beta show existence, uniqueness and positive variance under nonzero premia; targeted build and axioms | projection formulation |
+| Mathlib/BrownianMotion coherence | MemLp and covariance API | derive return L² from factor L² and a.s. identity with memLp_congr_ae; covariance congruence using pinned Mathlib API; actual target build | evaluate whether the congruence helper belongs upstream |
+| Zero slop | IsExcessSDF.sub_moments | shared residual/uniqueness moments, weaker scaling and kernel assumptions; removed redundant CAPM import, target build and ratchet check | share remaining a.s. constant portfolio helper and shorten integrable_mul_portfolio if worthwhile |
+| Architectural ingenuity | NoArbitrageDuality / PricingFactor / PricingFactorSDF / PricingFactorEquivalence | scaled tangent direction and covariance congruence in lower layers; CAPM identification stays in CAPMEquilibrium; target build | reuse generic tangent proof in CAPM_from_market_equilibrium and generic market bridge in MarketSharpeBound |
+| First principles | no arbitrage implies ZVZP, not its converse | explicit Bernoulli and three-state examples distinguish signed, nonnegative and strictly positive kernels, singular example derives Ross premia and factor uniqueness; example elaboration | direct density construction for a prescribed positive SDF (existing FTAP constructs a suitable law) |
+| Idiomatic register | public finite-asset L² statements with a.s. equality | fixed invalid pinned API, removed unused instance and unnecessary hX; proof of covariance congruence uses integral_congr_ae; targeted compilation | full environment lint and remaining redundant internal proof contractions |
+| Concept clarity | G in the traded span, not a one-factor return model | report/PR scope distinguish arbitrary reference from SML, positive variance, signed vs positive SDF, Ross factor count; application theorem sources inspected | clarify totalized gross return and rf=0 cases in remaining pre-existing prose |
+| Beautiful/elegant math | affine solution space and orthogonal square decomposition | reuse kernel uniqueness, variance_congr, sub_moments, and examples with exact residual; target build and axiom checks | general Hilbert-space projection and complete parameterization of permissible Ross premia |
+
+Public-use source checks: SinglePricingFactor.lean invokes the six benchmark theorem
+families, has singular and explicit signed/positive-kernel applications and a Ross bridge.
+TwoInvestorCAPM.sample_pricing_factor calls the market-clearing identification theorem.
+The direct-import example elaborations establish mathematical application correctness;
+compiled umbrella dependency check is still needed. Additional direct Ross existence
+and gross-return beta corollary are optional follow-ups, not new mathematical assumptions.
+
+Ranked prospective backlog / issue drafts (not published):
+1. **Shared finite-portfolio proof contractions.** Share the a.s. constancy helper,
+   replace repeated tangency algebra and residual proof boilerplate by existing public lemmas;
+   owner: next portfolio maintenance session.
+2. **Hilbert projection and full covariance-factor/Ross-premia parameterization.**
+   Generalize finite covariance linear algebra only where it improves the public API;
+   owner: follow-up mathematical development.
+3. **Positive SDF to its own equivalent centring law.** Derive directly using the
+   density and normalization, and relate it to existing finite-vector FTAP;
+   owner: follow-up FTAP development.
+4. **Market bridges and compiled application coverage.** Reuse the generic signed
+   SDF minimum-variance bridge in the frontier and check public dependencies on the
+   full build; owner: integration session.
+Existing upstream issues found by query APT / pricing factor / Hansen-Jagannathan:
+#71, #450, #458, all closed; none verified as an open issue covering these drafts.
+Do not invent outcome tags or publish upstream issues without authorization.
+The canonical review entry requires maintainer adjudication and linked backlog;
+therefore leave `docs/values-review.md` untouched until that procedural step is possible.
+
+German report: APT_REPORT_DE.md. English submission draft: PR_DRAFT.md.
+No PR or upstream issue was opened.

@@ -16,9 +16,11 @@ nonzero portfolio takes a negative value with positive probability, so there is 
 The general theorem `exists_pricingFactor` then gives one factor `G` with
 `E[Xᵢ] = Cov(Xᵢ, G)`, and here `G = X₁/4 + X₂/2`. The equally weighted market portfolio is not
 proportional to `G`: the security market line fails for it, although a single pricing factor
-exists. The pricing factor is a theorem of no arbitrage; the CAPM adds the identification with
+exists. The pricing factor exists under no arbitrage; the CAPM adds the identification with
 the market return.
 
+Adding a third, linearly dependent asset leaves a two-factor return model with a singular
+covariance matrix; weights cease to be unique but the traded pricing factor remains unique.
 Two further examples show the limits of the statement. A single payoff that is `0` or `1`
 admits a covariance pricing factor, yet it is an arbitrage: the existence of a factor implies
 neither no arbitrage nor positivity. On three equally likely points, payoffs `-2, 4, 11` are
@@ -181,10 +183,116 @@ theorem sml_fails :
     ¬ ∀ i, ∫ ω, X i ω ∂P =
       cov[X i, ∑ k, w k • X k; P] / Var[∑ k, w k • X k; P] * ∫ ω, (∑ k, w k • X k) ω ∂P := by
   intro h
-  have h0 := h 0
-  rw [← mulVec_covariance_eq_covariance X memLp w 0, sigma, Matrix.one_mulVec, var_market,
-    integral_portfolio_eq memLp] at h0
-  norm_num [Fin.sum_univ_two, mean, w, μ] at h0
+  have hS : IsSML P X w := fun i => by rw [h i]; ring
+  have hb : IsPricingWeights P X μ := (isPricingWeights_iff μ).2 rfl
+  have hp : ∃ i, ∫ ω, X i ω ∂P ≠ 0 := ⟨0, by rw [mean]; norm_num [μ]⟩
+  obtain ⟨c, hc, hae⟩ := (isSML_iff_exists_smul_normalisedKernel memLp hb hp w).1 hS
+  change ∀ᵐ ω ∂P, (∑ k, w k • X k) ω = c *
+    ((1 + ∫ a, (∑ j, μ j • X j) a ∂P) - normalisedKernel P (∑ j, μ j • X j) ω) at hae
+  rw [ae_iff_of_countable] at hae
+  have h₁ := hae (true, false) (uniform_singleton_ne_zero Ω (true, false))
+  have h₂ := hae (false, true) (uniform_singleton_ne_zero Ω (false, true))
+  simp only [normalisedKernel, sub_sub_cancel] at h₁ h₂
+  norm_num [Fin.sum_univ_two, Finset.sum_apply, w, μ, X, sgn] at h₁ h₂
+  exact hc (by linarith)
+
+namespace Redundant
+
+/-- A third asset duplicates the sum of the two independent-sign excess payoffs. -/
+noncomputable def Y : Fin 3 → Ω → ℝ := ![X 0, X 1, X 0 + X 1]
+
+/-- One of many possible weight vectors for the traded pricing factor. -/
+noncomputable def b : Fin 3 → ℝ := ![1 / 4, 1 / 2, 0]
+
+theorem y_memLp (i : Fin 3) : MemLp (Y i) 2 P := MemLp.of_discrete
+
+theorem y_mean (i : Fin 3) :
+    (∫ ω, Y i ω ∂P) = (![1 / 4, 1 / 2, 3 / 4] : Fin 3 → ℝ) i := by
+  fin_cases i <;> norm_num [Y, X, sgn, integral_eq, Pi.add_apply]
+
+theorem y_cov (i j : Fin 3) :
+    cov[Y i, Y j; P] = (!![1, 0, 1; 0, 1, 1; 1, 1, 2] : Matrix (Fin 3) (Fin 3) ℝ) i j := by
+  rw [covariance_eq_sub (y_memLp i) (y_memLp j)]
+  fin_cases i <;> fin_cases j <;> norm_num [Y, X, sgn, integral_eq, Pi.add_apply, Pi.mul_apply]
+
+theorem b_prices : IsPricingWeights P Y b := by
+  apply (isPricingWeights_iff_mulVec y_memLp b).2
+  funext i
+  fin_cases i <;> norm_num [Matrix.mulVec, dotProduct, Fin.sum_univ_three, b, y_cov, y_mean]
+
+/-- A nonzero kernel direction demonstrates singularity, and the pricing weights are not
+unique even though the traded factor is. -/
+theorem nonunique_weights_unique_factor :
+    (∃ d : Fin 3 → ℝ, d ≠ 0 ∧ (Matrix.of fun i j => cov[Y i, Y j; P]) *ᵥ d = 0) ∧
+      (∃ b', b' ≠ b ∧ IsPricingWeights P Y b') ∧
+      ∀ b', IsPricingWeights P Y b' → (∑ j, b' j • Y j) =ᵐ[P] ∑ j, b j • Y j := by
+  let d : Fin 3 → ℝ := ![1, 1, -1]
+  have hd : d ≠ 0 := by
+    intro he
+    have := congrFun he 0
+    norm_num [d] at this
+  have hker : (Matrix.of fun i j => cov[Y i, Y j; P]) *ᵥ d = 0 := by
+    funext i
+    fin_cases i <;> norm_num [Matrix.mulVec, dotProduct, Fin.sum_univ_three, d, y_cov]
+  exact ⟨⟨d, hd, hker⟩, exists_ne_isPricingWeights_of_ker y_memLp b_prices hd hker,
+    fun _ hb => pricingFactor_ae_eq y_memLp hb b_prices⟩
+
+/-- The fair signs remain two factors of the return model. -/
+noncomputable def F : Fin 2 → Ω → ℝ := ![fun ω => sgn ω.1, fun ω => sgn ω.2]
+
+/-- Gross returns, using a riskless gross return of two. -/
+noncomputable def R (i : Fin 3) (ω : Ω) : ℝ := 2 + Y i ω
+
+/-- The two-factor loading matrix. -/
+noncomputable def loadings : Fin 3 → Fin 2 → ℝ := ![![1, 0], ![0, 1], ![1, 1]]
+
+/-- The pricing factor for all three assets. -/
+noncomputable def G : Ω → ℝ := ∑ j, b j • Y j
+
+theorem factor_model (i : Fin 3) (ω : Ω) :
+    R i ω = (![9 / 4, 5 / 2, 11 / 4] : Fin 3 → ℝ) i +
+      ∑ k, loadings i k * F k ω := by
+  fin_cases i <;> simp [R, Y, X, loadings, F, Fin.sum_univ_two, Pi.add_apply] <;> ring
+
+/-- The positive kernel prices all three assets, so adding a redundant asset creates no
+arbitrage. -/
+theorem arbitrage_free : ExcessArbitrageFree P Y := by
+  have hk := isExcessSDF_pricingKernel (Rf := 2) y_memLp b_prices
+  refine (excessArbitrageFree_iff_exists_pos_isExcessSDF (by norm_num : (0 : ℝ) < 2) y_memLp).2
+    ⟨_, hk, Filter.Eventually.of_forall fun ω => ?_⟩
+  rw [pricingKernel, normalisedKernel, integral_portfolio_eq y_memLp]
+  simp only [Fin.sum_univ_three, y_mean]
+  rcases ω with ⟨u, v⟩
+  cases u <;> cases v <;>
+    norm_num [Fin.sum_univ_three, b, Y, X, sgn, y_mean, Finset.sum_apply, Pi.add_apply]
+
+/-- The exact Ross premia are the covariances of the two original factors with one traded
+pricing factor; the same premia price the three (linearly dependent) gross returns. -/
+theorem ross_and_single_pricing :
+    (∀ k, cov[F k, G; P] = (![1 / 4, 1 / 2] : Fin 2 → ℝ) k) ∧
+      ∀ i, ∫ ω, R i ω ∂P - 2 =
+        ∑ k, loadings i k * (![1 / 4, 1 / 2] : Fin 2 → ℝ) k := by
+  have hF (k : Fin 2) : MemLp (F k) 2 P := MemLp.of_discrete
+  have hG : MemLp G 2 P := MemLp.of_discrete
+  have hcov (k : Fin 2) : cov[F k, G; P] = (![1 / 4, 1 / 2] : Fin 2 → ℝ) k := by
+    rw [covariance_eq_sub (hF k) hG]
+    fin_cases k <;> norm_num [F, G, b, Y, X, sgn, Fin.sum_univ_three,
+      Finset.sum_apply, Pi.add_apply, Pi.mul_apply, integral_eq]
+  refine ⟨hcov, fun i => ?_⟩
+  have hp (i : Fin 3) : ∫ ω, R i ω ∂P - 2 = cov[R i, G; P] := by
+    change (∫ ω, 2 + Y i ω ∂P) - 2 = cov[(fun ω => 2 + Y i ω), G; P]
+    rw [integral_add (integrable_const _) ((y_memLp i).integrable one_le_two),
+      covariance_const_add_left ((y_memLp i).integrable one_le_two), integral_const]
+    simp only [probReal_univ, smul_eq_mul, one_mul]
+    have hp := b_prices i
+    change (∫ ω, Y i ω ∂P) = cov[Y i, G; P] at hp
+    linarith
+  have h := rossPremia_eq_covariance hF
+    (fun i => Filter.Eventually.of_forall (factor_model i)) hG hp i
+  simpa only [hcov] using h
+
+end Redundant
+
 
 /-! ### A pricing factor without no arbitrage -/
 
@@ -239,8 +347,37 @@ theorem sml_and_sdf_without_noArbitrage :
       (∃ D, IsExcessSDF bernP bernX 1 D) ∧ ¬ ExcessArbitrageFree bernP bernX :=
   ⟨(MathFinLib.exists_isSML_iff bern_memLp ⟨0, by rw [bern_mean_eq]; norm_num⟩).1
       bern_zeroVarianceZeroPremium,
-    (MathFinLib.exists_isExcessSDF_iff bern_memLp one_ne_zero).2 bern_exists_factor,
+    ((MathFinLib.pricingFactor_equivalence (Rf := 1) bern_memLp one_ne_zero).out 1 3).1
+      bern_zeroVarianceZeroPremium,
     not_excessArbitrageFree⟩
+
+/-- Two units of the Bernoulli asset give the kernel (2,0), nonnegative but not positive. -/
+theorem bern_kernel :
+    IsPricingWeights bernP bernX (fun _ => 2) ∧
+      pricingKernel bernP 1 (∑ j : Fin 1, (2 : ℝ) • bernX j) =
+        fun ω => if ω then 0 else 2 := by
+  constructor
+  · intro i
+    have hi : i = 0 := Subsingleton.elim _ _
+    subst i
+    rw [bern_mean_eq, Fin.sum_univ_one, covariance_smul_right, bern_var_eq]
+    norm_num
+  · funext ω
+    rw [pricingKernel, normalisedKernel, integral_portfolio_eq bern_memLp]
+    simp only [Fin.sum_univ_one, bern_mean_eq]
+    cases ω <;> norm_num [bern_mean_eq, bernX]
+
+/-- Nonnegative discounting is not sufficient for absence of arbitrage. -/
+theorem bern_nonnegative_sdf_with_arbitrage :
+    ∃ D : Bool → ℝ, IsExcessSDF bernP bernX 1 D ∧ (∀ ω, 0 ≤ D ω) ∧
+      D true = 0 ∧ ¬ ExcessArbitrageFree bernP bernX := by
+  obtain ⟨hb, hk⟩ := bern_kernel
+  refine ⟨_, isExcessSDF_pricingKernel bern_memLp hb, ?_, ?_, not_excessArbitrageFree⟩
+  · rw [hk]
+    intro ω
+    cases ω <;> norm_num
+  · rw [hk]
+    rfl
 
 end Bernoulli
 
@@ -344,6 +481,82 @@ theorem neg_variance_decomposition (b : Fin 1 → ℝ)
     Var[negD; negP] = Var[pricingKernel negP 1 (∑ j, b j • negX j); negP] +
       Var[negD - pricingKernel negP 1 (∑ j, b j • negX j); negP] :=
   negD_isExcessSDF.variance_eq_add neg_memLp hb
+
+/-- The explicit pricing weights. -/
+noncomputable def negB : Fin 1 → ℝ := fun _ => 39 / 254
+
+theorem negB_prices : IsPricingWeights negP negX negB := by
+  intro i
+  fin_cases i
+  rw [neg_mean_eq, Fin.sum_univ_one, covariance_smul_right, neg_cov_eq]
+  norm_num [negB]
+
+/-- The traded kernel. -/
+noncomputable def negK : Fin 3 → ℝ := pricingKernel negP 1 (∑ j, negB j • negX j)
+
+theorem negK_values : negK = ![501 / 254, 267 / 254, -6 / 254] := by
+  funext ω
+  rw [negK, pricingKernel, normalisedKernel, integral_portfolio_eq neg_memLp]
+  simp only [Fin.sum_univ_one, neg_mean_eq]
+  fin_cases ω <;> norm_num [negB, negX, negx, neg_mean_eq]
+
+/-- The orthogonal component of the positive extension. -/
+noncomputable def negH : Fin 3 → ℝ := ![549 / 10414 * 7, -(549 / 10414 * 13), 549 / 10414 * 6]
+
+theorem negH_mean : ∫ ω, negH ω ∂negP = 0 := by
+  norm_num [negH, negP, integral_uniform, Fin.sum_univ_three]
+
+theorem negH_orthogonal (i : Fin 1) : ∫ ω, negH ω * negX i ω ∂negP = 0 := by
+  norm_num [negH, negP, negX, negx, integral_uniform, Fin.sum_univ_three]
+
+theorem negD_decomposition : negD = negK + negH := by
+  rw [negK_values]
+  funext ω
+  fin_cases ω <;> norm_num [negD, negH, Pi.add_apply]
+
+/-- The explicit residual extends the negative traded kernel to a strictly positive SDF,
+and the public extension criterion implies absence of arbitrage. -/
+theorem neg_explicit_extension :
+    negK 2 < 0 ∧ IsExcessSDF negP negX 1 negD ∧ ExcessArbitrageFree negP negX := by
+  have hD := (isExcessSDF_iff_exists_orthogonal (Rf := 1) neg_memLp negB_prices).2
+    ⟨negH, MemLp.of_discrete, negH_mean, negH_orthogonal, negD_decomposition⟩
+  refine ⟨by rw [negK_values]; norm_num, hD, ?_⟩
+  refine (excessArbitrageFree_iff_exists_pos_kernel_add one_pos neg_memLp negB_prices).2
+    ⟨negH, MemLp.of_discrete, negH_mean, negH_orthogonal,
+      Filter.Eventually.of_forall fun ω => ?_⟩
+  have h := congrFun negD_decomposition ω
+  change negD ω = negK ω + negH ω at h
+  change 0 < negK ω + negH ω
+  rw [← h]
+  exact negD_pos ω
+
+/-- A strictly positive extension produces an equivalent centring measure. -/
+theorem neg_centring_measure :
+    ∃ Q, OnePeriodVector.IsCentringMeasure negP (excessVector negX) Q := by
+  have hp : ∃ D : Fin 3 → ℝ, IsExcessSDF negP negX 1 D ∧ ∀ᵐ ω ∂negP, 0 < D ω :=
+    ⟨negD, negD_isExcessSDF, Filter.Eventually.of_forall negD_pos⟩
+  exact ((noArbitrage_equivalence (Rf := 1) one_pos neg_memLp
+    (fun _ => Measurable.of_discrete)).out 3 2).1 hp
+
+theorem negK_variance : Var[negK; negP] = 169 / 254 := by
+  rw [variance_eq_sub (show MemLp negK 2 negP from MemLp.of_discrete), negK_values]
+  norm_num [negP, integral_uniform, Fin.sum_univ_three, Pi.pow_apply]
+
+theorem negD_variance : Var[negD; negP] = 1514 / 1681 := by
+  rw [variance_eq_sub (show MemLp negD 2 negP from MemLp.of_discrete)]
+  norm_num [negD, negP, integral_uniform, Fin.sum_univ_three, Pi.pow_apply]
+
+theorem negH_variance : Var[negH; negP] = 549 ^ 2 / (3 * 41 ^ 2 * 254) := by
+  rw [variance_eq_sub (show MemLp negH 2 negP from MemLp.of_discrete)]
+  norm_num [negH, negP, integral_uniform, Fin.sum_univ_three, Pi.pow_apply]
+
+/-- Every signed SDF has at least the variance 169/254 of the traded kernel. -/
+theorem neg_minimum_variance (D : Fin 3 → ℝ) (hD : IsExcessSDF negP negX 1 D) :
+    169 / 254 ≤ Var[D; negP] := by
+  have h := hD.variance_eq_add neg_memLp negB_prices
+  change Var[D; negP] = Var[negK; negP] + Var[D - negK; negP] at h
+  rw [negK_variance] at h
+  linarith [variance_nonneg (D - negK) negP]
 
 end NegativeSDF
 

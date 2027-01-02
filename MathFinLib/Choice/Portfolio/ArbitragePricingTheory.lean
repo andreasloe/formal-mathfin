@@ -301,7 +301,7 @@ theorem exists_rossPremia_of_excessArbitrageFree {ι κ Ω : Type*} [Fintype ι]
     have heq : R i =ᵐ[P] (fun _ : Ω => a i) + ∑ k, β i k • F k := by
       filter_upwards [hR i] with ω hω
       simpa [Pi.add_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul] using hω
-    exact ((memLp_const (a i)).add hS).congr heq.symm
+    exact (memLp_congr_ae heq).2 ((memLp_const (a i)).add hS)
   obtain ⟨b, hb⟩ := exists_pricingFactor_grossReturns hR2 Rf hna
   have hG : MemLp (∑ j, b j • fun ω => R j ω - Rf) 2 P :=
     memLp_finsetSum' _ fun j _ => ((hR2 j).sub (memLp_const Rf)).const_smul (b j)

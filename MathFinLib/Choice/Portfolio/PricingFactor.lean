@@ -11,6 +11,7 @@ public import MathFinLib.Choice.Portfolio.CovariancePSD
 public import MathFinLib.Choice.Portfolio.NoArbitrageDuality
 public import MathFinLib.Choice.Portfolio.TangentPortfolio
 public import MathFinLib.Probability.Analysis.FiniteMeasureCauchySchwarz
+public import MathFinLib.Probability.Analysis.FiniteFamilyMoments
 
 /-!
 # A single pricing factor from the absence of arbitrage
@@ -152,21 +153,6 @@ def ZeroVarianceZeroPremium (P : Measure Ω) (X : ι → Ω → ℝ) : Prop :=
 form through its own payoff `F = ∑ j, b j • X j`: `E[X i] = Cov(X i, F)`. -/
 def IsPricingWeights (P : Measure Ω) (X : ι → Ω → ℝ) (b : ι → ℝ) : Prop :=
   ∀ i, ∫ ω, X i ω ∂P = cov[X i, ∑ j, b j • X j; P]
-
-/-- The expected payoff of a portfolio is the weighted sum of the expected payoffs. -/
-lemma integral_portfolio_eq {X : ι → Ω → ℝ} (hX : ∀ i, MemLp (X i) 2 P) (w : ι → ℝ) :
-    ∫ ω, (∑ i, w i • X i) ω ∂P = ∑ i, w i * ∫ ω, X i ω ∂P := by
-  simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-  rw [integral_finsetSum _ fun i _ => ((hX i).integrable one_le_two).const_mul (w i)]
-  exact Finset.sum_congr rfl fun i _ => integral_const_mul _ _
-
-omit [Fintype ι] [IsProbabilityMeasure P] in
-/-- The covariance matrix of the payoffs is symmetric. -/
-lemma isSymm_covariance (X : ι → Ω → ℝ) :
-    (Matrix.of fun i j ↦ cov[X i, X j; P]).IsSymm :=
-  Matrix.IsSymm.ext fun i j => by
-    simp only [Matrix.of_apply]
-    exact covariance_comm _ _
 
 /-- For a symmetric matrix the bilinear form `(v, w) ↦ v ⬝ᵥ A *ᵥ w` is symmetric. -/
 lemma dotProduct_mulVec_of_isSymm {A : Matrix ι ι ℝ} (hA : A.IsSymm) (v w : ι → ℝ) :
@@ -421,28 +407,11 @@ theorem exists_pricingFactor_beta {X : ι → Ω → ℝ} (hX : ∀ i, MemLp (X 
   exact hb i
 
 omit [IsProbabilityMeasure P] in
-/-- Scaling portfolio weights scales the portfolio payoff. -/
-theorem sum_smul_smul {X : ι → Ω → ℝ} (c : ℝ) (w : ι → ℝ) :
-    (∑ j, (c • w) j • X j) = c • ∑ j, w j • X j := by
-  rw [Finset.smul_sum]
-  exact Finset.sum_congr rfl fun j _ => by simp only [Pi.smul_apply, smul_eq_mul, mul_smul]
-
-omit [IsProbabilityMeasure P] in
 /-- Scaling a position: `c • w` prices exactly when `μ i = c * Cov(X i, F_w)`. -/
 theorem isPricingWeights_smul_iff {X : ι → Ω → ℝ} (w : ι → ℝ) (c : ℝ) :
     IsPricingWeights P X (c • w) ↔ ∀ i, ∫ ω, X i ω ∂P = c * cov[X i, ∑ k, w k • X k; P] := by
   refine forall_congr' fun i => ?_
   rw [sum_smul_smul, covariance_smul_right]
-
-omit [Fintype ι] [IsProbabilityMeasure P] in
-/-- Covariance depends only on the almost-sure equivalence classes of both payoffs. -/
-theorem covariance_congr_ae {U V U' V' : Ω → ℝ}
-    (hU : U =ᵐ[P] U') (hV : V =ᵐ[P] V') : cov[U, V; P] = cov[U', V'; P] := by
-  unfold covariance
-  rw [integral_congr_ae hU, integral_congr_ae hV]
-  apply integral_congr_ae
-  filter_upwards [hU, hV] with ω hu hv
-  rw [hu, hv]
 
 /-! ### Tangent portfolios and pricing weights -/
 

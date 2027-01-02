@@ -2043,7 +2043,12 @@
         ],
         "difficulty": "intermediate",
         "formalization_status": "full",
-        "formalization_scope": "Finitely many assets with square-integrable excess payoffs on an arbitrary probability space; the covariance matrix may be singular. The pricing weights are unique only modulo the kernel of the covariance matrix, and the factor is almost surely unique within the linear span of the traded excess payoffs. Existence of the factor does not imply no arbitrage (the converse is false), and the factor built from an arbitrage-free market need not give a positive stochastic discount factor; both are worked counterexamples in MathFinLibExamples.Applications.SinglePricingFactor. The CAPM adds the identification of the factor with a multiple of the market excess return, which is the tangency condition; that is a statement about the market portfolio, not about the existence of a factor."
+        "formalization_scope": "Finitely many assets with square-integrable excess payoffs on an arbitrary probability space; the covariance matrix may be singular. The pricing weights are unique only modulo the kernel of the covariance matrix, and the factor is almost surely unique within the linear span of the traded excess payoffs. Existence of the factor does not imply no arbitrage (the converse is false), and the factor built from an arbitrage-free market need not give a positive stochastic discount factor; both are worked counterexamples in MathFinLibExamples.Applications.SinglePricingFactor. A reference portfolio yields a beta pricing relation when its direction is algebraically tangent under the stated assumptions; the CAPM provides the additional identification with the market portfolio through equilibrium.",
+        "provenance": {
+          "source": "ai-assisted",
+          "model": "OpenAI Codex (revision and consolidation; earlier model versions not recorded)",
+          "note": "Lean formalization developed with AI assistance under Andreas Löffler's direction. The mathematical formulation and its literature references are distinguished from the machine-assisted proof development."
+        }
       }
     },
     {
@@ -2067,7 +2072,12 @@
         ],
         "difficulty": "intermediate",
         "formalization_status": "full",
-        "formalization_scope": "Finite asset set, arbitrary probability space, square-integrable excess payoffs, and Rf ≠ 0. No factor model, equilibrium, invertible covariance matrix or positive discount factor is assumed. The signed discount factor need not exclude arbitrage."
+        "formalization_scope": "Finite asset set, arbitrary probability space, square-integrable excess payoffs, and Rf ≠ 0. No factor model, equilibrium, invertible covariance matrix or positive discount factor is assumed. The signed discount factor need not exclude arbitrage.",
+        "provenance": {
+          "source": "ai-assisted",
+          "model": "OpenAI Codex (revision and consolidation; earlier model versions not recorded)",
+          "note": "Lean formalization developed with AI assistance under Andreas Löffler's direction. The mathematical formulation and its literature references are distinguished from the machine-assisted proof development."
+        }
       }
     },
     {
@@ -2088,7 +2098,12 @@
         ],
         "difficulty": "intermediate",
         "formalization_status": "full",
-        "formalization_scope": "An arbitrary probability space and finitely many square-integrable excess payoffs, with at least one nonzero mean. The nonzero-premium hypothesis ensures a reference portfolio with positive variance; the degenerate zero-premium case is not part of this theorem. The line alone is not equivalent to no arbitrage."
+        "formalization_scope": "An arbitrary probability space and finitely many square-integrable excess payoffs, with at least one nonzero mean. The nonzero-premium hypothesis ensures a reference portfolio with positive variance; the degenerate zero-premium case is not part of this theorem. The line alone is not equivalent to no arbitrage.",
+        "provenance": {
+          "source": "ai-assisted",
+          "model": "OpenAI Codex (revision and consolidation; earlier model versions not recorded)",
+          "note": "Lean formalization developed with AI assistance under Andreas Löffler's direction. The mathematical formulation and its literature references are distinguished from the machine-assisted proof development."
+        }
       }
     },
     {
@@ -2112,7 +2127,12 @@
         ],
         "difficulty": "intermediate",
         "formalization_status": "full",
-        "formalization_scope": "Finite square-integrable excess payoffs and given pricing weights, at least one nonzero premium. The normalized kernel and riskless unit payoff span the reference excess payoff. The kernel may be signed. No market clearing, utility optimization or no-arbitrage conclusion is asserted."
+        "formalization_scope": "Finite square-integrable excess payoffs and given pricing weights, at least one nonzero premium. The normalized kernel and riskless unit payoff span the reference excess payoff. The kernel may be signed. No market clearing, utility optimization or no-arbitrage conclusion is asserted.",
+        "provenance": {
+          "source": "ai-assisted",
+          "model": "OpenAI Codex (revision and consolidation; earlier model versions not recorded)",
+          "note": "Lean formalization developed with AI assistance under Andreas Löffler's direction. The mathematical formulation and its literature references are distinguished from the machine-assisted proof development."
+        }
       }
     },
     {
@@ -2134,7 +2154,12 @@
         ],
         "difficulty": "intermediate",
         "formalization_status": "full",
-        "formalization_scope": "One period; arbitrary probability space; finitely many measurable square-integrable excess payoffs; positive riskless gross return. Uses the existing vector FTAP and its bounded density construction. Mere existence of a signed discount factor or a security market line is insufficient."
+        "formalization_scope": "One period; arbitrary probability space; finitely many measurable square-integrable excess payoffs; positive riskless gross return. Uses the existing vector FTAP and its bounded density construction. Mere existence of a signed discount factor or a security market line is insufficient.",
+        "provenance": {
+          "source": "ai-assisted",
+          "model": "OpenAI Codex (revision and consolidation; earlier model versions not recorded)",
+          "note": "Lean formalization developed with AI assistance under Andreas Löffler's direction. The mathematical formulation and its literature references are distinguished from the machine-assisted proof development."
+        }
       }
     },
     {
@@ -2159,7 +2184,12 @@
         ],
         "difficulty": "intermediate",
         "formalization_status": "full",
-        "formalization_scope": "Finite square-integrable excess payoffs, given covariance pricing weights, positive riskless gross return. The theorem does not require the traded kernel itself to be positive, nor does it claim uniqueness of the correction H. No completeness assumption."
+        "formalization_scope": "Finite square-integrable excess payoffs, given covariance pricing weights, positive riskless gross return. The theorem does not require the traded kernel itself to be positive, nor does it claim uniqueness of the correction H. No completeness assumption.",
+        "provenance": {
+          "source": "ai-assisted",
+          "model": "OpenAI Codex (revision and consolidation; earlier model versions not recorded)",
+          "note": "Lean formalization developed with AI assistance under Andreas Löffler's direction. The mathematical formulation and its literature references are distinguished from the machine-assisted proof development."
+        }
       }
     },
     {

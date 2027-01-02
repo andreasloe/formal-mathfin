@@ -205,6 +205,41 @@ Die historische erfolgreiche Build-, Lint- und Ledger-Verifikation der alten
 Version ist nicht auf geänderten Quelltext übertragbar. Aktuelle Ergebnisse,
 Axiomenprüfung, Blueprint und Ledger müssen auf der jeweiligen Revision
 ausgewertet werden; siehe `APT_WORKLOG.md` und `PR_DRAFT.md`.
+Auf der integrierten Revision `7464a52982` gelang die gezielte Kompilierung
+von 6.560 Jobs. Zwölf Axiomenprüfungen lieferten erneut nur die drei
+Standardaxiome. Beide Anwendungsquellen elaborierten mit ihren direkten
+Importen. Im vorgeschriebenen Host-Testlauf bestanden 602 Tests;
+fünf Tests, die eine kompilierte Lean-Umgebung benötigen, waren von diesem
+Lauf ausgeschlossen. Ein Vergleich der kompilierten Typfingerabdrücke
+zeigt, dass sich bei `ExactFactorNoArbitrage` nur das definierende Modul
+ändert. Der ursprüngliche Modulimport macht die Definition weiterhin
+öffentlich zugänglich. Die entsprechende API-Transition ist vorbereitet.
+Der Gesamtbuild mit Blueprint-Export, Deklarationsindex und Lint (Run 34)
+war auf dieser Revision erfolgreich. Der Vergleich der öffentlichen API
+mit der Upstream-Revision sowie die Prüfung der kompilierten Anwendungen
+waren ebenfalls erfolgreich. Die erneute Ledger-Verifikation (Run 29) war ebenfalls erfolgreich;
+auf der geprüften Revision sind 1.748 Einträge aktuell, keiner veraltet
+und keiner fehlt.
+
+Die Architekturprüfung ergab zwei Abweichungen: Die Bedingung
+`ZeroVarianceZeroPremium` war nicht als Existenzbedingung für die
+Kovarianzbewertung klassifiziert. Außerdem wurden vier allgemeine
+Aussagen über Erwartungswert, Kovarianz und Linearkombinationen im
+Portfolio-Modul als finanzwirtschaftliche Sätze erfasst. Wir haben die
+Klassifikation ergänzt und die vier Aussagen in das neue Modul
+`Probability.Analysis.FiniteFamilyMoments` verschoben. Die Aussagen,
+ihre Typfingerabdrücke und ihre Beweisabhängigkeiten sind unverändert.
+Der lokale Build von 6.562 Jobs war erfolgreich. Kombiniert man den neu
+kompilierten Index dieser vier Aussagen mit dem Deklarationsindex aus
+Run 34, so ergibt sich für die Reichweitenkennzahl wieder der
+zulässige Wert 181 Promille. Dies ist eine gezielte Nachprüfung; die
+Architekturprüfung anhand eines neuen Gesamtindexes und die
+Ledger-Verifikation der endgültigen Revision stehen noch aus. Der Vergleich
+der Eingabe-Hashes zeigt, dass 46 der 57 neu geprüften Einträge durch die
+Auslagerung betroffen sind. Elf Nachweise sind unverändert gültig. Der
+Ledger weist nach Übernahme der Nachweise 1.702 aktuelle, 46 veraltete
+und keine fehlenden Einträge aus.
+
 Der Beitrag enthält keine Theorie unendlich vieler Wertpapiere, keine
 empirische Faktoridentifikation, keine allgemeine Charakterisierung sämtlicher
 Marktgleichgewichte oder eine eigenständige Theorie der Marktvollständigkeit.

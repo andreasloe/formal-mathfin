@@ -2459,14 +2459,20 @@ graph TD
   poissonInterarrivalIid --> poissonProcessFromWaitingTimes
   poissonProcess --> poissonProcessWald
   compoundPoissonWald --> poissonProcessWald
+  covariance --> pricingFactorEquivalence
   portfolioVariance --> pricingFactorEquivalence
   emm --> pricingFactorFtapEquivalence
+  martingale --> pricingFactorFtapEquivalence
   noArbitrage --> pricingFactorFtapEquivalence
+  onePeriodCentringMeasure --> pricingFactorFtapEquivalence
   onePeriodOptimalPortfolio --> pricingFactorFtapEquivalence
   martingaleTransform --> pricingFactorFtapEquivalence
   onePeriodUtilityMaximisation --> pricingFactorFtapEquivalence
+  covariance --> pricingFactorPositiveKernelExtension
+  onePeriodCentringMeasure --> pricingFactorPositiveKernelExtension
   onePeriodOptimalPortfolio --> pricingFactorPositiveKernelExtension
   onePeriodUtilityMaximisation --> pricingFactorPositiveKernelExtension
+  covariance --> pricingFactorSecurityMarketLine
   portfolioVariance --> pricingFactorSecurityMarketLine
   integralOperator --> productRuleJumps
   quadraticCovariation --> productRuleJumps
@@ -2541,6 +2547,7 @@ graph TD
   marketBeta --> singleIndexVarianceByBeta
   portfolioVariance --> singleIndexVarianceByBeta
   singleIndexCovariance --> singleIndexVarianceByBeta
+  covariance --> singlePricingFactor
   portfolioVariance --> singlePricingFactor
   copulaOfVector --> sklar
   quantile --> sklar
@@ -2548,6 +2555,7 @@ graph TD
   copula --> sklarGeneral
   quantile --> sklarGeneral
   quantileTransform --> sklarGeneral
+  covariance --> smlReferencePricePortfolio
   portfolioVariance --> smlReferencePricePortfolio
   martingale --> snellDoobDecomposition
   snellEnvelope --> snellDoobDecomposition

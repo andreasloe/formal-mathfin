@@ -81,6 +81,10 @@ names = [
 # Other public names selected by the pricing vocabulary. Each group says what
 # the object measures. No namespace, prefix or future declaration is exempt.
 [roles]
+# A covariance-pricing existence condition, not a valuation or premium rule.
+pricing_conditions = [
+  "MathFinLib.ZeroVarianceZeroPremium",
+]
 # Candidate values in a deterministic example, not a pricing functional.
 candidate_processes = [
   "MathFinLib.DCF.MilesEzzellDeterministicExample.value",

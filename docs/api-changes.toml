@@ -4263,3 +4263,9 @@ module = "MathFinLib.Choice.Portfolio.BlackLitterman"
 dependency = "MathFinLib.Probability.Gaussian.BivariateGaussian"
 base = "b8baf06df4258250657bc293a5fc4018d06b901b"
 reason = "The posterior mean now follows from `MathFinLib.Probability.Gaussian.GaussianRegression`. Import `MathFinLib.Probability.Gaussian.BivariateGaussian` for the bivariate formula."
+
+[[declaration]]
+name = "MathFinLib.ExactFactorNoArbitrage"
+before = ["MathFinLib.Choice.Portfolio.ArbitragePricingTheory", "def", "14264985947898884654", "umbrella"]
+after = ["MathFinLib.Choice.Portfolio.NoArbitrageDuality", "def", "14264985947898884654", "umbrella"]
+reason = "Move the exact-factor condition to the shared finite-dimensional pricing duality module. The declaration type is unchanged and ArbitragePricingTheory publicly re-exports the new module, so existing imports and calls continue to work."

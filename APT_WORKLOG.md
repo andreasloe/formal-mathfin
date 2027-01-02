@@ -542,3 +542,109 @@ No PR or upstream issue was opened.
   has no authenticated account; use the authorized GitHub connection or a user-authorized
   CI dispatch. No PR or upstream issue opened; the prior review draft needs maintainer
   adjudication and linked backlog.
+
+## 27. Integrated revision published and verification started (2027-01-02)
+
+- Remote feature tip `7464a52982f92bbe88cef9f375ca608e0d17805e`, parents
+  `ba10573b523232af0008239a764e4ebbbd9af0cb` and `d3e38c603e10d079c1f6f53d51f34116cf25231a`.
+  GitHub connector published the exact local tree `fbbc6a1b2693f6bc2d87c95f950890c7ddc6351a`;
+  the remote commit is authored and committed by andreasloe. Local feature branch is synchronized
+  to the remote. Local `apt-local-integration-copy` preserves the equivalent original merge commit.
+- Integrated target build succeeded: 6,560 Lake jobs, `ArbitragePricingTheory`, `MarketPricingFactor`,
+  `CAPMEquilibrium` and all their dependencies; upstream-only warnings remain. Targeted host gates
+  (attribution, values, architecture, blueprint, generated claims, formalization YAML, ratchet,
+  ledger) 112 passed, 1 skipped. Full host test lane and integrated axiom checks in progress.
+- GitHub Actions for the EXACT remote revision: full default lake build with `blueprint=true`,
+  `index=true` (includes lint), [Run 34](https://github.com/andreasloe/formal-mathfin/actions/runs/53302331118);
+  `ledger-sweep.yml`, `scope=stale`, [Run 29](https://github.com/andreasloe/formal-mathfin/actions/runs/53302508852).
+  Both confirmed via GitHub workflow-dispatch lookup for this SHA. At dispatch, both in progress.
+- Keep remote head unchanged while these jobs run. On success, download exact revision's
+  `blueprint-nodes`, `branch-index` and `ledger-fragment-build` artifacts. Render blueprint, replay
+  `ledger merge-fragments --scope stale` on exact checked-out SHA, run strict ledger status,
+  compiled worked-application gate and public API/ratchet comparisons; check any failing jobs.
+  Then commit generated artifacts and the updated worklog/report/draft, verify resulting final head.
+- This local worklog append is intentionally not pushed until the artifacts are collected, so
+  the active CI run hashes remain aligned with the published feature tip. No PR or issue opened.
+- Integrated axiom run returned exit 0: all 12 named checks list exactly `propext`,
+  `Classical.choice`, `Quot.sound` (integration-axioms.log). Both direct-import example rechecks
+  returned exit 0; source differences are exclusively the five direct imports replacing the umbrella.
+- Full pytest discovery (without compiled build environment): 602 passed, 5 skipped, 1 pytest
+  plugin deprecation warning. The canonical `-m 'not compiled' --strict-skips` lane was started
+  separately to ensure that no unexpected host skips remain. Compiled lane still requires index/build.
+- Prior commit `ba10573b5` has a confirmed successful GitHub Run 33, both `lake build` and
+  blueprint export passed (53274525431, artifact 18457789154); not evidence for the integrated revision.
+- Exact upstream base `d3e38c603` rechecked against current main. Its canonical build run 53240003699
+  succeeded; declaration index artifact 18443247853 downloaded and unpacked under
+  `../ci-artifacts/upstream` (includes api-index.json, decl-index.json, examples-index.json,
+  frontier-index.json), ready for exact public API and ratchet comparison.
+- All six blueprint theorem families have direct named proof clients in SinglePricingFactor:
+  lines 145/423, 350, 348, 189, 538, 474/524 respectively. TwoInvestorCAPM line 232 directly
+  uses `capm_pricingFactor_of_market_clearing`. The PR draft checklist was expanded locally to match
+  the current upstream template; do not mark the compiled checks complete until artifacts arrive.
+- The canonical host lane `pytest tests/ -q -m 'not compiled' --strict-skips` passed:
+  **602 passed, 5 deselected, 0 skipped**, one pre-existing pytest plugin deprecation warning.
+- Compiled the actual upstream public API index tool locally and indexed
+  `MathFinLib.Choice.Portfolio.NoArbitrageDuality` on `7464a52982`. Both the upstream
+  and integrated type fingerprints for `MathFinLib.ExactFactorNoArbitrage` are
+  `14264985947898884654`, legacy hash `1878057079`. The defining module moved from
+  `ArbitragePricingTheory` to `NoArbitrageDuality`; added the precise transition in
+  `docs/api-changes.toml` to the pending documentation checkpoint. Existing imports are
+  preserved through public re-export. Full API comparison still requires the umbrella index.
+- Added missing AI-assistance provenance disclosures for the six APT benchmark entries; the
+  earlier model versions cannot be verified and are explicitly not guessed. Clarified
+  algebraic tangency vs. market equilibrium in the benchmark scope. No snippet bytes, Lean
+  code or pins changed; strict ledger remains 1691 fresh, 57 stale, 0 missing and both
+  generated-file freshness checks pass. These changes and the expanded PR checklist / updated
+  report are prepared in a local checkpoint, to combine with the true workflow artifacts.
+  They must not be used to imply that the current final-revision checks have finished.
+
+
+### Post-build verification and local architecture follow-up (2027-01-02)
+
+- Run 34, 53302331118, completed successfully for `7464a52982`: total build,
+  lint, blueprint export and branch declaration/API/example/frontier indexes.
+  Downloaded the exact revision's artifacts 18468669751 and 18468623532 into
+  `../ci-artifacts/integrated/`; imported the genuine 945-node blueprint and rendered
+  the graph. The public API check against the upstream d3e38c603 index passed
+  (27,181 old declarations, 103 added, 2,174 old import paths and 5 added); the
+  compiled downstream check, landmark/consumer requirement and declaration/frontier
+  index checks completed successfully. Logs are `../integrated-*.log`.
+- The compiled-index ratchet did not pass on this exact revision: one unclassified
+  pricing-vocabulary name, `MathFinLib.ZeroVarianceZeroPremium`, and
+  `chain_beyond_r3_indexed_permille` = 182 > 181. All 19 new out-of-reach theorems
+  were identified; there was no change from within to outside three hops among
+  the existing theorems. Exact base: 1,583/8,723; exact integrated: 1,602/8,814.
+- Local follow-up (not pushed while ledger Run 29 is active): explicitly classify
+  the existence predicate as a pricing condition; extract four reusable mathematical
+  facts (`integral_portfolio_eq`, `isSymm_covariance`, `sum_smul_smul`,
+  `covariance_congr_ae`) into `Probability/Analysis/FiniteFamilyMoments.lean`.
+  Preserve the name, statement, proof, public re-export and all original call sites.
+  No ratchet baseline, test or gate changed. The new module and all affected APT/CAPM
+  targets built successfully (6,562 jobs; upstream-only warnings).
+- Exact locally compiled NEW-module index `../ci-artifacts/finite-family-moments-index.json`
+  compared against Run 34: identical type strings, type hashes, statement dependencies
+  and proof dependencies for all four declarations. Combining those four actual new
+  declarations with the prior exact full index gives 1,598/8,810, or 181 per mille.
+  Applying the explicit role to the old exact inventory yields no unclassified names.
+  This is a targeted diagnostic, not a new complete umbrella declaration-index check.
+- Strict ledger status on the local follow-up remains 1,691 fresh, 57 stale, 0 missing.
+  A moved definition changes the source dependency hashes of affected benchmarks even
+  where the Lean type is unchanged; do not silently reuse the old ledger receipts.
+  Wait for Run 29, merge receipts on their exact input revision, then reconcile the
+  follow-up and verify only entries whose current receipts no longer match. Re-export
+  the blueprint from the final source and rerun full compiled verification including
+  ratchet. No PR or upstream issue created, no remote head changes during sweep.
+
+- After the relocation, the architecture, ratchet-source, values and attribution host test selection passed: 32 tests, no failures or skips (one pre-existing pytest plugin deprecation warning).
+- Ledger Run 29 completed all four shards; retrieved the merged artifact
+  18469782732 (`../ci-artifacts/ledger-integrated/fragment-build.json`).
+  In a detached worktree on the exact producer commit `7464a52982`,
+  the official merge command validated and merged all 57 rows. Strict status:
+  1,748 fresh, 0 stale, 0 missing. Receipt-only commit `f957d16cc`.
+  Cherry-picked that receipt commit into the local preparation branch
+  (`499bacfb4`). Exact before/after plan comparison
+  (`../ledger-original-plan.json` and `../ledger-final-local-plan.json`)
+  showed 46 affected input hashes, 11 identical. The new strict status is
+  1,702 fresh, 46 stale, 0 missing; no old receipt was rewritten or relabelled.
+  This resolves the original ledger sweep; the follow-up must re-verify only
+  those 46 inputs and obtain a fresh compiled umbrella index.

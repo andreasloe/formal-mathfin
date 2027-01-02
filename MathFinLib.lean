@@ -406,6 +406,7 @@ public import MathFinLib.Probability.Brownian.Ito.ItoIntegralCovariation
 -- Predictability of the assembled drift process (SDE-existence keystone II)
 -- Cauchy–Schwarz on a finite measure (shared by the drift L² bound and SDE uniqueness)
 public import MathFinLib.Probability.Analysis.FiniteMeasureCauchySchwarz
+public import MathFinLib.Probability.Analysis.FiniteFamilyMoments
 public import MathFinLib.Probability.Analysis.FiniteSpanning
 public import MathFinLib.Probability.Analysis.FiniteRank
 public import MathFinLib.Probability.Analysis.FiniteTranslates

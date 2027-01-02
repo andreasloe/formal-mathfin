@@ -5709,10 +5709,11 @@ attribute [blueprint "thm:single-pricing-factor"
   payoffs, no preferences, no equilibrium and no invertibility of the covariance matrix is
   assumed. Companion results, proved as separate theorems and not part of the tagged statement:
   such a factor exists exactly when every zero-variance portfolio has expected payoff zero
-  (`exists_covariance_pricing_iff`); the factor is almost surely unique while the weights are
-  unique only modulo the kernel of the covariance matrix (`pricingFactor_ae_eq`); a multiple of
+  (`exists_covariance_pricing_iff`); the factor is almost surely unique within the span of traded excess payoffs, while the
+  weights are unique only modulo the kernel of the covariance matrix (`pricingFactor_ae_eq`); a multiple of
   the return of a portfolio of nonzero variance prices every asset exactly when that portfolio is
-  a tangent portfolio, which is the additional content of the CAPM
+  algebraically tangent. The CAPM identifies the market direction through equilibrium;
+  algebraic tangency alone does not establish efficiency
   (`exists_smul_isPricingWeights_iff_isTangentPortfolioN`). The existence of a factor implies
   neither no arbitrage nor a positive stochastic discount factor. -/)]
   MathFinLib.exists_pricingFactor

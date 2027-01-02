@@ -291,18 +291,17 @@ theorem exists_rossPremia_of_excessArbitrageFree {ι κ Ω : Type*} [Fintype ι]
     {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P]
     {R : ι → Ω → ℝ} {Rf : ℝ} {a : ι → ℝ} {β : ι → κ → ℝ} {F : κ → Ω → ℝ}
     (hF : ∀ k, MemLp (F k) 2 P)
-    (hR : ∀ i ω, R i ω = a i + ∑ k, β i k * F k ω)
+    (hR : ∀ i, ∀ᵐ ω ∂P, R i ω = a i + ∑ k, β i k * F k ω)
     (hna : ExcessArbitrageFree P fun i ω => R i ω - Rf) :
     ∃ lam : κ → ℝ, ∀ i, ∫ ω, R i ω ∂P - Rf = ∑ k, β i k * lam k := by
   have hR2 : ∀ i, MemLp (R i) 2 P := by
     intro i
     have hS : MemLp (∑ k, β i k • F k) 2 P :=
       memLp_finsetSum' _ fun k _ => (hF k).const_smul _
-    have heq : R i = (fun _ : Ω => a i) + ∑ k, β i k • F k := by
-      funext ω
-      simpa [Pi.add_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul] using hR i ω
-    rw [heq]
-    exact (memLp_const (a i)).add hS
+    have heq : R i =ᵐ[P] (fun _ : Ω => a i) + ∑ k, β i k • F k := by
+      filter_upwards [hR i] with ω hω
+      simpa [Pi.add_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul] using hω
+    exact ((memLp_const (a i)).add hS).congr heq.symm
   obtain ⟨b, hb⟩ := exists_pricingFactor_grossReturns hR2 Rf hna
   have hG : MemLp (∑ j, b j • fun ω => R j ω - Rf) 2 P :=
     memLp_finsetSum' _ fun j _ => ((hR2 j).sub (memLp_const Rf)).const_smul (b j)

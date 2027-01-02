@@ -416,7 +416,7 @@ modules = [
   "MathFinLib.Choice.Performance.Kelly", "MathFinLib.Choice.Performance.KellyNumeraire",
   "MathFinLib.Choice.Utility.FiniteLogUtility", "MathFinLib.Choice.Utility.FiniteDynamicUtility",
   "MathFinLib.Choice.Utility.ConsumptionBudget",
-  "MathFinLib.Choice.Portfolio.MertonPortfolio",
+  "MathFinLib.Choice.Portfolio.LogOptimalNumeraire", "MathFinLib.Choice.Portfolio.MertonPortfolio",
   "MathFinLib.Choice.Portfolio.BehaviouralWellPosedness",
 ]
 subjects = ["MSC 91G10", "MSC 49L20"]

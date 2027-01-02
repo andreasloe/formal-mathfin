@@ -59,9 +59,12 @@ read-only panel guided the consolidation. Lean 4.36.0 successfully built the
 three portfolio targets (6,558 jobs); both example sources elaborated with
 their direct imports, and twelve central theorems use only propext,
 Classical.choice and Quot.sound. These checks are narrower than a full
-umbrella build and lint. The strict ledger reports 45 stale entries and
-no missing entries. A dry-run merge against upstream d3e38c603 identified
-eight conflicts; the feature history is 1,106 upstream commits behind.
+umbrella build and lint. The preceding checkpoint had 45 stale ledger entries. Integration against
+upstream d3e38c603 has now resolved all eight merge conflicts; the integrated
+ledger reports 1,691 fresh, 57 stale and zero missing entries. The metadata
+generator and exhaustive axiom-audit freshness checks pass. The combined
+blueprint is provisional and must still be exported from the integrated Lean
+environment.
 The worklog documents exact runs, changes and open evidence.
 The German scientific report is in `APT_REPORT_DE.md`. Full final-commit
 verification, blueprint export and strict ledger status are required before

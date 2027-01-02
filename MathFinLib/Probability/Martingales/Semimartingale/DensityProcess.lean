@@ -604,7 +604,7 @@ theorem isDensityProcess_min [IsFiniteMeasure P] (hZ : Martingale Z 𝓕 P)
   trim_eq t := by
     rcases le_total t T with h | h
     · rw [min_eq_left h]
-      exact trim_withDensity_ofReal_of_martingale hZ h (h0 t) (h0 T)
+      exact trim_withDensity_ofReal_of_martingale hZ h (.of_forall (h0 T))
     · rw [min_eq_right h]
 
 end MathFinLib

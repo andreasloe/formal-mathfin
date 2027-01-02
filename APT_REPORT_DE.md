@@ -1,6 +1,6 @@
 # Ein Kovarianz-Bewertungsfaktor bei endlich vielen Wertpapieren
 
-Wissenschaftlicher Bericht zum Arbeitstand des Beitrags
+Wissenschaftlicher Bericht zum Arbeitsstand des Beitrags
 `feat/apt-single-pricing-factor`, 2. Januar 2027
 
 ## 1. Ausgangsproblem und Voraussetzungen
@@ -195,8 +195,12 @@ ohne Fehler mit ihren direkten Importen; dies ersetzt nicht den
 Gesamtbuild mit dem Umbrella-Import. Zwölf gezielte Axiomenprüfungen
 ergaben ausschließlich propext, Classical.choice und Quot.sound.
 Der Ledger-Status ist 1.638 aktuell, 45 veraltet, 0 fehlend. Die
-Upstream-Integration wurde im Dry Run geprüft und hat acht Konflikte,
-vorwiegend in generierten bzw. gemeinsam gepflegten Metadaten.
+Integration des Upstream-Stands d3e38c603 ist inzwischen vorgenommen worden.
+Die acht Konflikte betrafen überwiegend generierte oder gemeinsam gepflegte
+Metadaten. Nach Übernahme der gültigen Nachweise sind 1.691 Korpuseinträge
+aktuell, 57 veraltet und keiner fehlt. Die Metadaten und die erzeugte Liste
+der Axiomenprüfungen sind aktuell; der Blueprint muss noch aus der integrierten
+Lean-Umgebung exportiert werden.
 Die historische erfolgreiche Build-, Lint- und Ledger-Verifikation der alten
 Version ist nicht auf geänderten Quelltext übertragbar. Aktuelle Ergebnisse,
 Axiomenprüfung, Blueprint und Ledger müssen auf der jeweiligen Revision

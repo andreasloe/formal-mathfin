@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 axknxla. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: axknxla, Raphael Coelho
+Authors: axknxla, Raphael Coelho, Yang Ye
 -/
 module
 
@@ -196,6 +196,20 @@ theorem of_norm_le (hu : IsStronglyPredictable ℱ u) {g : Ω → ℝ≥0 → �
   ⟨u, hu, fun ω ↦ memLp_timeMeasureT_of_norm_le (FilteredIto.IsStronglyPredictable.measurable_path
     hu ω) (hg ω) (h ω), ae_of_all _ fun _ ↦ ae_of_all _ fun _ ↦ rfl⟩
 
+/-- A predictable process bounded by a constant, for almost every path at almost every time. The
+filtration need not contain the null sets. -/
+theorem of_ae_abs_le {C : ℝ} (hu : IsStronglyPredictable ℱ u)
+    (h : ∀ᵐ ω ∂μ, ∀ᵐ s ∂timeMeasureT T, |u s ω| ≤ C) : PredictableMemLp ℱ μ T p u := by
+  -- the version is `u` cut off at `-C` and `C`
+  refine (of_norm_le (u := fun s ω ↦ max (-C) (min C (u s ω))) (g := fun _ _ ↦ |C|)
+    ((continuous_const.max (continuous_const.min continuous_id)).comp_stronglyMeasurable hu)
+    (fun _ ↦ continuousOn_const) fun ω s _ ↦ ?_).congr ?_
+  · exact abs_le.2 ⟨(neg_le_neg (le_abs_self C)).trans (le_max_left _ _),
+      max_le (neg_le_abs C) ((min_le_left _ _).trans (le_abs_self C))⟩
+  · filter_upwards [h] with ω h1
+    filter_upwards [h1] with s h2
+    rw [min_eq_right (abs_le.1 h2).2, max_eq_right (abs_le.1 h2).1]
+
 /-- A predictable process that is bounded on almost every path by a function that is continuous on
 `[0, T]`, on a filtration with the null sets. -/
 theorem of_ae_norm_le (h0 : nullsAlg mΩ μ ≤ ℱ 0) (hu : IsStronglyPredictable ℱ u)
@@ -381,11 +395,17 @@ theorem of_driftPath (hB : IsBrownianFamily B ℱ μ) (hBc : ∀ j ω, Continuou
     FilteredIto.localItoMod_eq_zero (hB.filtered j) (hBc j) hz] with ω h1 h2 t ht
   rw [h1 t ht, Finset.sum_eq_zero fun j _ ↦ h2 j t ht, add_zero]
 
+/-- A variable known at time zero is a process with no drift and no noise. -/
+theorem of_measurable_zero (hB : IsBrownianFamily B ℱ μ)
+    (hBc : ∀ j ω, Continuous fun t ↦ B j t ω) (T : ℝ≥0) {z : Ω → ℝ} (hz : Measurable[ℱ 0] z) :
+    HasItoDifferential hB T (fun _ ↦ z) (fun _ _ ↦ 0) fun _ _ _ ↦ 0 :=
+  of_driftPath hB hBc hz (PredictableMemLp.const 0)
+    (ae_of_all _ fun _ _ _ ↦ by simp [driftPath])
+
 /-- A process that does not move. -/
 theorem const (hB : IsBrownianFamily B ℱ μ) (hBc : ∀ j ω, Continuous fun t ↦ B j t ω) (T : ℝ≥0)
     (c : ℝ) : HasItoDifferential hB T (fun _ _ ↦ c) (fun _ _ ↦ 0) fun _ _ _ ↦ 0 :=
-  of_driftPath hB hBc (x := fun _ ↦ c) measurable_const (PredictableMemLp.const 0)
-    (ae_of_all _ fun _ _ _ ↦ by simp [driftPath])
+  of_measurable_zero hB hBc T measurable_const
 
 /-- The bank account `e^{rt}` at a constant rate: `dN = r N dt`. -/
 theorem exp_mul (hB : IsBrownianFamily B ℱ μ) (hBc : ∀ j ω, Continuous fun t ↦ B j t ω) (T : ℝ≥0)

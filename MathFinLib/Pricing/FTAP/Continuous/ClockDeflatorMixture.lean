@@ -6,6 +6,7 @@ Authors: Raphael Coelho
 module
 
 public import MathFinLib.Pricing.FTAP.Continuous.ClockDeflator
+public import MathFinLib.Pricing.FTAP.Continuous.ClockDeflatorHorizon
 public import MathFinLib.Probability.Martingales.PositiveLocalMartingaleSum
 
 /-!
@@ -19,6 +20,7 @@ The sum is represented by one càdlàg version for all times almost surely.
 
 * `IsClockDeflator.exists_hasSum`: normalized countable mixtures of clock deflators are clock
   deflators.
+* `IsClockDeflator.exists_hasSum_forall_horizon`: one mixture version works for every horizon.
 
 ## References
 
@@ -112,5 +114,29 @@ theorem IsClockDeflator.exists_hasSum (hZ : ∀ n, IsClockDeflator 𝓕 P S T (Z
     (fun ω ↦ (hWc ω).mul ((hVc ω).comp_of_monotone_of_continuous hm hmc))
     ((hRs.and hVs).mono fun ω ⟨hωR, hωV⟩ t ↦
       (hωR t).unique ((hωV (min t T)).mul_left (W t ω)))
+
+/-- The same mixture process is a clock deflator on every horizon. The finite-horizon versions
+agree almost surely at all dates because they are sums of the same series. -/
+theorem IsClockDeflator.exists_hasSum_forall_horizon
+    (hZ : ∀ n T, IsClockDeflator 𝓕 P S T (Z n))
+    {a : ℕ → ℝ} (ha : ∀ n, 0 ≤ a n) (h₁ : HasSum a 1) :
+    ∃ V : ℝ≥0 → Ω → ℝ, (∀ T, IsClockDeflator 𝓕 P S T V) ∧
+      ∀ᵐ ω ∂P, ∀ t, HasSum (fun n ↦ a n * Z n t ω) (V t ω) := by
+  obtain ⟨V, hV, hVs⟩ := IsClockDeflator.exists_hasSum (fun n ↦ hZ n 0) ha h₁
+  refine ⟨V, fun U ↦ ⟨hV.adapted, hV.cadlag, hV.pos, hV.one, hV.localMartingale, ?_⟩, hVs⟩
+  obtain ⟨R, hR, hRs⟩ := IsClockDeflator.exists_hasSum (fun n ↦ hZ n U) ha h₁
+  intro x G hG
+  obtain ⟨_, hJ⟩ := hG.exists_integrand
+  have hWa : StronglyAdapted 𝓕 (fun t ω ↦ x + G (min t U) ω) := fun t ↦
+    stronglyMeasurable_const.add ((hJ.adapted _).mono (𝓕.mono (min_le_left t U)))
+  have hcad (W : ℝ≥0 → Ω → ℝ) (hW : ∀ ω, IsCadlag (W · ω)) (ω : Ω) :
+      IsCadlag (fun t ↦ W (min t U) ω) :=
+    (hW ω).comp_of_monotone_of_continuous (fun _ _ h ↦ min_le_min_right U h)
+      (continuous_id.min continuous_const)
+  refine isLocalMartingale_congr_ae (hR.wealth x G hG)
+    (hWa.mul fun t ↦ (hV.adapted _).mono (𝓕.mono (min_le_left t U)))
+    (fun ω ↦ (IsCadlag.const.add (hcad G hJ.cadlag ω)).mul (hcad V hV.cadlag ω)) ?_
+  filter_upwards [hRs, hVs] with ω hr hv t
+  exact congrArg ((x + G (min t U) ω) * ·) ((hr (min t U)).unique (hv (min t U)))
 
 end MathFinLib

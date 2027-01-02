@@ -139,6 +139,220 @@ area. An unrelated call, a copied statement or an API test does not demonstrate 
 
 ## Review log
 
+## 2027-01-01 — corpus 1742, modules 2176 — fourteen contributions and the joints between them
+
+Fourteen pull requests by one contributor (#1569–#1578, #1584, #1585, #1586, #1589): credibility,
+filtering, fractional Brownian motion, Itô's formula on the half-line, the information of a Gaussian
+signal, exercise values, the quanto, a random drift, the log-optimal numéraire, and two risk measures.
+Four independent readers read them as one change, with the lenses split: prose against statement and
+first principles on the probability side; the same on the finance side; coherence and architecture;
+proofs, idiom and the applications.
+
+- **First principles.** The change-of-measure engine assumed that `D_u Z_T` is integrable. That follows
+  from the other hypotheses, so the callers lost it, and the lemmas that fed it are gone.
+- **Coherence.** That coefficients solving the normal equations give the Gaussian conditional expectation
+  was proved three times: for a pair, for the posterior mean of Black and Litterman, and for exact
+  credibility. It is one theorem now (`condExp_eq_of_normal_equations`), for any number of variables and
+  a covariance matrix that may be singular. For at least one claim, and claims that are not constant,
+  the credibility premium is that posterior mean with the sample mean as its one view.
+- **Generality.** The general credibility model had left its finite copy standing, a module of its own.
+  With finitely many parameters and claims the general law is a weighted sum of point masses, which is
+  one theorem (`claimsLaw_eq_ofWeights`), so the module is gone. The three entries that used it are
+  stated for any prior and any kernel, and the counterexample to Hong's conjecture is stated in the
+  general model.
+- **Architecture.** General facts moved out of the files that first needed them: the history
+  equivalence, the inequality of Paley and Zygmund, a Gaussian process with a given covariance, the
+  mutual information of a Gaussian signal, an exercise right worth at most an asset. The indifference ask
+  is a convex risk measure by the theorem that was there for constrained hedges.
+- **Prose against statement.** The title of the fractional node claimed a free lunch at `H = 1/2`. The
+  note on the Kalman filter claimed the best linear estimate for any noise. The quanto forward called the
+  foreign rate domestic. The credibility constant did not say what it reads when nothing varies. Three
+  passages still listed as open what the same change proves.
+- **Use.** The yield example posed a question and had no numbers. It has a quote now: ten basis points of
+  error take the standard deviation of the rate from more than 77 to less than 29 basis points. Exemplar:
+  `Market.IsPricingMeasure.integral_exerciseValue_le`, a bound of one call lifted to the pricing layer
+  and used from there.
+
+### Ranked backlog
+
+1. The premium of the normal model as the Kalman filter of a state that does not move, so that the
+   conditional law comes with the mean. [#1580]
+2. `constGirsanovMeasure` and `market` as the constant cases of `driftGirsanovMeasure` and `driftMarket`.
+   [#1580]
+3. One step-`k` residual of the Vasicek rate, of which `ouStepResidual` is the first. [#1580]
+4. The joint law in `LinearGaussianKernel` by independence of the residual, in place of ninety lines of
+   characteristic functions. [#1580]
+5. Names for the basket and the contrast that the four statements of `AsianConditionalVariance` write
+   out. [#1580]
+6. Under a random drift: uniqueness of the pricing measure for the natural filtration. [#1580]
+7. The price in Kyle's auctions by Gaussian regression. `efficient_of_isSolution` still shows by hand
+   that the gap to the value is independent of the order flow. It needs that independence for the
+   conditional variance as well, so the theorem should give the independence of the residual. [#1580]
+
+## 2027-01-01 — corpus 1729, modules 2156 — two contributions joined to what was there
+
+#1579 (the continuous density under Novikov's condition) and #1568 (terminal information in a complete
+market). Three independent readers read both, and the changes made to join them to the library, with
+the lenses split among them: prose against statement and first principles; coherence and architecture;
+proofs, idiom and the application.
+
+- **First principles.** The worked example bounded the chance that a likelihood ratio reaches two, or
+  falls to one half, by one half. One half is already the probability that its drift is ever switched
+  on, so the bound said nothing there. The example is stated for any level `c` now, and its text says
+  that both bounds average over the paths on which the drift stays off.
+- **Prose against statement.** The texts said that the theory of a change of measure holds for the
+  Novikov density. The theorem of Girsanov and Meyer asks for a right-continuous filtration, which the
+  null augmentation need not be, so the texts name the theorems that do apply and say that this one
+  does not. The Girsanov landmark still said that the martingale property is not stated.
+- **Coherence.** A martingale that is constant after a horizon gives an equivalent law and is its
+  density process. That was one theorem, which hid the measure behind an existential, and the same
+  argument was written out in three other places. `isDensityProcess_of_martingale_frozen` names the
+  measure, and the four places use it.
+- **The map.** The density process was tied to Girsanov's theorem by prose alone. It has a node now,
+  `thm:novikov-density-process`, whose edges come from the proof.
+- **Economy.** The signal expansion of an indicator is one lemma (`Signals.exists_indicator_ae_eq`), used
+  four times.
+- **Use.** Exemplar: `uniformFactor_arbitrage_or_incomplete`. The argument inside the contributed
+  example is a fact about every complete market, and it is a theorem of the library now.
+
+### Ranked backlog
+
+1. The Novikov density on the usual augmentation, so that the theorem of Girsanov and Meyer applies to
+   drifts that are not locally bounded. [#1580]
+2. One construction of a regular version of `exp(−∫θ dB − ½∫θ²)`, for a square-integrable drift with no
+   Novikov condition. `exists_continuous_novikovDensity` and the private lemma behind
+   `GirsanovDensityProcess` each build one. [#1580]
+3. In a complete market every observable variable is almost surely constant on each event of the
+   partition. That would shorten the bounded hedge in `MartingaleRepresentation`. [#1580]
+4. Three proofs take more than thirty seconds each in the kernel, and the rest of their modules well
+   under one: `Lp.exists_bounded_dual`, `Lp.toL1_notMem_closure` and
+   `Lp.weakStarClosure_inter_closedBall_subset`. [#1580]
+
+## 2027-01-01 — corpus 1727, modules 2155 — the rough Heston variance exists
+
+Three independent readers read the change with the lenses split among them: prose against statement and
+first principles; coherence and architecture; proofs, idiom and the application.
+
+- **Prose against statement.** The theorem is about the variance alone, on a fixed horizon, and the
+  solution is weak. The module, the entry and the node say so, and none calls it existence of the
+  rough Heston model. Two lemmas on the cutoff solutions now name the moment bound they ask for.
+- **Coherence.** The path space, its filtration and the stopped paths moved out of the Wasserstein
+  module to `Probability/Martingales/PathSpaceLimit.lean`, which both users import. The martingale
+  problem of the square-root equation is stochastic calculus, for a fractional kernel of any order
+  between `1/2` and `1`. It sits beside the square-root diffusion, in
+  `Probability/Brownian/SDE/SquareRootVolterraLaw.lean`, and the rough variance is its case
+  `α = H + 1/2`. The chain-reach count found it filed under the Heston model, where no statement tied
+  it to a price. Continuity of translation in `Lᵖ` and the elementary moment bounds are general
+  lemmas now.
+- **First principles.** One identity for square-root noise (`integral_eq_volterra_of_sqrt_noise`) gives
+  the mean equation of a full rough Heston state and of the variance alone.
+- **Economy.** Two recovery lemmas at a fixed time that nothing used any more are gone.
+- **Use.** Exemplar: `variance_swap_strike_of_solution`, the strike for every solution with bounded
+  fourth moments. Existence makes it a statement about something.
+
+### Ranked backlog
+
+1. Uniqueness in law, through the Riccati–Volterra equation, and then the characteristic function.
+   [#1124]
+2. Existence for a completely monotone kernel and coefficients of linear growth. [#1124]
+3. Shorter proofs of the cutoff error and of nonnegativity after deconvolution, each split at its
+   middle step. [#1580]
+
+## 2027-01-01 — corpus 1726, modules 2144 — American exercise without a dominating law
+
+Three independent readers read the change with the lenses split among them: prose against statement and
+first principles; coherence and architecture; proofs, idiom and the application.
+
+- **Prose against statement.** The texts left out two limits: the laws allowed at a history are
+  directed under absolute continuity, and the pricing laws are products of conditional laws. Both are
+  stated now, with what follows: equality with the sources' supremum over martingale laws is not
+  proved.
+- **Coherence.** Each fact is proved once. Mixtures of extended pricing laws are one lemma
+  (`exists_extendPricing_smul_add`), used for two dates and for many. `directedOn_liftedPriors` holds
+  for any finite set of marks, and domination by a product whose second factor charges every point is
+  a fact about measures (`Measure.absolutelyContinuous_prod_of_map_fst`).
+- **Architecture.** The American problem with notices is the European problem of a market with one more
+  mark in its state, so the European duality proves it (`americanSuperhedges_iff`).
+- **Use.** Exemplar: `isGreatest_notice_pricing_value`. The application showed the least capital `3/4`;
+  it now builds a law worth `3/4`, which marks the first date with probability `1/2` and lets the last
+  move depend on the mark.
+
+### Ranked backlog
+
+1. The product pricing laws against the martingale laws dominated by a prior, which would give the
+   supremum of the sources. [#1245]
+2. Claims that are not bounded. [#1245]
+3. One bundle for the three hypotheses on the allowed laws, and `gain` as a martingale transform.
+   [#1580]
+
+## 2026-12-31 — corpus 1724, modules 2139 — forty contributions read as one change
+
+The change brings 33 entries and the worked applications of #1514–#1540, #1545, #1546, #1548–#1551,
+#1553–#1555 and #1557–#1560. Each was asked what it adds, who uses it and which node it advances.
+Thirteen fit as they were sent. The others keep their result and were reworked to use the library's own
+objects. Four independent readers then read the result with the lenses split among them: prose against
+statement and first principles; coherence and architecture; proofs and idiom; mathematics, blueprint
+and applications.
+
+- **Prose against statement.** The shout floor was titled as the value of the shout right. The
+  theorem prices the American claim with the reward `S_t P(T − t)`; that the reward is what a shout
+  delivers is proved at fixed dates. The entry, the node and the contract atlas now say so. An
+  application claimed that hindsight costs at least the at-the-money call, which needs no theorem. At
+  `r = σ²/2` it now proves the price: the call and the put together.
+- **The library's prose, read whole.** Fifteen readers compared every entry, every blueprint node, the
+  819 docstrings with strong wording and the outward pages with their Lean statements. They found no
+  false theorem and about 190 passages that claimed more than the statement, nearly always by leaving
+  out a hypothesis (`docs/coverage.md`, 2026-12-31). In a random sample, 5% of the other docstrings and
+  14% of the module headers left something out. The headers were then read in full; their corrections
+  are a change of their own.
+- **Mathematical quality and first principles.** Exemplar: `noPermanentImpactManipulation_iff`, where
+  linear impact is derived with no regularity assumed. The GARCH, default-time and superreplication
+  results are stated on `Market`, `IsPricingMeasure` and `Cox.defaultTime`, not on copies.
+- **Coherence.** One bundle, `IsMeasurablePathPreBrownian`, replaces the pair "pre-Brownian and
+  measurable" throughout. Wald's identity needs each summand independent of the information at its
+  index and nothing more, so a count independent of the summands is a stopping time. The mean of every
+  random sum follows (`integral_compoundSum_of_indepFun`) and two freezing arguments are gone.
+  `map_gaussianStep_swap` is the exchangeability of the bivariate normal law, scaled.
+- **Architecture.** `AffineShortRate` holds CIR, Hull–White and Ho–Lee as instances of one equation.
+  `measure_firstPassageTime_ne_top_le` is a fact about a walk and moved out of the variance test.
+  Lundberg's inequality stays a case of `measure_exists_neg_le_exp`, which covers continuous time.
+- **Idiom and elegance.** `integral_gaussianReal_shift_eq_ouSemigroup` holds for every function and
+  replaces three proofs. Two identities of the GJR-GARCH module that only renamed a variable were
+  removed.
+- **Concept clarity.** Twenty-two landmarks were tagged, among them long-run growth and ruin beyond twice
+  Kelly and the mean time of a mean-reverting rate to its mean. A signature covers absolutely
+  continuous paths, and the case of bounded variation is a frontier node of its own.
+
+### Ranked backlog
+
+1. The put struck at `S_θ` priced at a date the holder chooses, by optional sampling. It makes the
+   shout floor a theorem about the shout right. [#1580]
+2. One conditional lemma behind forward starts and strike resets, and the one-name default time as the
+   case of one index. [#1580]
+3. The signature of a path of bounded variation. [#1581]
+4. The Merton equation from the martingale property of the price. [#1582]
+5. General facts out of model files: the jump Ornstein–Uhlenbeck factor and its transform, and the
+   running minimum of geometric Brownian motion. [#1580]
+6. Mean-variance selection on `Market`, the mean of loss-versus-holding as that of
+   loss-versus-rebalancing, and a worked superreplication. [#1580]
+7. A futures price in continuous time; the discrete theorem is on the frontier. [#1143]
+8. The docstrings not yet read against their statements. [#1580]
+
+## 2026-12-28 — corpus 1648, modules 1964 — continuous-time WACC valuation
+
+The three DCF reviews of the integration draft covered six modules and one
+benchmark. These counts add only that scope to the preceding review. The
+reviews identified implicit regularity requirements and the absence of a
+worked application. The revised theorem derives the unlevered conditional
+means, states the remaining conditional integration assumptions, and
+retains the liquidation payment. The named application `value_of_equal_rates`
+uses the valuation formula as an input and derives the linear multiple.
+
+Two further questions remain outside this contribution, in order of priority.
+First, construct a nondegenerate joint market satisfying the common gains
+and regularity hypotheses. Second, identify conditions under which the
+fixed-date value ratio holds simultaneously at all dates.
+
 ## 2026-12-28 — corpus 1647, modules 1958 — traded positions connect valuation, choice and risk
 
 Three independent readers reviewed work outside their own developments. The review traced
@@ -5599,3 +5813,420 @@ The open utility extension is to derive the corresponding identification under N
 without the continuous reference and locally bounded gains assumptions, and to remove the
 finite horizon [#1166]. A market with no equivalent local martingale measure is a stronger
 worked client than the unit-deflator checks.
+
+## 2026-12-30 — corpus 1677, modules 2028 — who uses the result?
+
+Three independent readers examined the index-tilt client. The cohesion audit used the library
+and application indexes of `9e6eaca6f` and proof-position citations in that revision's corpus.
+It excludes Init and the three aggregators from the consumer count.
+
+- **Architecture and mathematical use.** Of 2,024 content modules, 1,668 supply a declaration
+  used from a public declaration in another module, possibly through private helpers. Of the
+  remaining 356, worked proofs use 139, and 216 more have a benchmark theorem citation.
+  `JarrowYildirimVariance` imports `JarrowYildirimDrift` but uses none of its declarations.
+  The latter was the only module with none of the three kinds of evidence.
+- **First principles and scope.** `Applications.IndexTilt` now derives the law of the recorded
+  driver increment, not the corrected increment and not the short rate. The signed loading
+  gives a positive mean shift for positive correlation and loading when `s < t`. The residual is independent
+  of the rate information through the horizon. No path continuity or identification with a
+  separately specified forward measure is asserted.
+- **Coherence, economy and register.** The client names the centered increment law, uses
+  `IsFilteredPreBrownian.measurable_eval` and translates it with `gaussianReal_add_const`.
+  The algebra is only the deterministic shift. In contrast, an import or an axiom print
+  supplies no evidence that the theorem helped answer another question.
+- **Shared abstractions.** `Contract.value_pay` occurs outside the statement in declarations
+  across 62 other modules in 16 taxonomy cells. `IsBrownianFamily` and `HasItoDifferential`
+  co-occur in 131 public theorem types across 35 modules outside their defining modules:
+  the differential already takes the family as a parameter. Likewise, 54 such types across
+  23 modules mention `IsMoneyMarket` and `IsPricingMeasure`. Do not bundle them indiscriminately:
+  `MarketImpliedVol` needs a horizon, while `IsStockPriceModel` specializes to a single asset
+  and `CovarianceMarket` allows many. Repeated names alone do not establish duplication.
+- **Review of thin connections.** Five benchmark-only modules have no path from their cited
+  theorems to another library module. `PurgedCV` uses the upstream Brownian increments;
+  `BehaviouralWellPosedness` derives ordinary no-arbitrage separately from its uniform step;
+  `BidAskDecomposition` identifies two-asset solvency with nonnegative liquidation separately
+  from the counterexample; `LambdaValueAtRisk` recovers ordinary VaR at constant level, not
+  in the two-belief counterexample; `ThinRiskSharing` derives the Gaussian certainty equivalent
+  separately from equilibrium uniqueness. These links have mathematical content. Forcing the
+  more general claims to depend on special cases would make them worse.
+
+### Ranked backlog
+
+1. Replace import credit with declaration, worked-proof and corpus evidence, surfacing
+   disconnected cited claims for review rather than imposing spurious hypotheses. [done: `tools/verify/downstream.py`]
+2. Give the uncited real-rate driver theorem a financial use with the original sign and
+   variance, including zero-length increments. [done: `Applications.IndexTilt`]
+
+## 2026-12-30 — corpus 1681, modules 2045 — cashflow timing and contractual observations
+
+Three readers separately traced rates and inflation assumptions, the credit and option
+interpreters, and the worked examples. Case variants within one worked proof are not
+separate coverage.
+
+- **Mathematics and first principles.** The amortizing floater's balance telescopes only
+  when every reset rate matches its own conditional settlement bond. It is worth
+  outstanding principal immediately after payments at the reset, and zero after the final
+  redemption. The FRA compares the actual payments on different dates and uses both
+  the conditional bond quote and the matched reset rate; the deterministic client proves
+  uniqueness of the par strike.
+- **Coherence and composition.** Immediate credit recovery uses the existing first-hit
+  cashflow interpreter. The note excludes coupons at and after default. Deferring the
+  same recovery changes its discount without reinstating canceled coupons. The reset strip
+  uses ordinary scheduled payflows; the extra cliquet floor is a put on their aggregate.
+- **Economy and idiom.** Credit and reset examples share the fair-coin law, not the
+  information or funding curves. Equal pushforward fixing laws are compatible with
+  different cliquet prices; comparing only the means would not establish this.
+- **Statement fidelity and proof clarity.** The CPI price uses a known base; the
+  year-on-year options read observed gross growth, not a modeled stochastic denominator.
+  The examples distinguish cashflow dates, fixing conventions and the law used in the
+  price. Initial integral identities do not certify a pricing law for an arbitrary market.
+
+### Ranked backlog
+
+1. Extend the clock result to one financing strategy for the whole optional horizon under
+   NUPBR on every finite horizon, and audit it in a market without an equivalent pricing
+   law. [#1166]
+2. Credit an interpreted cashflow claim only when a compiled price application in the
+   conclusion uses its interpreter. [done: `MathFinLibTools.Index.priceSubjects`]
+
+## 2026-12-30 — corpus 1681, modules 2042 — settlement conditions and typed price evidence
+
+Three independent readers checked the contract specifications, worked consumers, and how the
+atlas recognizes proofs about them. Numeric cases within one client do not create extra entries.
+
+- **Mathematical quality and first principles.** The floating debt proof matches its reset
+  coupon to the conditional settlement bond before deriving outstanding principal. The
+  same-contract price comparison for different reset dates is not an equality of cash flows.
+- **Coherence and architecture.** The atlas reads the actual claim arguments and cashflow
+  interpreters of compiled price applications, including the conditional prices. It no
+  longer credits names found only in the assumptions or unrelated terms.
+- **Economy and idiom.** One index record drives all matrix families. Capture of a named
+  interpreter is tested on an actual local price, the same price only in a premise, and
+  a conditional mark.
+- **Concept clarity and elegance.** The reset strip's amounts must be observed by settlement
+  for dynamic valuation. The no-payment-after-call result uses the increasing schedule.
+  The atlas labels matches as valuation statements, which include bounds and comparisons,
+  rather than counting them as solved pricing models.
+
+### Ranked backlog
+
+1. Preserve adaptedness, causal observation dates and integrability when using separate data
+   feeds to write obligations in a market's valuation theorem. [#1112]
+2. Derive the half-line consumption strategy and the bare-deflator utility dual without
+   assuming an equivalent pricing law. [#1166]
+
+## 2026-12-30 — corpus 1681, modules 2049 — reaching a threshold is not settling at the hit
+
+Three independent readers checked the target note, basket contract and economic interpretation
+of both worked examples. Exact hits, overshoots and non-hits exercise one target-note
+application; the common and exclusive couplings exercise one basket application.
+
+- **Mathematical content and first principles.** The clipped coupon is the decrease in the
+  remaining budget, and principal is paid once. The basket uses a threshold on the number of
+  names, not on their summed quotes. The example whose count jumps over rank one settles
+  protection on the next grid date, not on the date of default.
+- **Integration and idiom.** Single-name and basket CDS use the same premium and protection
+  payoff builders. The basket price derives from the measurable observed count and settlement
+  deflators. It does not assume independent defaults or a deterministic funding curve.
+- **Economy and scope.** The full target note differs from the clipped one only by the overshoot
+  paid on the actual crossing date. The illustrative digital matches that rebate on these
+  paths but is not traded in the example. The reserve calculation compares two quotes under
+  the chosen law; it is not a claim about attainable hedges or uniqueness of the pricing law.
+
+### Ranked backlog
+
+1. Use one financed optional rate and one bare-deflator dual over the full clock under
+   finite-horizon NUPBR. [#1166]
+2. Use the shared credit payoffs in both contracts and distinguish a jump over the rank
+   between payment dates from a payment at default. [done: `Applications.CreditBasket`]
+
+## 2026-12-30 — corpus 1681, modules 2050 — contract evidence and observations outside trading
+
+Three independent readers traced claims to their Lean statements, checked reuse and boundary
+conditions, and followed the worked consumers. The review considered the half-line clock proof
+as well as the dated contracts; the utility optimizer remains a separate result, not an implication
+of the verified financing budget alone.
+
+- **Mathematics and first principles.** The basket client keeps single-name marginals and the
+  pricing law fixed, but changes dependence and the second-to-default price. A terminal count
+  is not a first-hit event without absorbing statuses. The full target-redemption coupon
+  prices as the clipped coupon plus the strict overshoot paid at the crossing.
+- **Coherence and architecture.** `MinimumOfftake.value_contract` takes a metering feed
+  separately from the cash market. Both the traded-slot specialization and the nontraded
+  meter valuation use the same cashflow interpreter. The clock measure is assembled from
+  existing finite optional measures, preserving the atom at a closed prefix endpoint.
+- **Economy and idiom.** The atlas takes typed claim arguments and interpreter instances
+  from price applications in conclusions, not from assumptions or nearby text. The tests
+  distinguish a price in a premise from a conditional mark and an unconditional valuation.
+- **Concept clarity and elegance.** The reset strip's observations must precede its payments
+  for dynamic valuation. Increasing dates are required for the no-later-coupon claim.
+  Barrier and lookback prices are valuation identities under supplied laws; a financial
+  reading requires an integrable, causal contract and a pricing measure. No law is obtained
+  merely by writing a contract or computing its value in a worked example.
+
+### Ranked backlog
+
+1. Carry the observation and integrability proofs into dynamic valuation inputs for nontraded
+   feeds and multi-date obligations. [#1112]
+
+## 2026-12-31 — corpus 1690, modules 2070 — continuous valuation, count laws and grid execution
+
+Two independent readers matched the four contributions to their source statements, shared
+objects, and worked clients.
+
+- **Mathematics and scope.** The WACC statement uses a supplied common pricing law for
+  discounted gains and explicit conditional integrability hypotheses. Predictable Novikov
+  identifies the density at deterministic pairs of dates; it neither chooses a path
+  modification nor proves a stopping-time statement.
+- **Coherence and first principles.** The count classification separates normalization
+  from the recurrence and uses Mathlib's Poisson and binomial laws. The one negative
+  binomial mass drives both the Panjer client and the Poisson–Gamma generating function.
+- **Economy and architecture.** The execution proof uses the common propagator objective,
+  exponential positive-definite kernel and stationary-gap machinery. Its corpus proof
+  now states feasibility, equal marginal costs and uniqueness of the named schedule
+  together. It does not claim a solution over continuous signed measures.
+- **Idiomatic use and clarity.** The funded DCF client preserves its common-measure premise;
+  the triggered Novikov client computes a binary expected payoff under the tilt, not a
+  replication price. The count client evaluates the PGF from the classified count at
+  `1/2`; the execution client obtains the unique three-trade schedule from the grid theorem.
+
+## 2026-12-31 — corpus 1691, modules 2081 — whole-clock consumption and investment ([#1166])
+
+- **Coherence and ingenuity.** Derive a global deflator from finite-horizon NUPBR, then pass
+  the half-line financing budget to the shared optional utility optimizer. The finite-clock
+  result uses the same transfer and keeps its scope.
+- **First principles and economy.** Independent scope review asked for explicit domains.
+  The primal supremum is over actually financed optional rates. The scaled bipolar is the
+  closure in optional clock measure of optional rates each dominated by a single scaled
+  deflator. A Fenchel bound controls the negative part of the dual integrand.
+- **Idiom and API.** Horizon stitching uses existing stopped-process and càdlàg facts.
+  Finite optional decomposition keeps its existing implicit binder order. Bare deflators
+  give the dual infimum; the optimizer need only belong to the closed solid hull.
+- **Use and scope.** The independently reviewed strict-local example computes `2 log x`
+  with one position across two clock atoms. Both payments occur at or after the stock
+  freezes, so this is not an example of price risk between payments. Nonzero bounded
+  clock mass and one-sided finiteness remain hypotheses.
+
+## 2026-12-31 — corpus 1691, modules 2089 — capital, admissible information and traded accounts
+
+Three independent readings examined the financial claims, their inherited objects, and whether
+the worked proofs use them. The capped holding is a check on a *positive* support charge; a
+subspace or a cone alone would only check whether a pricing direction is admitted. The market
+calibration example starts with option prices from an actual pricing measure and ends with
+bounds on a path-dependent contract, not a restatement of terminal marginals.
+
+- **Risk and statistics.** The infimum of residual risk, its least penalty, and primal
+  attainment are separate claims. The examples distinguish a constrained capital change
+  from a finite positive penalty at a particular law. The cube-moment connection uses
+  martingale orthogonality. The default-clock calculation consumes the independent minimum
+  law; standalone statistical results need no invented market assumptions.
+- **Exercise and information.** The sectionwise polar-set proof now feeds the primal
+  reduction for bounded holdings. A stopping graph pulls augmented trading back to the
+  richer filtration, but it cannot make a nonadapted stock native-adapted. The transport
+  requires native adaptedness separately and maps the reference law as well as the pricing law.
+  The example uses the same payoff calculation under the stopping rule and its graph law.
+  Selection of near-optimal one-step pricing laws is not selection of predictable holdings
+  over product kernels. At a single step with Borel cash and continuation, the holding
+  selector uses the shared measurable section test, then a dense list of holdings with
+  positive slack. The forward client starts from calibrated values of zero and rules out
+  every constant holding if the cash slack is below one. Its two histories have the same
+  priors; it tests dependence of the holding on the order, not pasting of distinct fibres.
+- **Collateral and fractional memory.** The traded-account ratio cancels the common
+  collateral factor. The client checks the sign of the basis spread against an independent
+  domestic cash sum. The transport identity alone does not certify accrual for a nonintegrable
+  yield or for payments outside the change-of-law horizon. The product calculus reuses the
+  existing cumulative intensity without adding the absolute-continuity machinery to ordinary
+  users of constant-rate factors. Mathlib's scaled Beta integral
+  gives the deterministic fractional resolvent, now used for signed impulse recovery.
+  The locally finite resolvent measure reuses that integrability proof and the shared time
+  translation. Atomlessness makes the closed-window condition valid at the singular
+  endpoint. The boundary client checks these inputs and the actual coefficients at zero;
+  the forward client still needs a supplied nonnegative state and a Novikov moment.
+- **Information carried by the tree.** Remove prerequisites the CDS and deductible proofs
+  do not use. Name the actual shared survival theorem; distinguish extended-real bounds from
+  prices and disclose the zero-denominator convention for upside capture. The cubic-moment
+  proof derives the mixed-moment integrability from the bounded predictable factor; the
+  forward-start example uses its fitted law's own marginal moments. The first-default
+  formula uses the minimum law, while the two-horizon default covariance genuinely uses
+  joint survival. Keep both routes in the compiled map.
+- **Worked uses.** The market-making client separates the genuinely optimized offsets
+  from the derivative of their midpoint displacement. Neither calculation verifies the
+  full stochastic-control policy or estimates covariance statistically. In the fair-coin
+  market the cubic payoff costs `260`, against `125` for the cube of the current price.
+  The increment's third moment vanishes; the level times squared increment supplies the
+  full difference.
+
+### Ranked backlog
+
+1. Compose the local nondominated proof over conditional priors, choose predictable holdings,
+   and keep static quotes at inception while augmenting the exercise information. [#1245] [#1544]
+2. Establish nonnegative weak square-root Volterra existence and identify the global complex
+   transform before claiming a rough option price. [#1124]
+
+## 2026-12-31 — corpus 1691, modules 2093 — uniform moments for rough-variance cutoffs
+
+- **First principles and ingenuity.** Weight the convolution so its coefficient is at most
+  one half. The fixed-cutoff moment bound starts the comparison and disappears in the geometric
+  limit; the surviving constant comes from common linear growth. Pointwise finiteness of the
+  moments would not supply the hypothesis on a compact horizon.
+- **Coherence and economy.** Use the same Volterra kernel weight for this estimate and
+  uniqueness. The weighted drift and martingale estimate uses the existing BDG proof and the
+  actual diffusion witness. Time zero follows from the solution's initial-value theorem.
+- **Idiom and use.** The calibrated desk uses one Brownian driver for all positive cutoffs and
+  obtains one first-year fourth-moment bound. Its cutoff `1/16` still compares both errors to the
+  original Heston variance row on nonnegative states.
+- **Architecture and clarity.** The estimate is uniform over cutoffs and deterministic times,
+  not a moment of the path maximum. It does not give a time-increment bound or nonnegative paths.
+  For continuous-path tightness the increment exponent must exceed one; a fourth-moment bound
+  at `H = 1/4` by itself cannot establish that condition.
+
+## 2026-12-31 — corpus 1691, modules 2098 — fixed-time recovery of cutoff noise
+
+- **First principles and coherence.** Use normalized fractional weights and their first-kind
+  resolvent on the actual predictable \(L^2\) integrand. Each resolvent column integrates the
+  signed loading to itself, while the absolute column gives its absolute value.
+- **Economy and idiom.** One backward-kernel increment estimate controls both rough increments
+  and the continuity of the weighted integrands in \(L^2\). Use the existing Itô isometry,
+  zero extension of local integrands, and stochastic Fubini. No countable-generation assumption
+  is needed for the predictable sigma-algebra.
+- **Ingenuity and use.** The actual cutoff equation identifies its residual with the original
+  local Itô slices. Its state moment bound controls the loading's mean-square energy. The
+  first-anniversary desk example uses the same cutoff equation at `H = 1/4` and `δ = 1/16`.
+- **Architecture and clarity.** This recovers the unweighted stochastic integral at a fixed
+  horizon. It does not give a process identity on a single null set, a boundary argument,
+  weak limit identification, a transform, or a contract price.
+
+## 2026-12-31 — corpus 1691, modules 2096 — cutoff path control and deterministic rough deconvolution
+
+- **First principles and coherence.** Subtract the actual Volterra equations at two times.
+  The same kernel difference treats the old history and the new interval. The estimate uses
+  common growth and common moments, not a common cutoff Lipschitz constant.
+- **Economy and idiom.** Keep the weighted Itô and drift estimates in the Volterra proof and
+  share the adapted continuous modification with the other Kolmogorov arguments. Reuse the
+  normalized fractional kernel and its first-kind measure instead of a separate representation.
+- **Ingenuity and use.** The same first-year solution family, at `H = 1/4`, has a common
+  sixth-moment increment bound with exponent `3/2`. The resolvent recovers a signed drift
+  by Fubini: the integral of the absolute triangular column is exactly the absolute drift.
+  For the specified increasing variance history, the actual Heston drift integrates to a
+  value in `[-0.12, -0.10]`, and the shifted past is in `[0.09, 0.10]`.
+  The uniform Chentsov estimate and Arzelà–Ascoli give common compact containment for the
+  same cutoff paths, not just continuity for each cutoff separately.
+- **Architecture and clarity.** These weights act on a prescribed deterministic history;
+  neither their sign nor the cutoff's inward drift proves path positivity. Interchanging
+  the resolvent with the local Itô convolution and evaluating a common version at a
+  downcrossing are separate from the drift proof. There is no identified weak limit or price.
+
+## 2026-12-31 — corpus 1691, modules 2093 — conditional product hedges and rough-variance cutoffs
+
+- **First principles and coherence.** The one-step dual uses a Borel representative relative to
+  each reference law; equality then transfers only to pricing laws absolutely continuous with
+  respect to that reference. The product-law section test takes a representative under the
+  actual product law. The predictable holding depends on the first observation, not the last.
+- **Economy and idiom.** Use Mathlib's maximum estimate and product-measure transfer, and reuse
+  the library's Lipschitz Volterra solver and normalized rough kernel. The resolvent and the
+  stochastic construction are not duplicates: one is a property of the kernel, the other an
+  existence result on a given Brownian filtration.
+- **Ingenuity and use.** Project analytic violations at rational thresholds before comparing
+  them with universally measurable cash. A tolerance that scales with the gain lets us find
+  approximating holdings in a bounded ball at each history, even when the gains have no common
+  bound. Reuse measurable cluster points to remove the tolerance. The forward admits a hedge at
+  zero with the correct fibres; pooling them requires cash of at least one.
+- **Architecture and clarity.** The two-step result gives an exact primal hedge when supplied
+  a cash majorant; it does not form a dual calibrated product law. The variance client
+  constructs an actual cutoff solution and checks both errors against the original Heston
+  variance row on nonnegative states. Moment bounds are at deterministic times and for each
+  cutoff separately.
+  Inward drift and zero current noise do not prove path positivity when past noise still
+  contributes. Neither a weak limit nor an option price follows.
+
+## 2026-12-31 — corpus 1691, modules 2093 — dominated pricing products
+
+- **First principles and coherence.** Choose the pricing law's measurable version under the
+  initial *reference* law. Select and take a version of the witnessing prior under that very
+  law, not just under the initial pricing law. This keeps the reference kernel admissible on
+  histories that calibration alone may not see.
+- **Economy and idiom.** Both calibration graphs reuse Mathlib's measurable kernel domination
+  test. Product domination follows from Mathlib's almost-sure conditional domination theorem;
+  it is not assumed as a second definition of local calibration.
+- **Ingenuity and use.** Integrate the second-position gain only in its conditional law, where
+  the holding is constant. Fubini is needed for the claim, not the whole trading gain. The
+  matched forward has least capital zero. Its flat conditional witness does not test
+  cancellation of a nonzero second gain, and it does not price the booked digital at its quote.
+- **Architecture and clarity.** The reverse bound assumes integrability of the payoff under
+  the pricing product. Finite fibre integrals do not ensure this. The next link is equality
+  between the iterated value and the supremum over calibrated products for bounded claims.
+  Inception static quotes and the general exercise-information dual remain open.
+
+## 2026-12-31 — corpus 1691, modules 2097 — finite quote slices and exercise notice
+
+- **First principles and coherence.** Work with expectations of the net payoffs under actual
+  dominated dynamic pricing products. In a finite book, the next quote must either calibrate
+  everywhere or admit both signs on the slice calibrating all earlier quotes.
+- **Economy and idiom.** Apply the supporting-slope proof successively to those slices. The
+  single-quote theorem is the one-element case of the finite-book theorem, not a second market.
+- **Worked book.** The long-order digital uses the finite-book theorem with two payoffs. Flat
+  conditionals on just one first-stage order leave the first quote calibrated but give strictly
+  opposite deviations of the order-signed quote. The whole book fixes the claim's capital at
+  `1/2`. The weighted law construction also supplies the single-quote examples.
+- **Ingenuity and use.** For early cash and late stock payoff, the notice-aware seller needs `1/2`;
+  the notice-blind seller needs `5/8`. Same order history, native prior fibres, stock increments
+  and inception digital quote. The lower bounds cancel the dynamic gains and quote deviation
+  using permitted point products. The upper bounds display the distinct holdings.
+- **Architecture and clarity.** This compares all-date hedges, not two holder stopping values.
+  The uncountable atom test concerns the admitted notice prior products, not the smaller
+  calibrated pricing family. The book theorem assumes prefix quote viability; it does not infer
+  it from general semistatic no-arbitrage. Neither result extends the dynamic dual beyond two
+  trading dates.
+
+## 2026-12-31 — corpus 1691, modules 2097 — priced exercise notices
+
+- **First principles and coherence.** Lift the initial state law by adding the notice date, not by
+  forcing one independent date law. The second-step fibres are those of the native state. A
+  pricing product at one fixed date retains both conditional centering and domination when lifted.
+- **Economy and idiom.** Share the one-sided integral bound used by the bounded dynamic dual.
+  Use the existing exercise payoff and the library's finite uniform law for a dominating comparison
+  of two given lifted priors, not as a restriction on admissible notice laws.
+- **Ingenuity and use.** A half-unit of the booked digital plus `3/4` cash hedges early cash and late
+  digital settlement. The pricing lower bound uses a calibrated mixture whose initial notice
+  marginals are disjoint: early under the wing law, late under the flat law. This exercises the
+  active-history mixture logic that the same-marginal digital client could not distinguish.
+- **Architecture and clarity.** One static position and one initial stock holding are shared across
+  notices; the second stock holding sees the notice but not the last move. This is a bounded two-date
+  payoff on the enlarged product.
+  The client does not establish equality with a native American hedge or a strict information gap,
+  nor does it prove the arbitrary-horizon finite-quote theorem.
+
+## 2026-12-31 — corpus 1691, modules 2096 — dynamic product mixtures and one inception quote
+
+- **First principles and coherence.** Conditional mixture weights are densities relative to
+  the sum of the weighted initial marginals. A branch's conditional law is used only where
+  its density is positive. Initial and conditional laws are both centered.
+- **Economy and idiom.** Use the same prior selector for an everywhere-used price kernel and
+  for domination restricted to active histories. The selected comparison kernel is allowed
+  under the initial reference, even where the pricing marginal has no mass.
+- **Ingenuity and use.** Pair opposite expected quote deviations to get a calibrated product.
+  The resulting order on slopes gives one finite inception holding, without taking a closure
+  or requiring bounded predictable holdings. The digital costs `1` without the
+  quote and `1/2` with it, with actual laws on both sides and an exactly calibrated mixture.
+- **Architecture and clarity.** The digital branches share the same initial marginal, and
+  the claim is the booked payoff itself. This checks calibration and the capital difference,
+  not the history-dependent weights of a mixture of differing marginals. The theorem is
+  for one quote under two-sided viability or automatic calibration, not a finite book or
+  an exercise dual.
+
+## 2026-12-31 — corpus 1691, modules 2094 — bounded two-step pricing duality
+
+- **First principles and economy.** The analytic local pricing graph makes the bounded
+  conditional upper value universally measurable. For each initial pricing law, choose
+  conditional laws within any positive tolerance under that law. The existing version and
+  domination construction then supplies one product law with both trading dates centered.
+- **Ingenuity and idiom.** Remove the law approximation error in the initial expectation
+  before choosing the hedge. Both one-step hedges therefore hold at the requested exact cash
+  level. Boundedness is used for the claim and conditional value, not for the second holding
+  or for whole-product integrability of its gain.
+- **Worked use and coherence.** The ordered forward has a calibrated upper value of zero and
+  the pooling control still needs one unit of cash. The forward replicates under the matching
+  fibres, so it would not detect a dual incorrectly restricted to flat conditional laws.
+- **Architecture and clarity.** The theorem is for bounded terminal claims over two trading
+  dates under local directedness and no arbitrage. It neither requires nor constructs a law
+  attaining the upper value. Static quotes and exercise information are not part of this result.

@@ -7,7 +7,7 @@ module
 
 public import MathFinLib.Probability.Dependence.HoeffdingCovariance
 public import MathFinLib.Probability.Gaussian.GaussianMoments
-public import MathFinLib.Probability.Gaussian.StandardNormal
+public import MathFinLib.Probability.Gaussian.StandardGaussianMGF
 
 /-!
 # Attainable correlations of two lognormals
@@ -97,39 +97,21 @@ namespace MathFinLib
 open MeasureTheory ProbabilityTheory Real Set
 open scoped NNReal
 
-/-! ### Lognormal square-integrability -/
-
-/-- `exp(c·z)` is square-integrable against the standard normal, for every `c`: the lognormal
-is in every $L^p$. -/
-lemma memLp_exp_gaussianReal (c : ℝ) :
-    MemLp (fun z : ℝ ↦ Real.exp (c * z)) 2 (gaussianReal 0 1) := by
-  rw [memLp_two_iff_integrable_sq (by fun_prop)]
-  have hsq : (fun z : ℝ ↦ (Real.exp (c * z)) ^ 2) = fun z : ℝ ↦ Real.exp ((2 * c) * z) := by
-    funext z
-    rw [sq, ← Real.exp_add, two_mul]
-    ring
-  rw [hsq]
-  exact integrable_exp_mul_gaussianReal (μ := 0) (v := 1) (2 * c)
-
 /-! ### Moments along a coupling with standard-normal margins -/
 
 /-- `exp(σ·X)` is square-integrable whenever the margin of `X` is standard normal. -/
 lemma memLp_exp_fst_of_margin {P : Measure (ℝ × ℝ)}
     (h : P.map Prod.fst = gaussianReal 0 1) (σ : ℝ) :
-    MemLp (fun q : ℝ × ℝ ↦ Real.exp (σ * q.1)) 2 P := by
-  have hg : (fun q : ℝ × ℝ ↦ Real.exp (σ * q.1))
-      = (fun z : ℝ ↦ Real.exp (σ * z)) ∘ Prod.fst := rfl
-  rw [hg, ← memLp_map_measure_iff (by fun_prop) (by fun_prop), h]
-  exact memLp_exp_gaussianReal σ
+    MemLp (fun q : ℝ × ℝ ↦ Real.exp (σ * q.1)) 2 P :=
+  have hX : HasLaw Prod.fst (gaussianReal 0 1) P := ⟨by fun_prop, h⟩
+  memLp_exp_of_hasGaussianLaw (hX.hasGaussianLaw.fun_smul σ)
 
 /-- `exp(σ·Y)` is square-integrable whenever the margin of `Y` is standard normal. -/
 lemma memLp_exp_snd_of_margin {P : Measure (ℝ × ℝ)}
     (h : P.map Prod.snd = gaussianReal 0 1) (σ : ℝ) :
-    MemLp (fun q : ℝ × ℝ ↦ Real.exp (σ * q.2)) 2 P := by
-  have hg : (fun q : ℝ × ℝ ↦ Real.exp (σ * q.2))
-      = (fun z : ℝ ↦ Real.exp (σ * z)) ∘ Prod.snd := rfl
-  rw [hg, ← memLp_map_measure_iff (by fun_prop) (by fun_prop), h]
-  exact memLp_exp_gaussianReal σ
+    MemLp (fun q : ℝ × ℝ ↦ Real.exp (σ * q.2)) 2 P :=
+  have hY : HasLaw Prod.snd (gaussianReal 0 1) P := ⟨by fun_prop, h⟩
+  memLp_exp_of_hasGaussianLaw (hY.hasGaussianLaw.fun_smul σ)
 
 /-- The lognormal mean along a coupling: `E[exp(σ·X)] = exp(σ²/2)` whenever the margin of `X`
 is standard normal. -/

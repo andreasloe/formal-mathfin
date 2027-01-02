@@ -6,7 +6,10 @@ Authors: Raphael Coelho
 module
 
 public import MathFinLib.Pricing.FTAP.Continuous.ClockDensityTransport
-import MathFinLib.Probability.Martingales.ContinuousExit
+public import MathFinLib.Pricing.FTAP.Continuous.SigmaMartingaleLaw
+public import MathFinLib.Probability.Martingales.PositiveLocalization
+import MathFinLib.Probability.Martingales.Semimartingale.CadlagGrid
+import MathFinLib.Probability.Martingales.Semimartingale.FrozenDensity
 
 /-!
 # Stopped pricing laws and withdrawal budgets
@@ -18,16 +21,15 @@ at the stopping time itself are valued at the new density.
 
 ## Main results
 
-* `IsClockDeflator.exists_splice`: extend the density of a stopped pricing law to a
-  deflator of the original market, without an equivalent pricing law for that market.
-* `IsClockDeflator.exists_separatingLaw_stoppedProcess`: a stop making the deflator
-  a true martingale supplies a separating law for the stopped prices.
-* `IsClockDeflator.exists_splice_for_separatingLaw`: any such stopped-market law has a
-  density that extends to a deflator if the original gains are locally bounded.
-* `IsClockDeflator.financesConsumption_stoppedProcess`: finance payments through that
-  stop from the full-horizon deflator budget.
-* `IsClockDeflator.exists_localizing_financesConsumption`: for a continuous deflator,
-  obtain stopped financing along a sequence that eventually reaches the horizon on each path.
+* `IsClockDeflator.exists_splice`: extend a stopped sigma-martingale pricing density to a
+  deflator of the original market.
+* `IsClockDeflator.exists_sigmaMartingaleLaw_stoppedProcess`: localizing a deflator supplies
+  an equivalent sigma-martingale law for the stopped prices.
+* `IsClockDeflator.financesConsumption_stoppedProcess`: finance payments through the stop
+  from the full-horizon deflator budget.
+* `IsClockDeflator.exists_localizing_financesConsumption`: reach the horizon using positive
+  stops with true martingale densities and financed stopped payments.
+* `IsClockDeflator.ae_isCadlag_reciprocal_frozen_of_localizers`: the reciprocal stays càdlàg.
 
 ## References
 
@@ -51,7 +53,8 @@ variable {Ω ι : Type*} {m : MeasurableSpace Ω} {𝓕 : Filtration ℝ≥0 m}
   {P Q : Measure Ω} {M X Z : ℝ≥0 → Ω → ℝ} {σ : Ω → WithTop ℝ≥0} {T : ℝ≥0}
   {η : Ω → ℝ}
 
-private theorem clockAtom_pathMeasure (hσ : IsStoppingTime 𝓕 σ)
+/-- A finite atom contributes its entire Dirac mass exactly when the prefix includes its date. -/
+theorem clockAtom_pathMeasure (hσ : IsStoppingTime 𝓕 σ)
     (hσ₀ : ∀ ω, 0 < σ ω) (hη : StronglyMeasurable[hσ.measurableSpace] η)
     (hη₀ : ∀ ω, 0 ≤ η ω) {ω : Ω} {u : ℝ≥0} (hu : σ ω = u) (t : ℝ≥0) :
     (isCadlagIncreasing_clockAtom hσ hσ₀ hη hη₀).pathMeasure t ω =
@@ -99,12 +102,13 @@ variable [Fintype ι] {S : ι → ℝ≥0 → Ω → ℝ}
 
 /-- A stopped-market pricing density extends to a deflator of the original market. Before and
 at `σ`, the extension agrees with the new density; afterwards it uses the old deflator scaled
-by the ratio at `σ`. Only the stopped prices must be local martingales under the new law. -/
+by the ratio at `σ`. The stopped prices can be sigma-martingales, not necessarily local
+martingales, under the new law. -/
 theorem IsClockDeflator.exists_splice [IsProbabilityMeasure P] [𝓕.IsComplete P]
     (hZ : IsClockDeflator 𝓕 P S T Z) (hσ : IsStoppingTime 𝓕 σ)
     (hσ₀ : ∀ ω, 0 < σ ω) (hσT : ∀ ω, σ ω ≤ T) (hQ : IsEquivProbMeasure P Q)
     (hM : IsDensityProcess 𝓕 P Q M) (hM₀ : M 0 =ᵐ[P] fun _ ↦ 1)
-    (hS : ∀ i, IsLocalMartingale (stoppedProcess (S i) σ) 𝓕 Q) :
+    (hS : ∀ i, IsSigmaMartingale 𝓕 Q (stoppedProcess (S i) σ)) :
     ∃ V, IsClockDeflator 𝓕 P S T V ∧
       ∀ᵐ ω ∂P, ∀ t : ℝ≥0, (t : WithTop ℝ≥0) ≤ σ ω → V t ω = M t ω := by
   have := hQ.isProb
@@ -171,9 +175,7 @@ theorem IsClockDeflator.exists_splice [IsProbabilityMeasure P] [𝓕.IsComplete 
     have hle : ∀ᵐ ω ∂Q, ∀ t, -x ≤ stoppedProcess Y σ t ω := by
       filter_upwards [hQ.ac.ae_le hY.le] with ω hω t
       exact hω _ (WithTop.untopA_le ((min_le_right _ _).trans (hσT ω)))
-    have hL := hJQ.isLocalMartingale_of_le
-      (fun i ↦ isSigmaMartingale_of_isLocalMartingale (hS i) (hJQ.integrator i).adapted
-        (hJQ.integrator i).cadlag) fun _ ↦
+    have hL := hJQ.isLocalMartingale_of_le hS fun _ ↦
       ⟨fun _ ↦ -x, integrable_const _, hle.mono fun _ h t _ ↦ h t⟩
     convert isLocalMartingale_add
       (isLocalMartingale_const (ξ := fun _ ↦ x) stronglyMeasurable_const) hL using 1
@@ -238,6 +240,21 @@ theorem IsCadlagIncreasing.pathMeasure_stoppedProcess {A : ℝ≥0 → Ω → �
     simp only [coe_untopA_min, WithTop.coe_min, min_assoc]
   rw [MeasureTheory.stoppedProcess, he]
 
+/-- A bounded stop at which the reference is a true martingale yields an equivalent law
+with the stopped reference as its density process. -/
+theorem IsClockDeflator.exists_isDensityProcess_stopped [IsProbabilityMeasure P]
+    (hZ : IsClockDeflator 𝓕 P S T Z) (hσT : ∀ ω, σ ω ≤ T)
+    (hL : Martingale (stoppedProcess Z σ) 𝓕 P) :
+    ∃ Q, IsEquivProbMeasure P Q ∧ IsDensityProcess 𝓕 P Q (stoppedProcess Z σ) := by
+  refine ⟨_, isDensityProcess_of_martingale_frozen hL
+    (fun ω ↦ (hZ.cadlag ω).stoppedProcess σ)
+    (hZ.pos.mono fun ω hw t ↦ hw _)
+    (hZ.one.mono fun ω hw ↦
+      (stoppedProcess_eq_of_le (show (0 : WithTop ℝ≥0) ≤ σ ω from zero_le)).trans hw)
+    (T := T) fun t ht ↦ funext fun ω ↦ ?_⟩
+  have hσt := (hσT ω).trans (WithTop.coe_le_coe.2 ht)
+  simp only [stoppedProcess, min_eq_right (hσT ω), min_eq_right hσt]
+
 /-- Stopping a deflator at a bounded time at which it is a true martingale yields an equivalent
 separating law for the stopped market. The original market need not admit a separating law, and
 the prices need not have continuous paths. -/
@@ -248,38 +265,8 @@ theorem IsClockDeflator.exists_separatingLaw_stoppedProcess [IsProbabilityMeasur
     (Payoff.separatingLaws P
       (admissibleGains 𝓕 P (fun i ↦ stoppedProcess (S i) σ) T)).Nonempty := by
   let L := stoppedProcess Z σ
-  let Q := P.withDensity fun ω ↦ ENNReal.ofReal (L T ω)
-  have hLp : ∀ᵐ ω ∂P, ∀ t, 0 < L t ω := hZ.pos.mono fun ω hω t ↦ hω _
-  have hL₀ : L 0 =ᵐ[P] fun _ ↦ 1 := hZ.one.mono fun ω hω ↦
-    (stoppedProcess_eq_of_le (show (0 : WithTop ℝ≥0) ≤ σ ω from zero_le)).trans hω
-  have hLmean : ∫ ω, L T ω ∂P = 1 := by
-    have h := hL.setIntegral_eq (zero_le : 0 ≤ T) MeasurableSet.univ
-    rw [setIntegral_univ, setIntegral_univ, integral_congr_ae hL₀,
-      integral_const, probReal_univ, one_smul] at h
-    exact h.symm
-  have hQ : IsEquivProbMeasure P Q := isEquivProbMeasure_withDensity_of_isProbabilityMeasure P
-    (hL.integrable T).aemeasurable (hLp.mono fun _ h ↦ h T) ⟨by
-      rw [withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
-        ← ofReal_integral_eq_lintegral_ofReal (hL.integrable T) (hLp.mono fun _ h ↦ (h T).le),
-        hLmean, ENNReal.ofReal_one]⟩
+  obtain ⟨Q, hQ, hD⟩ := hZ.exists_isDensityProcess_stopped hσT hL
   have := hQ.isProb
-  have hD : IsDensityProcess 𝓕 P Q L := by
-    refine isDensityProcess_of_setIntegral_eq hL.stronglyAdapted
-      (fun ω ↦ (hZ.cadlag ω).stoppedProcess σ) (fun t ↦ hLp.mono fun _ h ↦ (h t).le)
-      hL.integrable fun t E hE ↦ ?_
-    have he : ∫ ω in E, L T ω ∂P = Q.real E := by
-      dsimp only [Q, measureReal_def]
-      rw [withDensity_apply _ (𝓕.le t E hE),
-        ← ofReal_integral_eq_lintegral_ofReal (hL.integrable T).integrableOn
-          (ae_restrict_of_ae (hLp.mono fun _ h ↦ (h T).le)),
-        ENNReal.toReal_ofReal
-          (integral_nonneg_of_ae (ae_restrict_of_ae (hLp.mono fun _ h ↦ (h T).le)))]
-    rcases le_total t T with ht | ht
-    · exact (hL.setIntegral_eq ht hE).trans he
-    · refine (setIntegral_congr_fun (𝓕.le t E hE) fun ω _ ↦ ?_).trans he
-      change stoppedProcess Z σ t ω = stoppedProcess Z σ T ω
-      have hσt := (hσT ω).trans (WithTop.coe_le_coe.2 ht)
-      simp only [stoppedProcess, min_eq_right (hσT ω), min_eq_right hσt]
   refine ⟨Q, hQ, ?_⟩
   rintro _ ⟨a, Y, ⟨⟨H, hY⟩, hYle⟩, rfl⟩
   have hY' := (isVectorIntegral_stoppedProcess_iff hS hY.predictable hσ).1 hY
@@ -422,6 +409,7 @@ theorem IsClockDeflator.exists_splice_for_separatingLaw [IsProbabilityMeasure P]
     rw [he]
     exact isLocallyBounded_stoppedProcess_of_zero (fun ω ↦ sub_self _) (hb i)
   have := hQ.1.isProb
+  have : 𝓕.IsComplete Q := .of_absolutelyContinuous hQ.1.ac'
   have hQi := (separatingLaws_admissibleGains hU hUb) ▸ hQ
   have hQm (i : ι) : IsLocalMartingale (U i) 𝓕 Q := by
     have e (t : ℝ≥0) (ω : Ω) : U i (min t T) ω = U i t ω := by
@@ -431,8 +419,58 @@ theorem IsClockDeflator.exists_splice_for_separatingLaw [IsProbabilityMeasure P]
       (isLocalMartingale_const (ξ := U i 0) ((hU i).adapted 0))
   obtain ⟨M, hM⟩ := exists_isDensityProcess (𝓕 := 𝓕) hQ.1.ac
   obtain ⟨V, hV, he⟩ := hZ.exists_splice hσ hσ₀ hσT hQ.1 hM
-    (density_initial_eq_one hM h₀) hQm
+    (density_initial_eq_one hM h₀) fun i ↦
+      isSigmaMartingale_of_isLocalMartingale (hQm i) (hU i).adapted (hU i).cadlag
   exact ⟨M, V, hM, hV, he⟩
+
+/-- Localizing a true density supplies an equivalent sigma-martingale law for the stopped prices,
+including when their gains are not locally bounded. -/
+theorem IsClockDeflator.exists_sigmaMartingaleLaw_stoppedProcess [IsProbabilityMeasure P]
+    [𝓕.IsComplete P] [𝓕.IsRightContinuous]
+    (hZ : IsClockDeflator 𝓕 P S T Z) (hS : ∀ i, IsIntegrator 𝓕 P (S i))
+    (hσ : IsStoppingTime 𝓕 σ) (hσT : ∀ ω, σ ω ≤ T)
+    (hL : Martingale (stoppedProcess Z σ) 𝓕 P) :
+    (sigmaMartingaleLaws 𝓕 P fun i t ↦ stoppedProcess (S i) σ (min t T)).Nonempty := by
+  obtain ⟨Q, hQ⟩ := hZ.exists_separatingLaw_stoppedProcess hS hσ hσT hL
+  obtain ⟨_, _, _, _, hR⟩ := exists_mem_sigmaMartingaleLaws_near
+    (fun i ↦ (hS i).stoppedProcess hσ) hQ (zero_lt_one : (0 : ℝ) < 1)
+  exact ⟨_, hR⟩
+
+/-- Every equivalent sigma-martingale law of the market stopped at a bounded time has a density
+that extends to an original-market local martingale deflator. -/
+theorem IsClockDeflator.exists_splice_for_sigmaMartingaleLaw [IsProbabilityMeasure P]
+    [𝓕.IsComplete P] [𝓕.IsRightContinuous]
+    (hZ : IsClockDeflator 𝓕 P S T Z) (hσ : IsStoppingTime 𝓕 σ) (hσ₀ : ∀ ω, 0 < σ ω)
+    (hσT : ∀ ω, σ ω ≤ T)
+    (h₀ : ∀ f : Ω → ℝ, StronglyMeasurable[𝓕 0] f → ∃ a : ℝ, f =ᵐ[P] fun _ ↦ a)
+    (hQ : Q ∈ sigmaMartingaleLaws 𝓕 P fun i t ↦ stoppedProcess (S i) σ (min t T)) :
+    ∃ M V, IsDensityProcess 𝓕 P Q M ∧ IsClockDeflator 𝓕 P S T V ∧
+      ∀ᵐ ω ∂P, ∀ t : ℝ≥0, (t : WithTop ℝ≥0) ≤ σ ω → V t ω = M t ω := by
+  have := hQ.1.isProb
+  obtain ⟨M, hM⟩ := exists_isDensityProcess (𝓕 := 𝓕) hQ.1.ac
+  obtain ⟨V, hV, he⟩ := hZ.exists_splice hσ hσ₀ hσT hQ.1 hM
+    (density_initial_eq_one hM h₀) fun i ↦ by
+      have e : (fun t ↦ stoppedProcess (S i) σ (min t T)) = stoppedProcess (S i) σ := by
+        funext t ω
+        simp only [stoppedProcess, WithTop.coe_min, min_assoc, min_eq_right (hσT ω)]
+      exact e ▸ hQ.2 i
+  exact ⟨M, V, hM, hV, he⟩
+
+/-- A terminal sigma-martingale-law budget is sufficient to finance the increasing stream.
+The existing sigma superhedge at the horizon also covers the cumulative payments at every date. -/
+theorem financesConsumption_iff_sigmaMartingaleLaws [IsProbabilityMeasure P] [𝓕.IsComplete P]
+    {A : ℝ≥0 → Ω → ℝ} {x : ℝ} (hA : IsCadlagIncreasing 𝓕 A)
+    (hS : ∀ i, IsIntegrator 𝓕 P (S i))
+    (hne : (sigmaMartingaleLaws 𝓕 P fun i t ↦ S i (min t T)).Nonempty) :
+    FinancesConsumption 𝓕 P S T x A ↔
+      ∀ Q ∈ sigmaMartingaleLaws 𝓕 P (fun i t ↦ S i (min t T)),
+        Integrable (A T) Q ∧ ∫ ω, A T ω ∂Q ≤ x := by
+  have hsep := hne.mono (sigmaMartingaleLaws_subset_separatingLaws (T := T) hS)
+  rw [financesConsumption_iff_separatingLaws hA hS hsep,
+    ← exists_le_add_admissibleGain_iff_separatingLaws hS hsep
+      (hA.measurable T).aestronglyMeasurable (.of_forall (hA.nonneg T)) x]
+  exact exists_le_add_admissibleGain_iff_sigmaMartingaleLaws hS hne
+    (hA.measurable T).aestronglyMeasurable (.of_forall (hA.nonneg T)) x
 
 /-- A full-horizon budget against all local martingale deflators finances cumulative withdrawals
 through `σ`, where the given deflator stops to a true martingale. The resulting strategy is a
@@ -440,7 +478,6 @@ canonical vector integral against the original assets. -/
 theorem IsClockDeflator.financesConsumption_stoppedProcess [IsProbabilityMeasure P]
     [𝓕.IsComplete P] [𝓕.IsRightContinuous] {A : ℝ≥0 → Ω → ℝ} {x : ℝ}
     (hZ : IsClockDeflator 𝓕 P S T Z) (hS : ∀ i, IsIntegrator 𝓕 P (S i))
-    (hb : ∀ i, IsLocallyBounded 𝓕 P (uncurry fun t ω ↦ S i t ω - S i 0 ω))
     (hσ : IsStoppingTime 𝓕 σ) (hσ₀ : ∀ ω, 0 < σ ω) (hσT : ∀ ω, σ ω ≤ T)
     (hL : Martingale (stoppedProcess Z σ) 𝓕 P)
     (h₀ : ∀ f : Ω → ℝ, StronglyMeasurable[𝓕 0] f → ∃ a : ℝ, f =ᵐ[P] fun _ ↦ a)
@@ -450,11 +487,11 @@ theorem IsClockDeflator.financesConsumption_stoppedProcess [IsProbabilityMeasure
     FinancesConsumption 𝓕 P S T x (stoppedProcess A σ) := by
   let hU (i : ι) := (hS i).stoppedProcess hσ
   let hB := hA.stoppedProcess hσ
-  have hne := hZ.exists_separatingLaw_stoppedProcess hS hσ hσT hL
-  obtain ⟨H, Y, hY, hYle⟩ := (financesConsumption_iff_separatingLaws hB hU hne).2 (by
+  have hne := hZ.exists_sigmaMartingaleLaw_stoppedProcess hS hσ hσT hL
+  obtain ⟨H, Y, hY, hYle⟩ := (financesConsumption_iff_sigmaMartingaleLaws hB hU hne).2 (by
     intro Q hQ
     have := hQ.1.isProb
-    obtain ⟨M, V, hM, hV, he⟩ := hZ.exists_splice_for_separatingLaw hS hb hσ hσ₀ hσT h₀ hQ
+    obtain ⟨M, V, hM, hV, he⟩ := hZ.exists_splice_for_sigmaMartingaleLaw hσ hσ₀ hσT h₀ hQ
     have hle : (∫⁻ ω, ∫⁻ s, ENNReal.ofReal (M s ω) ∂hB.pathMeasure T ω ∂P) ≤
         ENNReal.ofReal x := calc
       _ = ∫⁻ ω, ∫⁻ s, ENNReal.ofReal (V s ω) ∂hB.pathMeasure T ω ∂P := by
@@ -479,14 +516,12 @@ theorem IsClockDeflator.financesConsumption_stoppedProcess [IsProbabilityMeasure
     exact ⟨hi, (ENNReal.ofReal_le_ofReal_iff hx).1 hle⟩)
   exact ⟨_, Y, (isVectorIntegral_stoppedProcess_iff hS hY.predictable hσ).1 hY, hYle⟩
 
-/-- A continuous deflator admits positive bounded localization times, each with a canonical
+/-- A càdlàg deflator admits positive bounded localization times, each with a canonical
 strategy financing the stopped withdrawals and a true stopped martingale density. The times
 reach `T` on each path eventually. -/
 theorem IsClockDeflator.exists_localizing_financesConsumption [IsProbabilityMeasure P]
     [𝓕.IsComplete P] [𝓕.IsRightContinuous] {A : ℝ≥0 → Ω → ℝ} {x : ℝ}
-    (hZ : IsClockDeflator 𝓕 P S T Z) (hZc : ∀ ω, Continuous (Z · ω)) (hT : 0 < T)
-    (hS : ∀ i, IsIntegrator 𝓕 P (S i))
-    (hb : ∀ i, IsLocallyBounded 𝓕 P (uncurry fun t ω ↦ S i t ω - S i 0 ω))
+    (hZ : IsClockDeflator 𝓕 P S T Z) (hT : 0 < T) (hS : ∀ i, IsIntegrator 𝓕 P (S i))
     (h₀ : ∀ f : Ω → ℝ, StronglyMeasurable[𝓕 0] f → ∃ a : ℝ, f =ᵐ[P] fun _ ↦ a)
     (hA : IsCadlagIncreasing 𝓕 A) (hx : 0 ≤ x)
     (hbudget : ∀ V, IsClockDeflator 𝓕 P S T V →
@@ -496,48 +531,43 @@ theorem IsClockDeflator.exists_localizing_financesConsumption [IsProbabilityMeas
       (∀ ω, ∀ᶠ n in atTop, τ n ω = T) ∧
       (∀ n, Martingale (stoppedProcess Z (τ n)) 𝓕 P) ∧
       ∀ n, FinancesConsumption 𝓕 P S T x (stoppedProcess A (τ n)) := by
-  let N (t : ℝ≥0) (ω : Ω) := Z t ω - Z 0 ω
-  let ρ (n : ℕ) := hittingAfter N {y | (n + 1 : ℝ) ≤ ‖y‖} 0
-  let τ (n : ℕ) (ω : Ω) := min (ρ n ω) (T : WithTop ℝ≥0)
-  have hNa : StronglyAdapted 𝓕 N := fun t ↦
-    (hZ.adapted t).sub ((hZ.adapted 0).mono (𝓕.mono zero_le))
-  have hNc (ω : Ω) : Continuous (N · ω) := (hZc ω).sub continuous_const
-  have hτ (n : ℕ) : IsStoppingTime 𝓕 (τ n) :=
-    (hNa.isStoppingTime_hittingAfter_norm hNc (n + 1) 0).min_const T
-  have hτT (n : ℕ) (ω : Ω) : τ n ω ≤ T := min_le_right _ _
-  have hτ₀ (n : ℕ) (ω : Ω) : 0 < τ n ω := by
-    refine lt_min ?_ (WithTop.coe_lt_coe.2 hT)
-    by_contra! hn
-    obtain ⟨t, ht, hNt⟩ := (hittingAfter_le_iff_of_isClosed
-      (isClosed_le continuous_const continuous_norm) (hNc ω) 0 0).1 hn
-    have he : t = 0 := nonpos_iff_eq_zero.1 ht.2
-    change (n + 1 : ℝ) ≤ ‖N t ω‖ at hNt
-    rw [he, show N 0 ω = 0 from sub_self _, norm_zero] at hNt
-    exact (add_pos_of_nonneg_of_pos n.cast_nonneg zero_lt_one).not_ge hNt
-  have hmono (ω : Ω) : Monotone (τ · ω) := by
-    intro a b hab
-    exact min_le_min_right _ (hittingAfter_apply_anti N 0 ω
-      fun y (hy : (b + 1 : ℝ) ≤ ‖y‖) ↦
-        show (a + 1 : ℝ) ≤ ‖y‖ from (add_le_add (Nat.cast_le.2 hab) le_rfl).trans hy)
-  have hreach (ω : Ω) : ∀ᶠ n in atTop, τ n ω = T := by
-    have he := (tendsto_hittingAfter_norm_atTop (hNc ω) 0).comp (tendsto_add_atTop_nat 1)
-    have hev := he.eventually (Ioi_mem_nhds (WithTop.coe_lt_top T))
-    refine hev.mono fun n hn ↦ min_eq_right ?_
-    exact (show (T : WithTop ℝ≥0) < ρ n ω by
-      simpa only [ρ, Function.comp_apply, Nat.cast_add, Nat.cast_one] using hn).le
-  have hL (n : ℕ) : Martingale (stoppedProcess Z (τ n)) 𝓕 P := by
-    have hM := isLocalMartingale_stoppedProcess hZ.localMartingale (hZ.adapted 0) (hτ n)
-    refine Locally.martingale_of_dominated (Locally.mono (fun _ h ↦ h.1) hM)
-      (stronglyAdapted_stoppedProcess hZ.adapted (fun ω ↦ (hZ.cadlag ω).isRightContinuous) (hτ n))
-      fun _ ↦ ⟨fun _ ↦ (n + 1 : ℝ) + 1, integrable_const _, ?_⟩
-    filter_upwards [hZ.one] with ω hω t _
-    have he : stoppedProcess Z (τ n) t ω = stoppedProcess N (ρ n) (min t T) ω + Z 0 ω := by
-      simp only [τ, stoppedProcess, N, WithTop.coe_min, ← min_assoc, min_right_comm, sub_add_cancel]
-    have hb' : ‖stoppedProcess N (ρ n) (min t T) ω‖ ≤ (n + 1 : ℝ) :=
-      norm_stoppedProcess_hittingAfter_le hNc (by simp [N]; positivity) _
-    rw [he, hω]
-    exact (norm_add_le _ _).trans (add_le_add hb' (by rw [norm_one]))
-  exact ⟨τ, hτ, fun n ω ↦ ⟨hτ₀ n ω, hτT n ω⟩, hmono, hreach, hL, fun n ↦
-    hZ.financesConsumption_stoppedProcess hS hb (hτ n) (hτ₀ n) (hτT n) (hL n) h₀ hA hx hbudget⟩
+  obtain ⟨τ, hτ, hb, hm, hreach, hM⟩ :=
+    hZ.localMartingale.exists_positive_stops_reaching_horizon hZ.adapted hZ.cadlag hT h₀
+  exact ⟨τ, hτ, hb, hm, hreach, hM, fun n ↦ hZ.financesConsumption_stoppedProcess hS (hτ n)
+    (fun ω ↦ (hb n ω).1) (fun ω ↦ (hb n ω).2) (hM n) h₀ hA hx hbudget⟩
+
+/-- An almost-sure positive lower bound on the reference path up to the horizon follows
+from lower bounds for the stopped true densities. In particular the left limits cannot hit zero. -/
+theorem IsClockDeflator.ae_exists_pos_le_frozen_of_localizers [IsProbabilityMeasure P]
+    (hZ : IsClockDeflator 𝓕 P S T Z) {τ : ℕ → Ω → WithTop ℝ≥0} (hb : ∀ n ω, τ n ω ≤ T)
+    (hreach : ∀ ω, ∀ᶠ n in atTop, τ n ω = T)
+    (hL : ∀ n, Martingale (stoppedProcess Z (τ n)) 𝓕 P) :
+    ∀ᵐ ω ∂P, ∃ c > 0, ∀ t : ℝ≥0, c ≤ Z (min t T) ω := by
+  have hbound (n : ℕ) : ∀ᵐ ω ∂P, ∃ c > 0, ∀ t, c ≤ stoppedProcess Z (τ n) t ω := by
+    obtain ⟨Q, hQ, hD⟩ := hZ.exists_isDensityProcess_stopped (hb n) (hL n)
+    have := hQ.isProb
+    exact hQ.ac'.ae_le hD.ae_exists_pos_forall_le
+  filter_upwards [ae_all_iff.2 hbound] with ω hω
+  obtain ⟨n, hn⟩ := (hreach ω).exists
+  obtain ⟨c, hc, hcl⟩ := hω n
+  exact ⟨c, hc, fun t ↦ by
+    simpa only [stoppedProcess, hn, ← WithTop.coe_min, WithTop.untopA_coe] using hcl t⟩
+
+/-- The frozen reciprocal of a reference deflator is càdlàg without a continuous-path hypothesis,
+provided the stopped densities reach the horizon. -/
+theorem IsClockDeflator.ae_isCadlag_reciprocal_frozen_of_localizers [IsProbabilityMeasure P]
+    (hZ : IsClockDeflator 𝓕 P S T Z) {τ : ℕ → Ω → WithTop ℝ≥0} (hb : ∀ n ω, τ n ω ≤ T)
+    (hreach : ∀ ω, ∀ᶠ n in atTop, τ n ω = T)
+    (hL : ∀ n, Martingale (stoppedProcess Z (τ n)) 𝓕 P) :
+    ∀ᵐ ω ∂P, IsCadlag (fun t ↦ (Z (min t T) ω)⁻¹) := by
+  filter_upwards [hZ.ae_exists_pos_le_frozen_of_localizers hb hreach hL] with ω hω
+  obtain ⟨c, hc, hz⟩ := hω
+  have hpath := (hZ.cadlag ω).comp_of_monotone_of_continuous
+    (fun _ _ h ↦ min_le_min_right T h) (continuous_id.min continuous_const)
+  have hφ : Continuous (fun p : ℝ≥0 × ℝ ↦ (max p.2 c)⁻¹) :=
+    (continuous_snd.max continuous_const).inv₀ fun p ↦ (hc.trans_le (le_max_right p.2 c)).ne'
+  exact (show (fun t ↦ (max (Z (min t T) ω) c)⁻¹) = fun t ↦ (Z (min t T) ω)⁻¹ from
+    funext fun t ↦ congrArg Inv.inv (max_eq_left (hz t))) ▸
+      (isCadlag_comp_prodMk hpath hφ).1
 
 end MathFinLib

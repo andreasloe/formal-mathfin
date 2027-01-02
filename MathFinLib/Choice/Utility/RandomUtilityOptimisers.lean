@@ -128,6 +128,32 @@ private theorem shifted_randomUtilityConjugate_nonneg (hx : 0 < x) (hg : g ∈ C
       exact add_le_add_left hle _
     _ = _ := by rw [add_assoc, ← EReal.coe_add, add_comm ((x * y) * (g ω * h ω))]
 
+omit hU in
+private theorem negativePart_randomUtilityConjugate_le (hx : 0 < x) (hg : g ∈ C)
+    {A : Ω → ℝ}
+    (hA : ∀ᵐ ω ∂μ, -(A ω : EReal) ≤ extendedUtility (U ω) (x * g ω)) :
+    (fun ω ↦ (-utilityConjugate (U ω) (y * h ω)).toENNReal) ≤ᵐ[μ]
+      fun ω ↦ ENNReal.ofReal (A ω + (x * y) * (g ω * h ω)) := by
+  filter_upwards [hCD.shifted_randomUtilityConjugate_nonneg (h := h) hx hg hA] with ω hw
+  let k := A ω + (x * y) * (g ω * h ω)
+  have hn := (EReal.sub_le_iff_le_add (.inl (EReal.coe_ne_bot k))
+    (.inl (EReal.coe_ne_top k))).2 hw
+  change (0 : EReal) - ↑k ≤ utilityConjugate (U ω) (y * h ω) at hn
+  rw [sub_eq_add_neg, zero_add] at hn
+  simpa only [neg_neg, EReal.real_coe_toENNReal] using
+    EReal.toENNReal_le_toENNReal (EReal.neg_le_neg_iff.2 hn)
+
+/-- A finite lower bound on the primal value implies that the conjugate has integrable
+negative part at every positive price times a feasible dual rate. Thus the signed dual
+integral cannot encounter two infinite parts. -/
+theorem lintegral_negativePart_randomUtilityConjugate_lt_top
+    (hx : 0 < x) (hy : 0 < y) (hu : ⊥ < randomPrimalUtilityValue μ U C x) (hh : h ∈ D) :
+    (∫⁻ ω, (-utilityConjugate (U ω) (y * h ω)).toENNReal ∂μ) < ∞ := by
+  obtain ⟨g, hg, A, hAi, _, hA⟩ := hCD.exists_randomUtility_anchor hU hu
+  have hKi := (hCD.randomUtility_budgetCost hx hy hg hh).2.1
+  exact (lintegral_mono_ae (hCD.negativePart_randomUtilityConjugate_le (h := h) hx hg hA)
+    ).trans_lt (hAi.add hKi).lintegral_lt_top
+
 /-- The conjugate negative parts are uniformly absolutely continuous over the dual set. The
 integrable bound comes from a feasible rate at small positive capital, not from a deterministic
 statewise lower bound. -/
@@ -145,14 +171,8 @@ theorem uniform_negativePart_randomUtilityConjugate (hy : 0 < y)
   let K (ω : Ω) := (x * y) * (g ω * h ω)
   obtain ⟨hK₀, hKi, hK⟩ := hCD.randomUtility_budgetCost hx hy hg hh
   have hneg : (fun ω ↦ (-utilityConjugate (U ω) (y * h ω)).toENNReal) ≤ᵐ[μ]
-      fun ω ↦ ENNReal.ofReal (A ω + K ω) := by
-    filter_upwards [hCD.shifted_randomUtilityConjugate_nonneg (h := h) hx hg hA] with ω hw
-    have hn := (EReal.sub_le_iff_le_add (.inl (EReal.coe_ne_bot (A ω + K ω)))
-      (.inl (EReal.coe_ne_top (A ω + K ω)))).2 hw
-    change (0 : EReal) - ↑(A ω + K ω) ≤ utilityConjugate (U ω) (y * h ω) at hn
-    rw [sub_eq_add_neg, zero_add] at hn
-    simpa only [neg_neg, EReal.real_coe_toENNReal] using
-      EReal.toENNReal_le_toENNReal (EReal.neg_le_neg_iff.2 hn)
+      fun ω ↦ ENNReal.ofReal (A ω + K ω) :=
+    hCD.negativePart_randomUtilityConjugate_le hx hg hA
   have hKsmall : (∫⁻ ω in s, ENNReal.ofReal (K ω) ∂μ) ≤ ENNReal.ofReal (ε / 2) := by
     apply (lintegral_mono' Measure.restrict_le_self le_rfl).trans
     rw [← ofReal_integral_eq_lintegral_ofReal hKi hK₀, ← hxy]

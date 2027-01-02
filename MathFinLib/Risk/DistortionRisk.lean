@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho
+Authors: Raphael Coelho, Yang Ye
 -/
 module
 
@@ -38,7 +38,10 @@ measure is modular and `g` concave), so by the greedy-algorithm theorem of `Risk
 integral is subadditive, and `ρ_g` is a **coherent risk measure**
 (`isCoherentRiskMeasure_distortionRisk`). The four axioms are the finite-space Choquet
 identities: translation adds `m g(1) = m`, homogeneity and monotonicity read off the core
-maximiser, and almost-sure monotonicity holds because a null outcome carries greedy weight zero.
+maximiser, and almost-sure monotonicity holds because a null outcome carries greedy weight zero. The
+distortion of expected shortfall is concave (`isConcaveDistortion_esDistortion`), so the coherence
+of expected shortfall on a finite probability space is an instance;
+`expectedShortfall_isCoherentRiskMeasure` proves it on every probability space.
 
 The **Wang transform** (Wang 2000) is `g_λ(u) = Φ (Φ⁻¹ (u) + λ)` on `(0, 1)`, with `g_λ 0 = 0` and
 `g_λ 1 = 1` (`wangTransform`): it shifts the normal quantile of the probability by `λ`. For
@@ -73,6 +76,8 @@ finite-space theory.
 * [S. S. Wang, *A class of distortion operators for pricing financial and insurance
   risks*][Wang2000]
 * [D. Denneberg, *Non-additive measure and integral*][Denneberg1994], Ch. 6
+* [S. M. Pesenti, Q. Wang and R. Wang, *Optimizing distortion riskmetrics with distributional
+  uncertainty*][PesentiWangWang2022], Example 1 (value-at-risk and expected shortfall)
 
 ## Tags
 

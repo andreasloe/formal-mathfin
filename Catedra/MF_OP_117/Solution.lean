@@ -35,8 +35,13 @@ theorem MathFinLibFrontier.exists_primary_excess_correlation_not_monotone :
         IsProbabilityMeasure P ∧ 0 < Var[primary 1; P] ∧ 0 < Var[primary 2; P] ∧
           0 < Var[excess 1 2; P] ∧ 0 < Var[excess 1 10; P] ∧ 0 < Var[excess 2 10; P] ∧
           corr 1 10 < corr 1 2 ∧ corr 2 10 < corr 1 10 := by
-  obtain ⟨p, w, v, hm, hv, h⟩ := MathFinLib.exists_primaryExcessCorrelation_not_monotone
-  refine ⟨p, w, v, hm.p_nonneg, hm.p_sum, hm.w_nonneg, hm.w_sum, hv, fun n i j hij ↦ ?_⟩
+  obtain ⟨π, κ, hπ, hκ, v, hv, h⟩ := MathFinLib.exists_primaryExcessCorrelation_not_monotone
+  refine ⟨fun θ ↦ π.real {θ}, fun θ ξ ↦ (κ θ).real {ξ}, v, fun _ ↦ measureReal_nonneg, by simp,
+    fun _ _ ↦ measureReal_nonneg, fun _ ↦ by simp, hv, fun n i j hij ↦ ?_⟩
   obtain ⟨h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈⟩ := h n i j hij
-  exact ⟨MathFinLib.isProbabilityMeasure_mixtureLaw hm, h₁, h₂, h₃, h₄, h₅,
-    (h₇.2.trans (by norm_num)).trans_eq h₆.symm, h₈.trans_lt h₇.1⟩
+  have hP : ∑ ω : Fin 2 × (Fin n → Fin 3), ENNReal.ofReal (π.real {ω.1} *
+      ∏ k, (κ ω.1).real {ω.2 k}) • Measure.dirac ω = MathFinLib.claimsLaw n π κ :=
+    (MathFinLib.claimsLaw_eq_ofWeights π κ).symm
+  simp only [hP]
+  exact ⟨inferInstance, h₁, h₂, h₃, h₄, h₅, (h₇.2.trans (by norm_num)).trans_eq h₆.symm,
+    h₈.trans_lt h₇.1⟩

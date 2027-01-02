@@ -70,7 +70,6 @@ clock optimum. Only the terminal mass is deterministic; the clock need not be. -
 theorem logUtility_of_deterministicClockMass (hκ : IsCadlagIncreasing 𝓕 κ)
     (hOne : IsClockDeflator 𝓕 P S T (fun _ _ ↦ 1)) (hT : 0 < T)
     (hS : ∀ i, IsIntegrator 𝓕 P (S i))
-    (hb : ∀ i, IsLocallyBounded 𝓕 P (uncurry fun t ω ↦ S i t ω - S i 0 ω))
     (h₀ : ∀ f : Ω → ℝ, StronglyMeasurable[𝓕 0] f → ∃ a : ℝ, f =ᵐ[P] fun _ ↦ a)
     (hmass : κ T =ᵐ[P] fun _ ↦ c) (hc : 0 < c) (hc₁ : c ≤ 1) (hx : 0 < x) :
     letI : MeasurableSpace (ℝ≥0 × Ω) := optionalSigmaAlgebra 𝓕
@@ -110,8 +109,7 @@ theorem logUtility_of_deterministicClockMass (hκ : IsCadlagIncreasing 𝓕 κ)
     (financesRate_inv_mass hκ hmass hc hS).mem_polar_clockDeflatorRates hκ hgOpt hg₀
   have hfinance (a : ℝ) (ha : 0 < a) : hκ.FinancesRate P S T a (fun _ ↦ a / c) := by
     simpa only [div_eq_mul_inv] using
-      (hκ.financesRate_mul_iff_mem_polar_clockDeflatorRates hgOpt hg₀ hOne
-        (fun _ ↦ continuous_const) hT hS hb h₀ ha).2 hg
+      (hκ.financesRate_mul_iff_mem_polar_clockDeflatorRates hgOpt hg₀ hOne hT hS h₀ ha).2 hg
   have honeG : (fun _ : ℝ≥0 × Ω ↦ (1 : ℝ)) ∈ G := ⟨_, hOne, rfl⟩
   have honeD : (fun _ : ℝ≥0 × Ω ↦ (1 : ℝ)) ∈ polarL0 μ C := by
     refine ⟨⟨aemeasurable_const, .of_forall fun _ ↦ zero_le_one⟩, fun g hg' ↦ ?_⟩
@@ -132,8 +130,7 @@ theorem logUtility_of_deterministicClockMass (hκ : IsCadlagIncreasing 𝓕 κ)
   have hv (b : ℝ) (hb' : 0 < b) : randomDualUtilityValue μ U (polarL0 μ C) b < ⊤ := by
     refine (iInf₂_le _ honeD).trans_lt ?_
     simp only [U, mul_one, hconj b hb', EReal.coe_lt_top]
-  have hdual := hκ.randomUtilityDuality_of_localDeflators hOne (fun _ ↦ continuous_const)
-    hT hκT hμ hS hb h₀ hU hu hv
+  have hdual := hκ.randomUtilityDuality_of_localDeflators hOne hT hκT hμ hS h₀ hU hu hv
   have hvalue (a : ℝ) (ha : 0 < a) : u a = ((c * Real.log (a / c) : ℝ) : EReal) := by
     refine le_antisymm ?_ (hlower a ha)
     obtain ⟨_, _, _, _, _, _, _, _, _, r, hrOpt, hr₀, hrF, _, _, hrValue, _⟩ :=
@@ -165,7 +162,6 @@ second. At the constant optimal rate the withdrawals together cost exactly the i
 theorem logUtility_twoClockPayments {τ₁ τ₂ : Ω → WithTop ℝ≥0}
     (hOne : IsClockDeflator 𝓕 P S T (fun _ _ ↦ 1)) (hT : 0 < T)
     (hS : ∀ i, IsIntegrator 𝓕 P (S i))
-    (hb : ∀ i, IsLocallyBounded 𝓕 P (uncurry fun t ω ↦ S i t ω - S i 0 ω))
     (h₀ : ∀ f : Ω → ℝ, StronglyMeasurable[𝓕 0] f → ∃ a : ℝ, f =ᵐ[P] fun _ ↦ a)
     (hτ₁ : IsStoppingTime 𝓕 τ₁) (hτ₂ : IsStoppingTime 𝓕 τ₂)
     (hτ₁₀ : ∀ ω, 0 < τ₁ ω) (hτ₁₂ : ∀ ω, τ₁ ω < τ₂ ω) (hτ₂T : ∀ ω, τ₂ ω ≤ T)
@@ -189,7 +185,7 @@ theorem logUtility_twoClockPayments {τ₁ τ₂ : Ω → WithTop ℝ≥0}
     simp only [Pi.add_apply, clockAtom, ite_eq_left ((hτ₁₂ ω).le.trans (hτ₂T ω)),
       ite_eq_left (hτ₂T ω)]
     norm_num
-  obtain ⟨hv, hf, _, hs, _, _⟩ := logUtility_of_deterministicClockMass hκ hOne hT hS hb h₀
+  obtain ⟨hv, hf, _, hs, _, _⟩ := logUtility_of_deterministicClockMass hκ hOne hT hS h₀
     hmass (by norm_num) (by norm_num) hx
   exact ⟨hv, hf, hs⟩
 

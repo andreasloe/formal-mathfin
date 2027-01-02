@@ -13,12 +13,12 @@ import MathFinLib.Probability.Martingales.SnellLp
 /-!
 # Financing finite-horizon consumption using local deflators
 
-In a locally bounded market with trivial initial information and a continuous reference deflator,
-the budget against all local martingale deflators is necessary and sufficient to finance an
-increasing stream of withdrawals. No equivalent pricing law for the original market is assumed.
-Local funding first gives nonnegative wealth at stops reaching the horizon. Deflated Fatou
-compactness gives one common majorant. Stopped-market pricing laws extend to deflators, so
-optional decomposition applies to the same majorant at every stop. Stitching the stopped gains
+With trivial initial information and a positive càdlàg reference deflator, the budget against
+all local martingale deflators is necessary and sufficient to finance an increasing stream of
+withdrawals. The market need not have locally bounded gains or an equivalent pricing law.
+Local funding gives nonnegative wealth through stops reaching the horizon. Deflated Fatou
+compactness gives one common majorant. Stopped sigma-martingale laws extend to deflators, so
+optional decomposition applies to that majorant at every stop. Stitching the stopped gains
 gives one trading strategy.
 
 ## Main results
@@ -29,7 +29,7 @@ gives one trading strategy.
 
 * [H. N. Chau, A. Cosso, C. Fontana and O. Mostovyi, *Optimal investment with intermediate
   consumption under no unbounded profit with bounded risk*][ChauCossoFontanaMostovyi2017],
-  Lemma 3.1. Here prices are locally bounded and the reference deflator is continuous.
+  Lemma 3.1. Here the horizon is finite and existence of a deflator is an input.
 
 ## Tags
 
@@ -47,20 +47,18 @@ variable {Ω ι : Type*} [Fintype ι] {m : MeasurableSpace Ω} {𝓕 : Filtratio
   {P : Measure Ω} [IsProbabilityMeasure P] [𝓕.IsComplete P] [𝓕.IsRightContinuous]
   {S : ι → ℝ≥0 → Ω → ℝ} {A Z : ℝ≥0 → Ω → ℝ} {T : ℝ≥0} {x : ℝ}
 
-/-- With trivial initial information, locally bounded gains and a continuous reference deflator,
-a plan is financed exactly when its full clock-weighted cost is at most the capital under every
-local martingale deflator. Payments may jump, including at the stops used in the proof. -/
+/-- With trivial initial information and one local martingale deflator, a plan is financed
+exactly when its full clock-weighted cost is at most the capital under every local martingale
+deflator. The asset prices, reference deflator and payments may jump. -/
 theorem IsClockDeflator.financesConsumption_iff_localDeflators
-    (hZ : IsClockDeflator 𝓕 P S T Z) (hZc : ∀ ω, Continuous (Z · ω)) (hT : 0 < T)
-    (hS : ∀ i, IsIntegrator 𝓕 P (S i))
-    (hb : ∀ i, IsLocallyBounded 𝓕 P (uncurry fun t ω ↦ S i t ω - S i 0 ω))
+    (hZ : IsClockDeflator 𝓕 P S T Z) (hT : 0 < T) (hS : ∀ i, IsIntegrator 𝓕 P (S i))
     (h₀ : ∀ f : Ω → ℝ, StronglyMeasurable[𝓕 0] f → ∃ a : ℝ, f =ᵐ[P] fun _ ↦ a)
     (hA : IsCadlagIncreasing 𝓕 A) (hx : 0 ≤ x) :
     FinancesConsumption 𝓕 P S T x A ↔ ∀ R, IsClockDeflator 𝓕 P S T R →
       ∫⁻ ω, ∫⁻ t, ENNReal.ofReal (R t ω) ∂hA.pathMeasure T ω ∂P ≤ ENNReal.ofReal x := by
   refine ⟨fun h R hR ↦ hR.lintegral_le_of_financesConsumption hA h, fun hbudget ↦ ?_⟩
   obtain ⟨τ, hτ, hτbounds, hτmono, hτreach, hM, hf⟩ :=
-    hZ.exists_localizing_financesConsumption hZc hT hS hb h₀ hA hx hbudget
+    hZ.exists_localizing_financesConsumption hT hS h₀ hA hx hbudget
   choose H G hG hGA using hf
   let X (n : ℕ) (t : ℝ≥0) (ω : Ω) := x + G n t ω
   have hXnonneg (n : ℕ) : ∀ᵐ ω ∂P, ∀ t ≤ T, 0 ≤ X n t ω :=
@@ -96,17 +94,13 @@ theorem IsClockDeflator.financesConsumption_iff_localDeflators
       filter_upwards [hR'.pos, hXnonneg n] with ω hr hg u _
       exact mul_nonneg (hr _).le (hg _ (min_le_right u T))
     · rw [integral_congr_ae hinit, integral_const, probReal_univ, one_smul]
-  have hZinv : ∀ᵐ ω ∂P, IsCadlag (fun t ↦ (Z (min t T) ω)⁻¹) := by
-    filter_upwards [hZ.pos] with ω hw
-    have h : Continuous (fun t ↦ (Z (min t T) ω)⁻¹) :=
-      ((hZc ω).comp (continuous_id.min continuous_const)).inv₀ fun t ↦ (hw (min t T)).ne'
-    exact h.isCadlag
+  have hZinv := hZ.ae_isCadlag_reciprocal_frozen_of_localizers
+    (fun n ω ↦ (hτbounds n ω).2) hτreach hM
   obtain ⟨V, hVa, hVc, hVpos, hVA, hVD⟩ := exists_cadlag_deflated_fatou_majorant
     (𝒵 := D) (Z₀ := Z) (A := A) (X := X) hZ
     (fun _ hR ↦ hR.adapted) (fun _ hR ↦ .of_forall fun ω ↦ (hR.cadlag ω).isRightContinuous)
-    (fun _ hR ↦ hR.pos.mono fun _ hω t _ ↦ hω t) hZinv hXnonneg (fun n ↦ by
-      filter_upwards [hZ.one, hX₀ n] with ω h1 h2
-      simp only [h1, h2, one_mul]) hXD (.of_forall hA.rightContinuous) hXA
+    (fun _ hR ↦ hR.pos.mono fun _ hω t _ ↦ hω t) hZinv hXnonneg
+    hXD (.of_forall hA.rightContinuous) hXA
   have hV₀ : V 0 ≤ᵐ[P] fun _ ↦ x := by
     obtain ⟨v, hv⟩ := h₀ (V 0) (hVa 0)
     have h : (fun ω ↦ Z 0 ω * V 0 ω) =ᵐ[P] fun _ ↦ v := by
@@ -124,11 +118,12 @@ theorem IsClockDeflator.financesConsumption_iff_localDeflators
     have hSa (i : ι) : IsIntegrator 𝓕 P (Sₙ i) := (hS i).stoppedProcess (hτ n)
     have hVₙa := stronglyAdapted_stoppedProcess hVa hVr (hτ n)
     have hVₙr (ω : Ω) := ((hVc ω).stoppedProcess (τ n)).isRightContinuous
-    have hne := hZ.exists_separatingLaw_stoppedProcess hS (hτ n) (fun ω ↦ (hτbounds n ω).2) (hM n)
-    have hQV (Q) (hQ : Q ∈ Payoff.separatingLaws P (admissibleGains 𝓕 P Sₙ T)) :
+    have hne := hZ.exists_sigmaMartingaleLaw_stoppedProcess hS (hτ n)
+      (fun ω ↦ (hτbounds n ω).2) (hM n)
+    have hQV (Q) (hQ : Q ∈ sigmaMartingaleLaws 𝓕 P fun i t ↦ Sₙ i (min t T)) :
         Supermartingale Vₙ 𝓕 Q := by
       have := hQ.1.isProb
-      obtain ⟨M, R, hQd, hR, he⟩ := hZ.exists_splice_for_separatingLaw hS hb (hτ n)
+      obtain ⟨M, R, hQd, hR, he⟩ := hZ.exists_splice_for_sigmaMartingaleLaw (hτ n)
         (fun ω ↦ (hτbounds n ω).1) (fun ω ↦ (hτbounds n ω).2) h₀ hQ
       let F (t : ℝ≥0) (ω : Ω) := R (min t T) ω * V (min t T) ω
       have hFr (ω : Ω) : IsRightContinuous (F · ω) :=
@@ -155,7 +150,7 @@ theorem IsClockDeflator.financesConsumption_iff_localDeflators
         ← setIntegral_congr_ae (𝓕.le s E hE) ((hEQ s).mono fun _ hw _ ↦ hw)]
       exact hF.setIntegral_le hst hE
     obtain ⟨_, K, Y, C, hY, hC, hYV⟩ :=
-      (forall_supermartingale_separatingLaws_iff_exists_optionalDecomposition hSa hne hVₙa
+      (forall_supermartingale_sigmaMartingaleLaws_iff_exists_optionalDecomposition hSa hne hVₙa
         hVₙr (b := 0) (fun t _ ↦ .of_forall fun ω ↦ hVpos ω _)).1 (by
           intro Q hQ
           have he : (fun t ↦ Vₙ (min t T)) = Vₙ := by

@@ -521,3 +521,24 @@ therefore leave `docs/values-review.md` untouched until that procedural step is 
 
 German report: APT_REPORT_DE.md. English submission draft: PR_DRAFT.md.
 No PR or upstream issue was opened.
+
+## 26. Upstream integration resumed (2027-01-02)
+
+- Preserved the original feature tip `ba10573b523232af0008239a764e4ebbbd9af0cb` in
+  the local checkpoint `apt-pre-integration-checkpoint`. Merged the fetched `upstream/main`
+  snapshot `d3e38c603` without rewriting feature history. All eight conflicts resolved:
+  README counts, regenerated exhaustive audit and four formalization manifests; the prior
+  six exported feature nodes are combined provisionally with the upstream blueprint, then
+  rendered. The Blueprint export is **not** fresh: it must be replaced with output of
+  `lake exe blueprint_export MathFinLib.Blueprint` for the integrated source.
+- Reconciled the verification ledger from the upstream receipts and six genuine feature-only
+  rows. Exact `ledger adopt HEAD upstream/main` recovered nine additional valid receipts;
+  `ledger status --strict`: 1691 fresh, 57 stale, 0 missing (1748 entries). No receipts
+  fabricated or rehashed. `formalization_yaml --check` and `axiom_audit_gen --check` pass.
+- The staged change versus upstream is confined to the APT contribution and its metadata;
+  none of the unrelated upstream modifications were replaced. README scope now explicitly
+  separates the nonzero and positive riskless gross return assumptions.
+- Full verification and final blueprint export are still pending. The local GitHub CLI
+  has no authenticated account; use the authorized GitHub connection or a user-authorized
+  CI dispatch. No PR or upstream issue opened; the prior review draft needs maintainer
+  adjudication and linked backlog.

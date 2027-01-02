@@ -7,9 +7,8 @@ module
 
 public import MathFinLib.Probability.Brownian.GeometricBrownianMotion
 public import MathFinLib.Models.BlackScholes.American.Stopping.UsualFiltration.UsualBrownianValue
+public import MathFinLib.Models.BlackScholes.Market
 public import MathFinLib.Pricing.AmericanPrice
-public import MathFinLib.Probability.Brownian.BrownianMartingale
-public import MathFinLib.Probability.Martingales.MartingaleFrozen
 
 /-!
 # The no-arbitrage market for the canonical American dividend put
@@ -92,20 +91,10 @@ theorem brownianUsualAmericanPut_market (K r q σ S : ℝ) (T : ℝ≥0) :
   let M := brownianUsualTotalReturnMarket S r σ
   change M.IsPricingMeasure T M.P ∧ _
   constructor
-  · apply Market.IsPricingMeasure.of_isEquivProbMeasure
-        (show IsEquivProbMeasure Wiener Wiener from ⟨inferInstance, .rfl, .rfl⟩)
-    intro i
-    have h := martingale_min_of_martingale
-      ((brownian_usual_filtered.waldExponential_isMartingale σ).smul S) T
-    apply h.congr
-      (fun t ↦ (M.stronglyAdapted_deflated i (min t T)).mono (M.𝓕.mono (min_le_left t T)))
-    intro t
-    filter_upwards with ω
-    simp only [Pi.smul_apply, smul_eq_mul, Market.deflated, M, brownianUsualTotalReturnMarket,
-      gbmValue]
-    rw [mul_div_assoc S, ← Real.exp_sub]
-    congr 2
-    ring
+  · exact BlackScholes.isPricingMeasure_of_isFilteredPreBrownian
+      (show IsEquivProbMeasure Wiener Wiener from ⟨inferInstance, .rfl, .rfl⟩)
+      brownian_usual_filtered (isMoneyMarket_brownianUsualTotalReturnMarket S r σ)
+      fun t _ ↦ .of_forall fun ω ↦ (BlackScholes.pathAssets_eq_gbmValue ..).symm
   · change M.americanPrice M.P (dividendPutExercisePayoff K q) T = _
     rw [Market.americanPrice_eq_stoppingValue, brownianUsualAmericanPut, americanPutValue]
     apply stoppingValue_congr

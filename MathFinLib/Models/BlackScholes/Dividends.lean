@@ -32,7 +32,7 @@ The **Garman–Kohlhagen** FX call is the same theorem read with `r = r_d` (dome
 * `bsDivCallPrice`, `bsDivPutPrice`: the canonical values at dividend yield `q`.
 * `bsDivCallFormula`, `bsDivPutFormula`: the corresponding analytic expressions.
 * `bsDivOptionFormula`: the call or put expression, selected by a `Bool`.
-* `quantoForward`: the quanto-adjusted forward `S_0 · exp((r_dom − ρ σ_S σ_FX) T)`.
+* `quantoForward`: the quanto-adjusted forward `S_0 · exp((r_f − ρ σ_S σ_FX) T)`.
 
 ## Main results
 
@@ -173,18 +173,18 @@ theorem bs_dividends_call_eq_bsDivCallPrice {Ω : Type*} {mΩ : MeasurableSpace 
 
 A **quanto** is a derivative paying a function of a foreign asset in domestic
 currency. Under the domestic risk-neutral measure, the foreign asset acquires
-a *quanto-adjusted drift* `μ^{quanto} = r_dom − ρ · σ_S · σ_FX`. The forward
-becomes
+a *quanto-adjusted drift* `μ^{quanto} = r_f − ρ · σ_S · σ_FX`, with `r_f` the foreign interest rate
+(the domestic one in a model with one rate). The forward becomes
 
-  `F^{quanto} = S₀ · exp((r_dom − ρ σ_S σ_FX) · T)`,
+  `F^{quanto} = S₀ · exp((r_f − ρ σ_S σ_FX) · T)`,
 
-vs the unadjusted domestic forward `F^{dom} = S₀ · exp(r_dom T)`. The
+and the forward in foreign currency is `S₀ · exp(r_f T)`. The
 correction factor is `exp(−ρ σ_S σ_FX T)`, the log-covariance term in the
 joint MGF. -/
 
 /-- **Quanto-adjusted forward**: foreign asset's forward under the domestic
-risk-neutral measure with quanto drift adjustment `−ρ σ_S σ_FX`. -/
-noncomputable def quantoForward (S_0 r_dom ρ σ_S σ_FX T : ℝ) : ℝ :=
-  S_0 * Real.exp ((r_dom - ρ * σ_S * σ_FX) * T)
+risk-neutral measure, with the foreign rate `r_f` and the drift adjustment `−ρ σ_S σ_FX`. -/
+noncomputable def quantoForward (S_0 r_f ρ σ_S σ_FX T : ℝ) : ℝ :=
+  S_0 * Real.exp ((r_f - ρ * σ_S * σ_FX) * T)
 
 end MathFinLib

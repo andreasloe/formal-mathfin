@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 axknxla. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: axknxla
+Authors: axknxla, Raphael Coelho
 -/
 module
 
@@ -65,7 +65,9 @@ which is not proved here.
 * `isGreatest_exponentialSellerPrice`, `isGreatest_exponentialSellerPrice_klDiv`: the dual formula
   for the indifference price.
 * `integral_le_exponentialSellerPrice_le_entropicRisk`, `exponentialSellerPrice_le_of_le`: bounds
-  and monotonicity.
+  and monotonicity in the risk aversion.
+* `exponentialSellerPrice_mono_of_ae_le`, `convexOn_exponentialSellerPrice_of_integrable_exp`: the
+  price is monotone and convex in the claim.
 * `tendsto_exponentialSellerPrice_zero`, `tendsto_exponentialSellerPrice_atTop_of_isLUB`: small and
   large risk aversion.
 * `exists_isLeast_superhedge_tendsto_exponentialSellerPrice_atTop`: for continuous prices the limit
@@ -628,6 +630,70 @@ theorem exponentialSellerPrice_eq_of_forall_integral_eq (hγ : 0 < γ) (hβ : γ
   simp only [hx Q hQ, sub_le_self_iff]
   exact mul_nonneg (inv_nonneg.2 hγ.le)
     (sub_nonneg.2 (ENNReal.toReal_mono hQ.2.1 (hQ₀.klDiv_le Q hQ)))
+
+omit hQ₀ in
+/-- **The seller's price is monotone in the claim**: for claims with the exponential moments of
+`isGreatest_exponentialSellerPrice`, `H₁ ≤ H₂` almost surely gives a price of `H₁` at most that of
+`H₂`. -/
+theorem exponentialSellerPrice_mono_of_ae_le (hγ : 0 < γ) (hβ : γ < β) (hδ : 0 < δ)
+    {H₁ H₂ : Ω → ℝ} (h₁β : Integrable (fun ω ↦ Real.exp (β * H₁ ω)) P)
+    (h₁δ : Integrable (fun ω ↦ Real.exp (-δ * H₁ ω)) P)
+    (h₂β : Integrable (fun ω ↦ Real.exp (β * H₂ ω)) P)
+    (h₂δ : Integrable (fun ω ↦ Real.exp (-δ * H₂ ω)) P) (h : H₁ ≤ᵐ[P] H₂) :
+    exponentialSellerPrice P (entropyMartingaleGainsSubmodule hS T) H₁ γ
+      ≤ exponentialSellerPrice P (entropyMartingaleGainsSubmodule hS T) H₂ γ := by
+  obtain ⟨Q₀, hQ₀, -⟩ := existsUnique_isMinEntropy_finiteEntropyMartingaleLaws hS hb hne
+  obtain ⟨Q, hQ, h1⟩ := (isGreatest_exponentialSellerPrice hS hb hne hQ₀ hγ hβ hδ h₁β h₁δ).1
+  rw [← h1]
+  refine le_trans (sub_le_sub_right ?_ _)
+    ((isGreatest_exponentialSellerPrice hS hb hne hQ₀ hγ hβ hδ h₂β h₂δ).2 ⟨Q, hQ, rfl⟩)
+  exact integral_mono_ae
+    (integrable_of_mem_finiteEntropyMartingaleLaws hγ hβ hδ h₁β h₁δ hQ)
+    (integrable_of_mem_finiteEntropyMartingaleLaws hγ hβ hδ h₂β h₂δ hQ)
+    ((klDiv_ne_top_iff.1 hQ.2.1).1.ae_le h)
+
+omit hQ₀ in
+/-- **The seller's price is convex in the claim**, on the claims `H` for which `exp (β H)` and
+`exp (-δ H)` are integrable, with `0 < γ < β` and `0 < δ`. -/
+theorem convexOn_exponentialSellerPrice_of_integrable_exp (hγ : 0 < γ) (hβ : γ < β) (hδ : 0 < δ) :
+    ConvexOn ℝ {H : Ω → ℝ | Integrable (fun ω ↦ Real.exp (β * H ω)) P ∧
+        Integrable (fun ω ↦ Real.exp (-δ * H ω)) P}
+      fun H ↦ exponentialSellerPrice P (entropyMartingaleGainsSubmodule hS T) H γ := by
+  have hexp {c : ℝ} (hc : c ≠ 0) : Convex ℝ {H : Ω → ℝ | Integrable (fun ω ↦ Real.exp (c * H ω)) P}
+      := by
+    intro H₁ h₁ H₂ h₂ a b ha hb' hab
+    have hm : AEStronglyMeasurable (a • H₁ + b • H₂) P :=
+      ((aestronglyMeasurable_of_exp_mul hc h₁).const_smul a).add
+        ((aestronglyMeasurable_of_exp_mul hc h₂).const_smul b)
+    refine ((h₁.const_mul a).add (h₂.const_mul b)).mono'
+      (Real.continuous_exp.comp_aestronglyMeasurable (hm.const_mul c))
+      (ae_of_all _ fun ω ↦ ?_)
+    rw [Real.norm_of_nonneg (Real.exp_pos _).le]
+    refine (le_of_eq (congrArg Real.exp ?_)).trans
+      (convexOn_exp.2 (Set.mem_univ (c * H₁ ω)) (Set.mem_univ (c * H₂ ω)) ha hb' hab)
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    ring
+  have hs := (hexp (hγ.trans hβ).ne').inter (hexp (neg_ne_zero.2 hδ.ne'))
+  refine ⟨hs, fun H₁ h₁ H₂ h₂ a b ha hb' hab ↦ ?_⟩
+  obtain ⟨Q₀, hQ₀, -⟩ := existsUnique_isMinEntropy_finiteEntropyMartingaleLaws hS hb hne
+  have hG := fun {H : Ω → ℝ} (h : Integrable (fun ω ↦ Real.exp (β * H ω)) P ∧
+      Integrable (fun ω ↦ Real.exp (-δ * H ω)) P) ↦
+    isGreatest_exponentialSellerPrice hS hb hne hQ₀ hγ hβ hδ h.1 h.2
+  have h := hs h₁ h₂ ha hb' hab
+  obtain ⟨Q, hQ, he⟩ := (hG h).1
+  have hi₁ := integrable_of_mem_finiteEntropyMartingaleLaws hγ hβ hδ h₁.1 h₁.2 hQ
+  have hi₂ := integrable_of_mem_finiteEntropyMartingaleLaws hγ hβ hδ h₂.1 h₂.2 hQ
+  have hint : ∫ ω, (a • H₁ + b • H₂) ω ∂Q = a * ∫ ω, H₁ ω ∂Q + b * ∫ ω, H₂ ω ∂Q := by
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    rw [integral_add (hi₁.const_mul a) (hi₂.const_mul b), integral_const_mul, integral_const_mul]
+  dsimp only
+  rw [← he, smul_eq_mul, smul_eq_mul]
+  refine le_trans (le_of_eq ?_) (add_le_add
+    (mul_le_mul_of_nonneg_left ((hG h₁).2 ⟨Q, hQ, rfl⟩) ha)
+    (mul_le_mul_of_nonneg_left ((hG h₂).2 ⟨Q, hQ, rfl⟩) hb'))
+  dsimp only
+  rw [hint]
+  linear_combination (γ⁻¹ * ((klDiv Q P).toReal - (klDiv Q₀ P).toReal)) * hab
 
 /-- **Bounds for the seller's price.** Let `0 < γ < β` and `0 < δ`, and let `exp (β H)` and
 `exp (-δ H)` be integrable. The price is at least the mean of the claim under the local

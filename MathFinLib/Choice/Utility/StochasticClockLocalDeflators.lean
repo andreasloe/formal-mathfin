@@ -11,15 +11,17 @@ public import MathFinLib.Pricing.FTAP.Continuous.ClockBudgetLocalDeflators
 /-!
 # Optional consumption rates financed against local deflators
 
-A continuous reference deflator stays strictly positive on the finite clock horizon almost surely.
-Thus a finite deflated budget also makes cumulative consumption finite on almost every path,
-without a separating law. The cumulative withdrawal theorem then finances the associated rate.
+The reference deflator stays away from zero on the finite clock horizon almost surely, even
+when it jumps. Thus a finite deflated budget makes cumulative consumption finite on almost
+every path. The cumulative withdrawal theorem finances the associated rate without assuming a
+separating law.
 Dividing the rate by positive initial capital identifies the actual feasible set with the
 canonical polar of optional local martingale deflators.
 
 ## Main results
 
-* `IsCadlagIncreasing.financesRate_iff_localDeflators`: exact optional rate budget.
+* `IsCadlagIncreasing.financesRate_iff_localDeflators`: exact optional rate budget,
+  when `𝓕 0` is trivial and a local martingale deflator exists.
 * `IsCadlagIncreasing.financesRate_mul_iff_mem_polar_clockDeflatorRates`: the scaled rate is
   financed if and only if its normalized rate lies in the deflator polar.
 * `IsCadlagIncreasing.isUtilityDualPair_of_bounded_clock`: the polar pair when the clock mass
@@ -48,50 +50,71 @@ variable {Ω ι : Type*} [Fintype ι] {m : MeasurableSpace Ω} {𝓕 : Filtratio
   {S : ι → ℝ≥0 → Ω → ℝ} {κ Z : ℝ≥0 → Ω → ℝ} {T : ℝ≥0} {x : ℝ}
   {c : ℝ≥0 × Ω → ℝ} (hκ : IsCadlagIncreasing 𝓕 κ)
 
-/-- The deflator budget is sufficient for actual trading to finance an optional rate in a
-locally bounded market with a continuous reference deflator. No separate rate integrability
-hypothesis is imposed: the deflated budget implies pathwise finiteness up to the horizon. -/
+omit [IsProbabilityMeasure P] [𝓕.IsComplete P] [𝓕.IsRightContinuous] in
+private theorem measurable_deflated_rate (hc : IsOptionalProcess 𝓕 (curry c))
+    (hZ : IsClockDeflator 𝓕 P S T Z) :
+    Measurable[optionalSigmaAlgebra 𝓕]
+      fun z ↦ ENNReal.ofReal (c z) * ENNReal.ofReal (Z z.1 z.2) := by
+  let : MeasurableSpace (ℝ≥0 × Ω) := optionalSigmaAlgebra 𝓕
+  have hcm : Measurable c := hc
+  have hZm : Measurable (uncurry Z) :=
+    isOptionalProcess_of_isCadlag (fun t ↦ (hZ.adapted t).measurable) hZ.cadlag
+  exact hcm.ennreal_ofReal.mul hZm.ennreal_ofReal
+
+omit [𝓕.IsRightContinuous] in
+/-- Finiteness of the deflated clock cost under one positive deflator makes the cumulative
+rate finite along almost every path up to `T`. This needs no existence of a financing trade. -/
+theorem ae_lintegral_rate_lt_top_of_deflatorBudget
+    (hc : IsOptionalProcess 𝓕 (curry c)) (hZ : IsClockDeflator 𝓕 P S T Z)
+    (hT : 0 < T)
+    (h₀ : ∀ f : Ω → ℝ, StronglyMeasurable[𝓕 0] f → ∃ a : ℝ, f =ᵐ[P] fun _ ↦ a)
+    (hweighted : @lintegral _ (optionalSigmaAlgebra 𝓕) (hκ.optionalClockMeasure T P)
+      (fun z ↦ ENNReal.ofReal (c z) * ENNReal.ofReal (Z z.1 z.2)) < ∞) :
+    ∀ᵐ ω ∂P, (∫⁻ t, ENNReal.ofReal (c (t, ω)) ∂hκ.pathMeasure T ω) < ∞ := by
+  have hcm : Measurable[optionalSigmaAlgebra 𝓕] c := hc
+  have hcm' := hcm.mono (optionalSigmaAlgebra_le_product 𝓕) le_rfl
+  have hcω (ω : Ω) : Measurable fun t ↦ ENNReal.ofReal (c (t, ω)) :=
+    (hcm'.comp measurable_prodMk_right).ennreal_ofReal
+  have hm := measurable_deflated_rate hc hZ
+  rw [hκ.lintegral_optionalClockMeasure hm] at hweighted
+  have hfinite : ∀ᵐ ω ∂P, (∫⁻ t, ENNReal.ofReal (c (t, ω)) * ENNReal.ofReal (Z t ω)
+      ∂hκ.pathMeasure T ω) < ∞ :=
+    ae_lt_top (hκ.measurable_lintegral_pathMeasure T
+      (hm.mono (optionalSigmaAlgebra_le_product 𝓕) le_rfl))
+      hweighted.ne
+  obtain ⟨τ, _, hτ, _, hreach, hM⟩ :=
+    hZ.localMartingale.exists_positive_stops_reaching_horizon hZ.adapted hZ.cadlag hT h₀
+  have hlow := hZ.ae_exists_pos_le_frozen_of_localizers (fun n ω ↦ (hτ n ω).2) hreach hM
+  filter_upwards [hfinite, hlow] with ω hω hzω
+  obtain ⟨d, hd, hd₀⟩ := hzω
+  have hscale : ENNReal.ofReal d *
+      (∫⁻ t, ENNReal.ofReal (c (t, ω)) ∂hκ.pathMeasure T ω) ≤
+      ∫⁻ t, ENNReal.ofReal (c (t, ω)) * ENNReal.ofReal (Z t ω) ∂hκ.pathMeasure T ω := by
+    rw [← lintegral_const_mul _ (hcω ω)]
+    refine lintegral_mono_ae ((hκ.ae_mem_Ioc_pathMeasure T ω).mono fun t ht ↦ ?_)
+    rw [mul_comm (ENNReal.ofReal d)]
+    gcongr
+    simpa only [min_eq_left ht.2] using hd₀ t
+  by_contra! htop
+  rw [top_le_iff.mp htop, ENNReal.mul_top (ENNReal.ofReal_pos.mpr hd).ne'] at hscale
+  exact hω.not_ge hscale
+
+/-- The local-deflator budget is sufficient for actual trading to finance an optional rate on
+a finite horizon. Neither local boundedness of gains nor continuity of the reference deflator
+is needed. The deflated budget also implies pathwise finiteness of the rate integral. -/
 theorem financesRate_iff_localDeflators (hc : IsOptionalProcess 𝓕 (curry c))
-    (hZ : IsClockDeflator 𝓕 P S T Z) (hZc : ∀ ω, Continuous (Z · ω)) (hT : 0 < T)
-    (hS : ∀ i, IsIntegrator 𝓕 P (S i))
-    (hb : ∀ i, IsLocallyBounded 𝓕 P (uncurry fun t ω ↦ S i t ω - S i 0 ω))
+    (hZ : IsClockDeflator 𝓕 P S T Z) (hT : 0 < T) (hS : ∀ i, IsIntegrator 𝓕 P (S i))
     (h₀ : ∀ f : Ω → ℝ, StronglyMeasurable[𝓕 0] f → ∃ a : ℝ, f =ᵐ[P] fun _ ↦ a) (hx : 0 ≤ x) :
     hκ.FinancesRate P S T x c ↔ ∀ R, IsClockDeflator 𝓕 P S T R →
       @lintegral _ (optionalSigmaAlgebra 𝓕) (hκ.optionalClockMeasure T P)
         (fun z ↦ ENNReal.ofReal (c z) * ENNReal.ofReal (R z.1 z.2)) ≤ ENNReal.ofReal x := by
   refine ⟨fun h R hR ↦ h.deflator_budget hκ hc hR, fun hbudget ↦ ?_⟩
-  let : MeasurableSpace (ℝ≥0 × Ω) := optionalSigmaAlgebra 𝓕
-  have hcm : Measurable c := hc
-  have hcm' := hcm.mono (optionalSigmaAlgebra_le_product 𝓕) le_rfl
+  have hcm : Measurable[optionalSigmaAlgebra 𝓕] c := hc
   have hcω (ω : Ω) : Measurable fun t ↦ ENNReal.ofReal (c (t, ω)) :=
-    (hcm'.comp measurable_prodMk_right).ennreal_ofReal
-  have hm (R : ℝ≥0 → Ω → ℝ) (hR : IsClockDeflator 𝓕 P S T R) :
-      Measurable fun z ↦ ENNReal.ofReal (c z) * ENNReal.ofReal (R z.1 z.2) :=
-    hcm.ennreal_ofReal.mul
-      ((show Measurable (uncurry R) from
-        isOptionalProcess_of_isCadlag (fun t ↦ (hR.adapted t).measurable) hR.cadlag).ennreal_ofReal)
-  have hweighted := hbudget Z hZ
-  rw [hκ.lintegral_optionalClockMeasure (hm Z hZ)] at hweighted
-  have hfinite : ∀ᵐ ω ∂P, (∫⁻ t, ENNReal.ofReal (c (t, ω)) * ENNReal.ofReal (Z t ω)
-      ∂hκ.pathMeasure T ω) < ∞ :=
-    ae_lt_top (hκ.measurable_lintegral_pathMeasure T
-      ((hm Z hZ).mono (optionalSigmaAlgebra_le_product 𝓕) le_rfl))
-      (hweighted.trans_lt ENNReal.ofReal_lt_top).ne
-  have hunweighted : ∀ᵐ ω ∂P, (∫⁻ t, ENNReal.ofReal (c (t, ω)) ∂hκ.pathMeasure T ω) < ∞ := by
-    filter_upwards [hfinite, hZ.pos] with ω hω hzω
-    obtain ⟨s, _, hs⟩ := isCompact_Icc.exists_isMinOn
-      (nonempty_Icc.2 (zero_le : (0 : ℝ≥0) ≤ T)) (hZc ω).continuousOn
-    have hscale : ENNReal.ofReal (Z s ω) *
-        (∫⁻ t, ENNReal.ofReal (c (t, ω)) ∂hκ.pathMeasure T ω) ≤
-        ∫⁻ t, ENNReal.ofReal (c (t, ω)) * ENNReal.ofReal (Z t ω) ∂hκ.pathMeasure T ω := by
-      rw [← lintegral_const_mul _ (hcω ω)]
-      refine lintegral_mono_ae ((hκ.ae_mem_Ioc_pathMeasure T ω).mono fun t ht ↦ ?_)
-      rw [mul_comm (ENNReal.ofReal (Z s ω))]
-      gcongr
-      exact hs ⟨zero_le, ht.2⟩
-    by_contra! htop
-    rw [top_le_iff.mp htop, ENNReal.mul_top (ENNReal.ofReal_pos.mpr (hzω s)).ne'] at hscale
-    exact hω.not_ge hscale
+    ((hcm.mono (optionalSigmaAlgebra_le_product 𝓕) le_rfl).comp
+      measurable_prodMk_right).ennreal_ofReal
+  have hunweighted := hκ.ae_lintegral_rate_lt_top_of_deflatorBudget hc hZ hT h₀
+    ((hbudget Z hZ).trans_lt ENNReal.ofReal_lt_top)
   let B : ℝ≥0 → Ω → ℝ := fun t ↦ κ (min t T)
   have hB : IsCadlagIncreasing 𝓕 B := hκ.min_const T fun t ↦
     (hκ.adapted _).mono (𝓕.mono (min_le_left t T))
@@ -108,10 +131,10 @@ theorem financesRate_iff_localDeflators (hc : IsOptionalProcess 𝓕 (curry c))
       (hκ.pathMeasure t ω).withDensity fun s ↦ ENNReal.ofReal (c (s, ω)) := by
     filter_upwards [hD] with ω hω t ht
     simpa only [hpath t ω, min_eq_left ht] using hω t
-  refine ⟨A, hA, hD', (hZ.financesConsumption_iff_localDeflators hZc hT hS hb h₀ hA hx).2 ?_⟩
+  refine ⟨A, hA, hD', (hZ.financesConsumption_iff_localDeflators hT hS h₀ hA hx).2 ?_⟩
   intro R hR
   have h := hbudget R hR
-  rw [hκ.lintegral_optionalClockMeasure (hm R hR)] at h
+  rw [hκ.lintegral_optionalClockMeasure (measurable_deflated_rate hc hR)] at h
   refine (lintegral_congr_ae ?_).trans_le h
   filter_upwards [hD'] with ω hω
   have hRm : Measurable (R · ω) := (hR.cadlag ω).isRightContinuous.measurable
@@ -122,9 +145,7 @@ theorem financesRate_iff_localDeflators (hc : IsOptionalProcess 𝓕 (curry c))
 normalized nonnegative rate `c` lies in the polar of the local deflators. -/
 theorem financesRate_mul_iff_mem_polar_clockDeflatorRates
     (hc : IsOptionalProcess 𝓕 (curry c)) (hc₀ : ∀ z, 0 ≤ c z)
-    (hZ : IsClockDeflator 𝓕 P S T Z) (hZc : ∀ ω, Continuous (Z · ω)) (hT : 0 < T)
-    (hS : ∀ i, IsIntegrator 𝓕 P (S i))
-    (hb : ∀ i, IsLocallyBounded 𝓕 P (uncurry fun t ω ↦ S i t ω - S i 0 ω))
+    (hZ : IsClockDeflator 𝓕 P S T Z) (hT : 0 < T) (hS : ∀ i, IsIntegrator 𝓕 P (S i))
     (h₀ : ∀ f : Ω → ℝ, StronglyMeasurable[𝓕 0] f → ∃ a : ℝ, f =ᵐ[P] fun _ ↦ a) (hx : 0 < x) :
     hκ.FinancesRate P S T x (fun z ↦ x * c z) ↔
       c ∈ @polarL0 _ (optionalSigmaAlgebra 𝓕) (hκ.optionalClockMeasure T P)
@@ -146,7 +167,7 @@ theorem financesRate_mul_iff_mem_polar_clockDeflatorRates
     nth_rw 2 [← mul_one (ENNReal.ofReal x)]
     exact ENNReal.mul_le_mul_iff_right (ENNReal.ofReal_pos.mpr hx).ne' ENNReal.ofReal_ne_top
   have hcx : IsOptionalProcess 𝓕 (curry fun z ↦ x * c z) := hcm.const_mul x
-  rw [hκ.financesRate_iff_localDeflators hcx hZ hZc hT hS hb h₀ hx.le]
+  rw [hκ.financesRate_iff_localDeflators hcx hZ hT hS h₀ hx.le]
   refine ⟨fun h ↦ ⟨⟨hcm.aemeasurable, .of_forall hc₀⟩, ?_⟩, fun h R hR ↦ ?_⟩
   · rintro _ ⟨R, hR, rfl⟩
     exact (hBudget R hR).1 (h R hR)

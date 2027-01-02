@@ -90,6 +90,7 @@ asset_dynamics = [
   "MathFinLib.bsLogPrice",
   "MathFinLib.poissonLogPrice",
   "MathFinLib.gbmValue",
+  "MathFinLib.DCF.ContinuousTCF.gbmValue",
   "MathFinLib.jumpDiffusionPrice",
   "MathFinLib.storageSpotPrice",
   "MathFinLib.rollPriceChange",
@@ -97,6 +98,7 @@ asset_dynamics = [
   "MathFinLib.MarketCompletenessInPrice.pricePathCondExp",
   "MathFinLib.PricePathDrift.pricePathDrift",
   "MathFinLib.vectorPrice",
+  "MathFinLib.GJRGarch.price", "MathFinLib.GJRGarch.discountedPrice",
 ]
 # Observed or strategic quotes, pool exchange rates and input vectors.
 quotes = [
@@ -134,8 +136,9 @@ loading = [
   "MathFinLib.stdDevPremium",
   "MathFinLib.variancePremium",
 ]
-# A quantile and a large-strike asymptotic coefficient.
+# A quantile, a large-strike asymptotic coefficient and an affine predictor of a mean claim.
 statistics = [
+  "MathFinLib.credibilityPremium",
   "MathFinLib.valueAtRisk",
   "MathFinLib.lambdaValueAtRisk",
   "MathFinLib.piterbargValue",
@@ -145,11 +148,12 @@ game_values = [
   "MathFinLib.dynkinValue",
   "MathFinLib.dynkinValueAux",
 ]
-# Conditional values of a stopping problem over a family of laws, from which its Snell envelope is built.
+# Conditional values of stopping problems for given rewards and laws, before market valuation.
 conditional_values = [
   "MathFinLib.ConditionalLaws.condValue",
   "MathFinLib.ConditionalLaws.realValue",
   "MathFinLib.ConditionalLaws.rightValue",
+  "MathFinLib.refractionValue",
 ]
 # Comparison functions, transforms and numerical recursions, without a claim of exact valuation.
 exercise_analysis = [
@@ -183,9 +187,10 @@ process_values = [
 transition_means = [
   "MathFinLib.feynmanKacValue",
 ]
-# The market price of risk of stocks: the exposure of least norm that explains their drift.
+# Market prices of risk: the exposure of least norm that explains the drift of stocks, and the
+# exposures of the two drivers of the two-currency market.
 risk_exposures = [
-  "MathFinLib.riskPrice",
+  "MathFinLib.riskPrice", "MathFinLib.QuantoParameters.priceOfRisk",
 ]
 # Early exercise premium above the unclipped payoff.
 difference = [
@@ -197,10 +202,14 @@ sensitivities = [
   "MathFinLib.fxPremiumIncludedDelta",
 ]
 
+# Fixed terms specified in the contract, not prices computed by valuation.
+contract_terms = [
+  "MathFinLib.Contracts.MinimumOfftake.unitPrice",
+]
 # Premium cash flows and their accrued balance before valuation.
 premium_flows = [
   "MathFinLib.Contracts.cdsPremiumAccount", "MathFinLib.Contracts.cdsPremiumLeg",
-  "MathFinLib.Contracts.cdsPremiumLegAccrual",
+  "MathFinLib.Contracts.cdsPremiumLegAccrual", "MathFinLib.Contracts.creditPremiumAmount",
 ]
 # Coefficients in the DCF sum and the market maker's quadratic objective.
 coefficients = [

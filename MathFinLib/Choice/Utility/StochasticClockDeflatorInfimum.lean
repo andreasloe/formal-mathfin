@@ -7,6 +7,7 @@ module
 
 public import MathFinLib.Choice.Utility.RandomUtilityValueGeometry
 public import MathFinLib.Choice.Utility.StochasticClockRandomBounds
+public import MathFinLib.Choice.Utility.StochasticClockRateAllDates
 public import MathFinLib.Pricing.FTAP.Continuous.ClockDeflatorMixture
 
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
@@ -26,9 +27,10 @@ of the infimum over the bipolar.
 ## Main results
 
 * `IsUtilityDualPair.randomDualUtilityValue_eq_of_countableMixtures`: a bipolar and its
-  generator set give the same random dual value if the generators admit countable mixtures.
-* `IsCadlagIncreasing.randomDualUtilityValue_clockDeflatorRates`: the corresponding equality
-  for local martingale deflators on an optional clock measure.
+  generator set give the same random dual value if the generators are a.e. positive and admit
+  countable mixtures, the primal values are above `-∞` and the bipolar dual values are finite.
+* `IsCadlagIncreasing.randomDualUtilityValue_clockDeflatorRates`: the finite-horizon equality.
+* `IsCadlagIncreasing.hasCountableUtilityMixtures_clockDeflatorRatesAllDates`: whole-clock mixtures.
 
 ## References
 
@@ -48,7 +50,7 @@ random dual utility, stochastic clock, local martingale deflator, bipolar, MSC 9
 namespace MathFinLib
 
 open MeasureTheory Filter Set Function
-open scoped ENNReal NNReal Topology
+open scoped ENNReal NNReal Pointwise Topology
 
 section Abstract
 
@@ -59,6 +61,20 @@ variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsFiniteMeasure μ
 def HasCountableUtilityMixtures (μ : Measure Ω) (G : Set (Ω → ℝ)) : Prop :=
   ∀ (g : ℕ → Ω → ℝ) (a : ℕ → ℝ), (∀ n, g n ∈ G) → (∀ n, 0 ≤ a n) → HasSum a 1 →
     ∃ z ∈ G, ∀ᵐ ω ∂μ, HasSum (fun n ↦ a n * g n ω) (z ω)
+
+omit [IsFiniteMeasure μ] in
+/-- A constant multiple of rates commutes with every normalized countable mixture. -/
+theorem HasCountableUtilityMixtures.smul (hG : HasCountableUtilityMixtures μ G) (r : ℝ) :
+    HasCountableUtilityMixtures μ (r • G) := by
+  intro g w hg hw hw₁
+  have he (n : ℕ) : ∃ f ∈ G, r • f = g n := hg n
+  choose f hf he using he
+  obtain ⟨z, hz, hs⟩ := hG f w hf hw hw₁
+  refine ⟨r • z, ⟨z, hz, rfl⟩, hs.mono fun p hp ↦ ?_⟩
+  have e (n : ℕ) : w n * g n p = r * (w n * f n p) := by
+    rw [← he n]
+    simp only [Pi.smul_apply, smul_eq_mul, mul_left_comm]
+  simpa only [e, Pi.smul_apply, smul_eq_mul] using hp.mul_left r
 
 omit [IsFiniteMeasure μ] in
 private theorem HasCountableUtilityMixtures.mix (hG : HasCountableUtilityMixtures μ G) {f g : Ω → ℝ}
@@ -78,7 +94,9 @@ private theorem HasCountableUtilityMixtures.mix (hG : HasCountableUtilityMixture
   rw [he]
   exact (hasSum_ite_eq 0 (a * f ω)).add (hasSum_ite_eq 1 (b * g ω))
 
-private theorem exists_generators_clipped_tendsto (hG : HasCountableUtilityMixtures μ G)
+/-- In the bipolar of a nonempty mixture-closed generator set, clipping individual generators
+at the candidate rate gives a sequence converging almost everywhere to that rate. -/
+theorem HasCountableUtilityMixtures.exists_clipped_tendsto_ae (hG : HasCountableUtilityMixtures μ G)
     (hGn : G ⊆ nonnegL0 μ)
     (hne : G.Nonempty) {f : Ω → ℝ} (hf : f ∈ polarL0 μ (polarL0 μ G)) :
     ∃ g : ℕ → Ω → ℝ, (∀ n, g n ∈ G) ∧
@@ -105,7 +123,7 @@ private theorem exists_generator_conjugate_good (hU : IsRandomInadaUtility U)
     ∃ g ∈ G, ∃ A : Set Ω, MeasurableSet A ∧ μ A < δ ∧
       ∀ᵐ ω ∂μ, ω ∉ A → (utilityConjugate (U ω) (s * g ω)).toENNReal ≤
         (utilityConjugate (U ω) (s * h ω)).toENNReal + 1 := by
-  obtain ⟨g, hg, hlim⟩ := exists_generators_clipped_tendsto hG hGn hne hh
+  obtain ⟨g, hg, hlim⟩ := hG.exists_clipped_tendsto_ae hGn hne hh
   let F (f : Ω → ℝ) (ω : Ω) := (utilityConjugate (U ω) (s * f ω)).toENNReal
   have hFm (f : Ω → ℝ) (hf : f ∈ nonnegL0 μ) : AEMeasurable (F f) μ :=
     (hU.aemeasurable_utilityConjugate (hf.1.const_mul s)).ereal_toENNReal
@@ -267,7 +285,7 @@ private theorem generator_value_le_bipolar_value_of_lt (hU : IsRandomInadaUtilit
     (hU.aemeasurable_utilityConjugate ((hGp z hz).1.const_mul (q - p)))
     ((hCD.bot_lt_randomDualUtilityValue hU one_pos hε (hu 1 one_pos)).trans_le
       (iInf₂_le z hzD)).ne' hzt.ne
-  obtain ⟨g, hg, hlim⟩ := exists_generators_clipped_tendsto hG hGn hne hh
+  obtain ⟨g, hg, hlim⟩ := hG.exists_clipped_tendsto_ae hGn hne hh
   let R (n : ℕ) (ω : Ω) := p * min (h ω) (g n ω) + (q - p) * z ω
   let J (n : ℕ) (ω : Ω) := max (utilityConjugate (U ω) (R n ω)).toReal (φ ω)
   have hJm (n : ℕ) : AEStronglyMeasurable (J n) μ :=
@@ -364,6 +382,29 @@ private theorem measurable_clockDeflator {Z : ℝ≥0 → Ω → ℝ} (hZ : IsCl
     Measurable[optionalSigmaAlgebra 𝓕] (uncurry Z) :=
   isOptionalProcess_of_isCadlag (fun t ↦ (hZ.adapted t).measurable) hZ.cadlag
 
+omit [IsFiniteMeasure P] [𝓕.IsComplete P] in
+private theorem ae_hasSum_optional_of_forall
+    {μ : @Measure (ℝ≥0 × Ω) (optionalSigmaAlgebra 𝓕)}
+    (hlift : ∀ E : Set (ℝ≥0 × Ω), MeasurableSet[optionalSigmaAlgebra 𝓕] E →
+      (∀ᵐ ω ∂P, ∀ t, (t, ω) ∈ E) → ∀ᵐ z ∂μ, z ∈ E)
+    {F : ℕ → ℝ≥0 × Ω → ℝ} {V : ℝ≥0 × Ω → ℝ}
+    (hFm : ∀ n, Measurable[optionalSigmaAlgebra 𝓕] (F n))
+    (hVm : Measurable[optionalSigmaAlgebra 𝓕] V)
+    (hF₀ : ∀ᵐ ω ∂P, ∀ t n, 0 ≤ F n (t, ω))
+    (hVs : ∀ᵐ ω ∂P, ∀ t, HasSum (fun n ↦ F n (t, ω)) (V (t, ω))) :
+    ∀ᵐ z ∂μ, HasSum (fun n ↦ F n z) (V z) := by
+  let : MeasurableSpace (ℝ≥0 × Ω) := optionalSigmaAlgebra 𝓕
+  have hA : MeasurableSet {z | ∀ n, 0 ≤ F n z} := by
+    rw [ofPred_forall]
+    exact MeasurableSet.iInter fun n ↦ measurableSet_le measurable_const (hFm n)
+  have hB : MeasurableSet {z | Tendsto (fun n ↦ ∑ k ∈ Finset.range n, F k z) atTop
+      (𝓝 (V z))} :=
+    measurableSet_tendsto_fun (fun n ↦ Finset.measurable_sum _ fun k _ ↦ hFm k) hVm
+  have hfull := hlift _ (hA.inter hB) (by
+    filter_upwards [hVs, hF₀] with ω hω hpos t
+    exact ⟨hpos t, (hω t).tendsto_sum_nat⟩)
+  exact hfull.mono fun z hz ↦ (hasSum_iff_tendsto_nat_of_nonneg hz.1 _).2 hz.2
+
 /-- The deflator rates admit countable normalized mixtures modulo the optional clock measure. -/
 theorem IsCadlagIncreasing.hasCountableUtilityMixtures_clockDeflatorRates
     (hκ : IsCadlagIncreasing 𝓕 κ) :
@@ -376,22 +417,36 @@ theorem IsCadlagIncreasing.hasCountableUtilityMixtures_clockDeflatorRates
   refine ⟨uncurry V, ⟨V, hV, rfl⟩, ?_⟩
   let F (n : ℕ) (z : ℝ≥0 × Ω) := a n * uncurry (Z n) z
   have hFm (n : ℕ) : Measurable (F n) := (measurable_clockDeflator (hZ n)).const_mul _
-  have hA : MeasurableSet {z | ∀ n, 0 ≤ F n z} := by
-    rw [ofPred_forall]
-    exact MeasurableSet.iInter fun n ↦ measurableSet_le measurable_const (hFm n)
-  have hB : MeasurableSet {z | Tendsto (fun n ↦ ∑ k ∈ Finset.range n, F k z) atTop
-      (𝓝 (uncurry V z))} :=
-    measurableSet_tendsto_fun (fun n ↦ Finset.measurable_sum _ fun k _ ↦ hFm k)
-      (measurable_clockDeflator hV)
-  have hfull := hκ.ae_optionalClockMeasure_of_forall (T := T) (hA.inter hB) (by
-    filter_upwards [hVs, ae_all_iff.2 fun n ↦ (hZ n).pos] with ω hω hpos t
-    exact ⟨fun n ↦ mul_nonneg (ha n) (hpos n t).le, (hω t).tendsto_sum_nat⟩)
-  filter_upwards [hfull] with z hz
-  have hp := (hasSum_iff_tendsto_nat_of_nonneg hz.1 _).2 hz.2
-  simpa only [F, he] using hp
+  have hn : ∀ᵐ ω ∂P, ∀ t n, 0 ≤ F n (t, ω) :=
+    (ae_all_iff.2 fun n ↦ (hZ n).pos).mono fun ω hω t n ↦ mul_nonneg (ha n) (hω n t).le
+  have hfull := ae_hasSum_optional_of_forall (P := P) (F := F) (V := uncurry V)
+    (fun _ ↦ hκ.ae_optionalClockMeasure_of_forall (T := T)) hFm (measurable_clockDeflator hV) hn hVs
+  exact hfull.mono fun _ h ↦ by simpa only [F, he] using h
 
-/-- On the optional clock measure, the bipolar and the local martingale deflator rates yield
-the same random dual infimum. The primal hypothesis concerns the abstract polar, not actual
+/-- A countable mixture uses one version on the whole optional clock measure and is again
+a global deflator rate. No choice of prices or mixture for a fixed horizon enters the result. -/
+theorem IsCadlagIncreasing.hasCountableUtilityMixtures_clockDeflatorRatesAllDates
+    (hκ : IsCadlagIncreasing 𝓕 κ) :
+    letI : MeasurableSpace (ℝ≥0 × Ω) := optionalSigmaAlgebra 𝓕
+    HasCountableUtilityMixtures (hκ.optionalClockMeasureHalfLine P)
+      (clockDeflatorRatesAllDates 𝓕 P S) := by
+  let : MeasurableSpace (ℝ≥0 × Ω) := optionalSigmaAlgebra 𝓕
+  intro g a hg ha ha₁
+  choose Z hZ he using hg
+  obtain ⟨V, hV, hVs⟩ := IsClockDeflator.exists_hasSum_forall_horizon hZ ha ha₁
+  refine ⟨uncurry V, ⟨V, hV, rfl⟩, ?_⟩
+  let F (n : ℕ) (z : ℝ≥0 × Ω) := a n * uncurry (Z n) z
+  have hFm (n : ℕ) : Measurable (F n) := (measurable_clockDeflator (hZ n 0)).const_mul _
+  have hn : ∀ᵐ ω ∂P, ∀ t n, 0 ≤ F n (t, ω) :=
+    (ae_all_iff.2 fun n ↦ (hZ n 0).pos).mono fun ω hω t n ↦ mul_nonneg (ha n) (hω n t).le
+  have hfull := ae_hasSum_optional_of_forall (P := P) (F := F) (V := uncurry V)
+    (fun _ ↦ hκ.ae_optionalClockMeasureHalfLine_of_forall)
+    hFm (measurable_clockDeflator (hV 0)) hn hVs
+  exact hfull.mono fun _ h ↦ by simpa only [F, he] using h
+
+/-- On the optional clock measure, the bipolar and the local martingale deflator rates yield the
+same random dual infimum. The unit rate is assumed to lie in the polar, the primal value there to be
+above `-∞` and the bipolar dual value finite. These concern the abstract polar, not actual
 financeability, and no assumption of an equivalent martingale law is used. -/
 theorem IsCadlagIncreasing.randomDualUtilityValue_clockDeflatorRates
     (hκ : IsCadlagIncreasing 𝓕 κ) (hi : Integrable (κ T) P)

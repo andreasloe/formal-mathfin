@@ -18,8 +18,9 @@ library's OU law (`vasicekShortRate_hasLaw_gaussian`, `Models/Rates/VasicekSDEGa
 from a deterministic start `r₀`, the residual `ε = (r_Δt − θ) − φ·(r₀ − θ)`, `φ = e^{−kΔt}`,
 is Gaussian `N(0, vasicekSDEVariance σ k Δt)` (`ouStepResidual_hasLaw`), and the dictionary
 below recovers `σ²` from its variance (`ouSigmaSqFromVar_variance_ouStepResidual`). The
-multi-step statement — independent innovations along a path started from the random
-previous state — needs the OU Markov transition law and is not formalized. This file
+multi-step statement is in `Models/Rates/VasicekKalman.lean`: the autoregression on every path
+(`Rates.gaussRatePath_succ_mul`) and, for `κ > 0`, the independence of the innovations
+(`Rates.iIndepFun_vasicekStepNoise`). This file
 records the standard dictionary between the AR(1) fit `(φ, Var(resid))` and the
 continuous-time OU parameters `(k, σ)`:
 

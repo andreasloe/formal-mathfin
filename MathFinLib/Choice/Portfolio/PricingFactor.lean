@@ -38,7 +38,7 @@ arbitrage pricing theory of Ross or on the CAPM equilibrium; both consume it.
   `MathFinLibExamples.Applications.SinglePricingFactor`).
 * **Uniqueness.** The pricing weights form the affine space `b + ker Σ`
   (`isPricingWeights_iff_sub_mem_ker`), so they are not unique when `Σ` is singular
-  (`exists_ne_isPricingWeights_of_ker`). The pricing factor itself is almost surely unique
+  (`exists_ne_isPricingWeights_of_ker`). The pricing factor is almost surely unique within the linear span of traded excess payoffs
   (`pricingFactor_ae_eq`): a kernel direction is a portfolio with zero variance and zero mean
   (`portfolio_ae_eq_zero_of_mulVec_eq_zero`), hence almost surely zero.
 * **Zero premia.** If `μ = 0` the factor is almost surely zero and the weights `0` price
@@ -47,7 +47,8 @@ arbitrage pricing theory of Ross or on the CAPM equilibrium; both consume it.
 * **Tangency.** A pricing weight vector is tangent in the sense of `IsTangentPortfolioN`.
   A tangent position of nonzero variance can be scaled by its mean excess payoff divided by its
   variance to obtain pricing weights (`IsPricingWeights.isTangentPortfolioN`,
-  `isPricingWeights_smul_of_isTangent`). The scaling can be zero if all premia vanish.
+  `isPricingWeights_smul_of_isTangent`). The scaling may be negative, or zero if all premia vanish.
+  This algebraic condition alone does not establish mean–variance efficiency.
 * **Factor models.** In an exact factor model `R i = a i + ∑ k, β i k * F k` the return model
   keeps its `K` factors while the pricing equation is carried by one. The multi-factor relation
   `E[R i] - Rf = ∑ k, β i k * λ k` and the single-factor relation `E[R i] - Rf = Cov(R i, G)` are
@@ -321,7 +322,7 @@ theorem isPricingWeights_iff_sub_mem_ker (hX : ∀ i, MemLp (X i) 2 P) {b : ι �
   rw [isPricingWeights_iff_mulVec hX, Matrix.mulVec_sub, (isPricingWeights_iff_mulVec hX b).1 hb,
     sub_eq_zero]
 
-/-- **The pricing factor is almost surely unique.** Any two pricing weight vectors give almost
+/-- **The traded excess-payoff pricing factor is almost surely unique.** Any two pricing weight vectors give almost
 surely the same payoff `∑ j, b j • X j`: the normalised factor is unique within the space of
 traded excess payoffs, although the weights themselves need not be (see
 `exists_ne_isPricingWeights_of_ker`). -/
@@ -394,7 +395,8 @@ end Uniqueness
 omit [Fintype ι] [IsProbabilityMeasure P] in
 /-- **The single-factor pricing relation** `E[R i] = Rf + λ β i` with `λ = Var(F)` and
 `β i = Cov(R i, F) / Var(F)`, from the covariance form `E[R i] - Rf = Cov(R i, F)` of a pricing
-factor `F` of nonzero variance. -/
+factor `F` of nonzero variance. This is an algebraic identity; the financial interpretation
+requires integrable returns and well-defined covariances. -/
 theorem expectedReturn_eq_riskFree_add_lambda_mul_beta {R : ι → Ω → ℝ} {Rf : ℝ} {F : Ω → ℝ}
     (hF : Var[F; P] ≠ 0) (hpr : ∀ i, ∫ ω, R i ω ∂P - Rf = cov[R i, F; P]) (i : ι) :
     ∫ ω, R i ω ∂P = Rf + Var[F; P] * beta cov[R i, F; P] Var[F; P] := by

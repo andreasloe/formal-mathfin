@@ -395,17 +395,8 @@ theorem isExcessSDF_iff_exists_orthogonal (hX : ∀ i, MemLp (X i) 2 P)
   set K := pricingKernel P Rf (∑ j, b j • X j) with hKdef
   constructor
   · intro hD
-    refine ⟨D - K, hD.memLp.sub hK.memLp, ?_, fun i => ?_, (add_sub_cancel K D).symm⟩
-    · change ∫ ω, (D ω - K ω) ∂P = 0
-      rw [integral_sub (hD.memLp.integrable one_le_two) (hK.memLp.integrable one_le_two),
-        hD.mean, hK.mean, sub_self]
-    · change ∫ ω, (D ω - K ω) * X i ω ∂P = 0
-      have e : (fun ω => (D ω - K ω) * X i ω) = fun ω => D ω * X i ω - K ω * X i ω := by
-        funext ω
-        ring
-      have h1 : Integrable (fun ω => D ω * X i ω) P := hD.memLp.integrable_mul (hX i)
-      have h2 : Integrable (fun ω => K ω * X i ω) P := hK.memLp.integrable_mul (hX i)
-      rw [e, integral_sub h1 h2, hD.prices i, hK.prices i, sub_self]
+    obtain ⟨hH, h0, hp⟩ := hD.sub_moments hX hK
+    exact ⟨D - K, hH, h0, hp, (add_sub_cancel K D).symm⟩
   · rintro ⟨H, hH, h0, hp, rfl⟩
     refine ⟨hK.memLp.add hH, ?_, fun i => ?_⟩
     · change ∫ ω, (K ω + H ω) ∂P = 1 / Rf

@@ -327,6 +327,24 @@ theorem neg_arbitrageFree_of_positive_sdf :
       ⟨negD, negD_isExcessSDF, Filter.Eventually.of_forall negD_pos⟩,
     fun b hb => sdf_neg b hb⟩
 
+/-- In the three-state market, the positive SDF is an orthogonal extension of the traded
+kernel, even though the traded kernel itself is negative in one state. -/
+theorem neg_positive_kernel_extension (b : Fin 1 → ℝ)
+    (hb : IsPricingWeights negP negX b) :
+    ∃ H : Fin 3 → ℝ, MemLp H 2 negP ∧ (∫ ω, H ω ∂negP) = 0 ∧
+      (∀ i, ∫ ω, H ω * negX i ω ∂negP = 0) ∧
+      ∀ᵐ ω ∂negP, 0 < pricingKernel negP 1 (∑ j, b j • negX j) ω + H ω :=
+  (MathFinLib.excessArbitrageFree_iff_exists_pos_kernel_add one_pos neg_memLp hb).1
+    neg_excessArbitrageFree
+
+/-- The positive SDF has the variance of the traded kernel plus that of its orthogonal
+residual. -/
+theorem neg_variance_decomposition (b : Fin 1 → ℝ)
+    (hb : IsPricingWeights negP negX b) :
+    Var[negD; negP] = Var[pricingKernel negP 1 (∑ j, b j • negX j); negP] +
+      Var[negD - pricingKernel negP 1 (∑ j, b j • negX j); negP] :=
+  negD_isExcessSDF.variance_eq_add neg_memLp hb
+
 end NegativeSDF
 
 end MathFinLib.Examples.SinglePricingFactor

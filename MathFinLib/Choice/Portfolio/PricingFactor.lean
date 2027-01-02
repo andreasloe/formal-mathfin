@@ -465,12 +465,13 @@ omit [Fintype ι] in
 factors: `Cov(R i, G) = ∑ k, β i k * Cov(F k, G)`. -/
 theorem covariance_factorModel_right {R : ι → Ω → ℝ} {a : ι → ℝ} {β : ι → κ → ℝ}
     {F : κ → Ω → ℝ} (hF : ∀ k, MemLp (F k) 2 P)
-    (hR : ∀ i ω, R i ω = a i + ∑ k, β i k * F k ω) {G : Ω → ℝ} (hG : MemLp G 2 P) (i : ι) :
+    (hR : ∀ i, ∀ᵐ ω ∂P, R i ω = a i + ∑ k, β i k * F k ω) {G : Ω → ℝ} (hG : MemLp G 2 P) (i : ι) :
     cov[R i, G; P] = ∑ k, β i k * cov[F k, G; P] := by
   have hS : MemLp (∑ k, β i k • F k) 2 P := memLp_finsetSum' _ fun k _ => (hF k).const_smul _
-  have hRi : R i = fun ω => a i + (∑ k, β i k • F k) ω := funext fun ω => by
-    simp [hR i ω, Finset.sum_apply]
-  rw [hRi, covariance_const_add_left (hS.integrable one_le_two) (a i),
+  have hRi : R i =ᵐ[P] fun ω => a i + (∑ k, β i k • F k) ω := by
+    filter_upwards [hR i] with ω hω
+    simpa [Finset.sum_apply] using hω
+  rw [covariance_congr hRi Filter.EventuallyEq.rfl, covariance_const_add_left (hS.integrable one_le_two) (a i),
     covariance_sum_left (fun k => (hF k).const_smul _) hG]
   exact Finset.sum_congr rfl fun k _ => by rw [covariance_smul_left]
 
@@ -484,7 +485,7 @@ and the multi-factor pricing equations are two presentations of the same relatio
 model keeps its `K` factors. -/
 theorem rossPremia_eq_covariance {R : ι → Ω → ℝ} {Rf : ℝ}
     {a : ι → ℝ} {β : ι → κ → ℝ} {F : κ → Ω → ℝ} (hF : ∀ k, MemLp (F k) 2 P)
-    (hR : ∀ i ω, R i ω = a i + ∑ k, β i k * F k ω) {G : Ω → ℝ} (hG : MemLp G 2 P)
+    (hR : ∀ i, ∀ᵐ ω ∂P, R i ω = a i + ∑ k, β i k * F k ω) {G : Ω → ℝ} (hG : MemLp G 2 P)
     (hpr : ∀ i, ∫ ω, R i ω ∂P - Rf = cov[R i, G; P]) (i : ι) :
     ∫ ω, R i ω ∂P - Rf = ∑ k, β i k * cov[F k, G; P] := by
   rw [hpr i, covariance_factorModel_right hF hR hG i]
@@ -496,7 +497,7 @@ shows that once the factor premia of Ross's relation are the covariances with `G
 factor `G` prices every asset. -/
 theorem rossPremia_iff_covariance {R : ι → Ω → ℝ} {Rf : ℝ}
     {a : ι → ℝ} {β : ι → κ → ℝ} {F : κ → Ω → ℝ} (hF : ∀ k, MemLp (F k) 2 P)
-    (hR : ∀ i ω, R i ω = a i + ∑ k, β i k * F k ω) {G : Ω → ℝ} (hG : MemLp G 2 P) :
+    (hR : ∀ i, ∀ᵐ ω ∂P, R i ω = a i + ∑ k, β i k * F k ω) {G : Ω → ℝ} (hG : MemLp G 2 P) :
     (∀ i, ∫ ω, R i ω ∂P - Rf = cov[R i, G; P]) ↔
       ∀ i, ∫ ω, R i ω ∂P - Rf = ∑ k, β i k * cov[F k, G; P] := by
   refine forall_congr' fun i => ?_
